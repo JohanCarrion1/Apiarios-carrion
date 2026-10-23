@@ -32,6 +32,7 @@ import { useSyncExternalStore } from 'react';
 import {
   doc,
   setDoc,
+  getDoc,
   onSnapshot,
   runTransaction,
   serverTimestamp,
@@ -264,6 +265,12 @@ export function setupAdminAccess(user: AdminUserRef | null): void {
             .catch((e) => {
               console.warn('[ADMIN] No se pudo crear config/admins:', e);
               creatingDoc = false;
+              const code = (e as FirestoreError)?.code || 'error';
+              errorMessage =
+                code === 'permission-denied'
+                  ? 'Firestore rechazó crear config/admins (permission-denied): las reglas publicadas en Firebase no son las nuevas de firestore.rules, o tu correo no está verificado.'
+                  : `No se pudo crear config/admins (${code}).`;
+              emit();
             });
         }
         // Documento no existe aún: mantiene la semilla en espera.
@@ -321,6 +328,17 @@ export async function addAdminEmail(email: string, actor: AdminUserRef): Promise
   // Corta aquí para dar un mensaje claro. Si alguien se salta esta comprobación
   // (console, curl), las reglas de Firestore igual lo rechazan.
   if (!isAdminOwner(actor.email)) throw new Error(OWNER_ONLY_MESSAGE);
+
+  // Si el documento aún no existe y quien agrega es la cuenta propietaria por
+  // defecto, se crea primero (las reglas solo lo permiten con ella sola).
+  if (!(await getDoc(adminsRef())).exists() && (actor.email || '').toLowerCase() === DEFAULT_OWNER_EMAIL) {
+    await setDoc(adminsRef(), {
+      emails: [DEFAULT_OWNER_EMAIL],
+      ownerEmail: DEFAULT_OWNER_EMAIL,
+      updatedAt: serverTimestamp(),
+      updatedBy: actor.uid,
+    });
+  }
 
   await runTransaction(db, async (tx) => {
     const ref = adminsRef();
