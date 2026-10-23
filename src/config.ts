@@ -28,10 +28,13 @@ export const WHATSAPP_NUMBER: string = env.VITE_WHATSAPP_NUMBER?.trim() ?? '';
 export const WHATSAPP_LABEL: string = env.VITE_WHATSAPP_LABEL?.trim() ?? '';
 
 /** Correos que pueden gestionar productos desde la propia tienda. */
-export const OWNER_EMAILS: string[] = parseEmails(env.VITE_OWNER_EMAILS);
+/** Cuenta propietaria/admin por defecto: funciona aunque no haya .env ni config/admins. */
+export const DEFAULT_OWNER_EMAIL = 'carrionvegajohanedinson@gmail.com';
+
+export const OWNER_EMAILS: string[] = [...new Set([DEFAULT_OWNER_EMAIL, ...parseEmails(env.VITE_OWNER_EMAILS)])];
 
 /** Correos con acceso al panel de administración /tienda/admin. */
-export const ADMIN_EMAILS: string[] = parseEmails(env.VITE_ADMIN_EMAILS);
+export const ADMIN_EMAILS: string[] = [...new Set([DEFAULT_OWNER_EMAIL, ...parseEmails(env.VITE_ADMIN_EMAILS)])];
 
 /**
  * CUENTA PROPIETARIA (la predeterminada) del panel de tienda.
@@ -41,7 +44,7 @@ export const ADMIN_EMAILS: string[] = parseEmails(env.VITE_ADMIN_EMAILS);
  * dentro de `config/admins.ownerEmail`; lo que vive en Firestore es la fuente
  * de verdad y `.env` es el respaldo (ver isAdminOwner en lib/adminAccess.ts).
  */
-export const OWNER_EMAIL: string = parseEmails(env.VITE_OWNER_EMAILS)[0] ?? '';
+export const OWNER_EMAIL: string = parseEmails(env.VITE_OWNER_EMAILS)[0] ?? DEFAULT_OWNER_EMAIL;
 
 export function parseEmails(raw: string | undefined): string[] {
   return (raw ?? '')

@@ -38,7 +38,7 @@ import {
   type FirestoreError,
 } from 'firebase/firestore';
 import { db } from './firebase';
-import { ADMIN_EMAILS, OWNER_EMAIL } from '../config';
+import { ADMIN_EMAILS, OWNER_EMAIL, DEFAULT_OWNER_EMAIL } from '../config';
 
 export const ADMINS_COLLECTION = 'config';
 export const ADMINS_DOCUMENT_ID = 'admins';
@@ -192,6 +192,7 @@ export function useAdminList(): AdminListSnapshot {
 // Se crea una sola vez por fuera con Admin SDK: `npm run bootstrap:admins`.
 // Ver scripts/bootstrap-admins.mjs.
 
+let creatingDoc = false;
 const adminsRef = () => doc(db!, ADMINS_COLLECTION, ADMINS_DOCUMENT_ID);
 
 // ---------------------------------------------------------------------------
@@ -250,6 +251,21 @@ export function setupAdminAccess(user: AdminUserRef | null): void {
         const owner = (data?.ownerEmail || '').trim().toLowerCase();
         ownerEmail = owner || envOwner;
       } else {
+        // Primera vez en un proyecto Firebase nuevo: la cuenta propietaria por
+        // defecto crea el documento sola (las reglas solo se lo permiten a ella).
+        if ((user.email || '').toLowerCase() === DEFAULT_OWNER_EMAIL && !creatingDoc) {
+          creatingDoc = true;
+          setDoc(ref, {
+            emails: [DEFAULT_OWNER_EMAIL],
+            ownerEmail: DEFAULT_OWNER_EMAIL,
+            updatedAt: serverTimestamp(),
+            updatedBy: user.uid,
+          })
+            .catch((e) => {
+              console.warn('[ADMIN] No se pudo crear config/admins:', e);
+              creatingDoc = false;
+            });
+        }
         // Documento no existe aún: mantiene la semilla en espera.
         emails = [...envSeed];
         ownerEmail = envOwner;

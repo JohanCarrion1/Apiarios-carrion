@@ -56,8 +56,20 @@ service cloud.firestore {
     // vez de reventar la evaluación (get().data sería null y `.emails`
     // denegaría en cascada). Se usan ternarios porque el motor de reglas NO
     // garantiza cortocircuito en `&&`.
+    // CUENTA PROPIETARIA POR DEFECTO. Vive en el código a propósito: en un
+    // proyecto Firebase nuevo el documento config/admins aún no existe y sin
+    // esto nadie podría administrar la tienda. Exige correo VERIFICADO, así
+    // nadie puede crear una cuenta con ese correo sin ser su dueño.
+    function isDefaultOwner() {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.token.email == 'carrionvegajohanedinson@gmail.com';
+    }
+
     function isAdmin() {
-      return !isSignedIn() || !exists(/databases/$(database)/documents/config/admins)
+      return isDefaultOwner()
+        ? true
+        : !isSignedIn() || !exists(/databases/$(database)/documents/config/admins)
         ? false
         : get(/databases/$(database)/documents/config/admins).data.emails
             .hasAny([request.auth.token.email]);
@@ -76,7 +88,9 @@ service cloud.firestore {
     // fuera con `npm run bootstrap:admins` (Admin SDK), igual que el documento
     // en sí. Por eso `allow create` sigue en false.
     function isAdminOwner() {
-      return !isSignedIn() || !exists(/databases/$(database)/documents/config/admins)
+      return isDefaultOwner()
+        ? true
+        : !isSignedIn() || !exists(/databases/$(database)/documents/config/admins)
         ? false
         : request.auth.token.email == resource.data.ownerEmail;
     }
@@ -130,7 +144,11 @@ service cloud.firestore {
       // una sola vez por fuera, con Admin SDK:
       //   npm run bootstrap:admins
       // (ver scripts/bootstrap-admins.mjs).
-      allow create: if false;
+      // Excepción: la cuenta propietaria por defecto puede crearlo la primera
+      // vez (la app lo hace sola al entrar al panel), solo con ella misma.
+      allow create: if isDefaultOwner()
+        && request.resource.data.ownerEmail == 'carrionvegajohanedinson@gmail.com'
+        && request.resource.data.emails == ['carrionvegajohanedinson@gmail.com'];
 
       // Modificar la lista SOLO desde la cuenta propietaria (ownerEmail).
       //
