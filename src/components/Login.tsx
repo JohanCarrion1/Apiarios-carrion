@@ -39,7 +39,10 @@ export default function Login() {
     if (!user) return;
     // Esperar el veredicto de Firestore antes de decidir: así un admin recién
     // agregado no pierde el acceso durante la primera carga de la lista.
-    if (adminStatus === 'loading') return;
+    // Solo la ruta del panel admin necesita el veredicto; el login normal
+    // nunca debe quedarse esperando a Firestore (si config/admins no existe
+    // o la red es lenta, se quedaba pegado en la pantalla de login).
+    if (onAdminRoute && adminStatus === 'loading') return;
     console.log('🔐 [LOGIN] Login automático tras autenticación');
     if (import.meta.env.DEV) console.log('📧 [LOGIN] Email del usuario:', user.email);
     const admin = isEmailAdmin(user.email);

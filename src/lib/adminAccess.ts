@@ -253,7 +253,9 @@ export function setupAdminAccess(user: AdminUserRef | null): void {
         // Documento no existe aún: mantiene la semilla en espera.
         emails = [...envSeed];
         ownerEmail = envOwner;
-        status = 'loading';
+        // 'offline' (no 'loading'): el documento no existe, no hay nada que
+        // esperar; así ninguna pantalla se queda cargando para siempre.
+        status = 'offline';
         firestoreConfirmed = false;
         errorMessage = null;
       }
@@ -272,6 +274,7 @@ export function setupAdminAccess(user: AdminUserRef | null): void {
         errorMessage = 'Acceso restringido a administradores de la tienda.';
       } else {
         errorMessage = err.message || String(err);
+        if (status === 'loading') status = 'offline';
       }
       emit();
     }
