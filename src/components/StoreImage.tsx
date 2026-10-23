@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { getOptimizedImageUrl } from '../lib/cloudinary';
+import { normalizeProductImageUrl } from '../lib/cloudinary';
 
 interface StoreImageProps {
   src: string;
@@ -16,7 +16,7 @@ interface StoreImageProps {
    no descargar el original; el resto de hosts se muestran tal cual. */
 export default function StoreImage({ src, alt, emoji, className = '', imgClassName = '' }: StoreImageProps) {
   const [failed, setFailed] = useState(false);
-  const optimized = getOptimizedImageUrl(src);
+  const optimized = normalizeProductImageUrl(src);
   const showImage = Boolean(optimized) && !failed;
 
   // Al cambiar src se re-intenta cargar la imagen aunque la anterior haya

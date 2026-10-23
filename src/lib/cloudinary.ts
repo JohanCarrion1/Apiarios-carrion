@@ -46,8 +46,11 @@ const assertConfigured = (folder: string): void => {
   }
 };
 
+/** Solo cuenta como "de Cloudinary" una URL de NUESTRA cuenta (cloud name del
+    .env): imágenes de otras cuentas o de enlaces pegados (Google, etc.) se descartan. */
 const isCloudinaryDeliveryUrl = (url: string): boolean =>
-  /^https?:\/\/res\.cloudinary\.com\//i.test(url.trim());
+  !!CLOUDINARY_CLOUD_NAME &&
+  url.trim().toLowerCase().startsWith(`https://res.cloudinary.com/${CLOUDINARY_CLOUD_NAME.toLowerCase()}/`);
 
 /**
  * Normaliza la URL de imagen de un producto para mostrarla en la tienda.
