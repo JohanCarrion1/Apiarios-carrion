@@ -25,6 +25,7 @@ import type { Hive, Inspection } from '../types/hive';
 import type { Fecundador } from '../types/fecundador';
 import { HIVE_STATUS_LABELS } from '../types/hive';
 import { FECUNDADOR_STATE_LABELS } from '../types/fecundador';
+import { auth } from '../lib/firebase';
 
 export const AI_MODEL = 'gemini-3.5-flash';
 export const AI_TIMEOUT_MS = 45_000;
