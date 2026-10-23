@@ -50,6 +50,7 @@ import {
 } from '../lib/adminSession';
 import {
   useAdminList,
+  hasAdminDocument,
   isEmailAdmin,
   addAdminEmail,
   removeAdminEmail,
@@ -586,12 +587,21 @@ function AdminsManager({ onToast }: { onToast: (title: string, desc?: string) =>
         })}
       </ul>
 
-      {status === 'offline' && (
-        <p className="rounded-lg border border-coral/30 bg-coral/10 px-3 py-2 text-xs text-coral">
-          Tu cuenta ya no está en la lista de administradores. Los cambios de acceso se aplicaron
-          desde otro panel.
+      {status === 'offline' && !hasAdminDocument() && !error && (
+        <p className="rounded-lg border border-honey/30 bg-honey/10 px-3 py-2 text-xs text-honey">
+          Aún no existe la lista de administradores en Firestore. Créala una vez en la consola de
+          Firebase: colección <b>config</b> → documento <b>admins</b>, con <b>emails</b> (array) y{' '}
+          <b>ownerEmail</b> (texto) con tu correo en minúsculas. Hasta entonces no se puede agregar
+          ni guardar productos.
         </p>
       )}
+      {status === 'offline' && (hasAdminDocument() || !!error) && (
+        <p className="rounded-lg border border-coral/30 bg-coral/10 px-3 py-2 text-xs text-coral">
+          {error ||
+            'Tu cuenta ya no está en la lista de administradores. Los cambios de acceso se aplicaron desde otro panel.'}
+        </p>
+      )}
+
 
       {iAmOwner ? (
         <div className="flex gap-2">
