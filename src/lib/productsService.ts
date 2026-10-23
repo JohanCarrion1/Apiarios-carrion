@@ -6,6 +6,7 @@
 // 'products-changed' para que la tienda se actualice al instante
 // (y 'storage' cubre los cambios en otras pestañas).
 // ============================================================
+import { hasAdminDocument } from './adminAccess';
 import type { StoreProduct } from '../types/store';
 import { mergeStoreSeeds, normalizeStoreProduct } from '../types/store';
 import { STORE_SEED_PRODUCTS } from '../utils/storeSeed';
@@ -50,7 +51,9 @@ const pushToCloud = (products: StoreProduct[]): void => {
       emitSync({
         ok: false,
         message:
-          code === 'permission-denied'
+          code === 'permission-denied' && !hasAdminDocument()
+            ? 'Falta crear el documento config/admins en Firestore (colección config → documento admins, con emails y ownerEmail). Sin él las reglas rechazan todo guardado de admin.'
+            : code === 'permission-denied'
             ? 'Firestore rechazó el guardado (permisos). Verifica que tu correo esté en la lista de administradores.'
             : code === 'unavailable'
               ? 'Sin conexión con Firestore: el cambio quedó solo en este dispositivo y se reintentará.'
