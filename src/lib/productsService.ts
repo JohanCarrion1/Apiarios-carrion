@@ -338,9 +338,18 @@ export const getAll = (): StoreProduct[] => {
     if (raw != null && raw !== '') {
       const parsed = JSON.parse(raw) as unknown;
       if (Array.isArray(parsed)) {
-        const list = parsed.length > 0
+        const list = (parsed.length > 0
           ? (parsed as StoreProduct[]).map(normalizeStoreProduct)
-          : SEED_PRODUCTS.map((p) => ({ ...p }));
+          : SEED_PRODUCTS.map((p) => ({ ...p }))
+        )
+          // Retirados del catálogo: la faja de transporte y las imágenes de la
+          // cuenta Cloudinary anterior (hjyakli5), que ya no se usa.
+          .filter((p) => p.id !== 'herr-faja-transporte')
+          .map((p) =>
+            (p.imageUrl || '').includes('res.cloudinary.com/hjyakli5/')
+              ? { ...p, imageUrl: '' }
+              : p
+          );
 
         // Catálogos guardados antes de la migración a Cloudinary: sus imageUrl
         // apuntan a hosts externos (unsplash, qwenlm.ai, imgur...). Se limpian

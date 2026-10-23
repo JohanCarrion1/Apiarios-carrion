@@ -36,7 +36,7 @@ export const STORE_SEED_PRODUCTS: StoreProduct[] = [
     unidad: 'kg',
     descripcion: 'Miel en su panal natural, lista para cortar. Experiencia apícola completa.',
     stock: 40,
-    imageUrl: 'https://res.cloudinary.com/hjyakli5/image/upload/v1790979579/productos/miel-en-panal.jpg',
+    imageUrl: '',
     activo: true,
   },
   /* ----------------- Productos naturales · Polen y Propóleo ----------------- */
@@ -224,19 +224,6 @@ export const STORE_SEED_PRODUCTS: StoreProduct[] = [
     imageUrl: '',
     activo: true,
   },
-  {
-    id: 'herr-faja-transporte',
-    nombre: 'Faja de transporte',
-    categoria: 'Herramientas para apicultura',
-    subcategoria: 'Equipos',
-    precio: 0,
-    unidad: 'unidad',
-    descripcion: 'Faja de transporte para cuadros o núcleos. Consultar precio según modelo.',
-    stock: 15,
-    imageUrl: '',
-    activo: true,
-    consultarPrecio: true,
-  },
   /* ------------------- Material biológico · Reinas ------------------- */
   {
     id: 'reina-fecundada-2026',
@@ -262,7 +249,7 @@ export const STORE_SEED_PRODUCTS: StoreProduct[] = [
     descripcion:
       'Cámara de cría completa con 10 cuadros poblados de abejas, cría operculada y reservas. Lista para fortalecer o iniciar una colonia fuerte.',
     stock: 0,
-    imageUrl: 'https://res.cloudinary.com/hjyakli5/image/upload/v1790979025/productos/camara-de-cria.jpg',
+    imageUrl: '',
     activo: true,
   },
   /* ------------------- Material biológico · Núcleos ------------------- */
@@ -276,7 +263,7 @@ export const STORE_SEED_PRODUCTS: StoreProduct[] = [
     descripcion:
       'Núcleo con 5 cuadros cubiertos de abejas, reina fecundada en puesta, cría y reservas. Garantía de llegada.',
     stock: 0,
-    imageUrl: 'https://res.cloudinary.com/hjyakli5/image/upload/v1790979026/productos/nucleo-5-bastidores.jpg',
+    imageUrl: '',
     activo: true,
   },
   {
@@ -289,7 +276,7 @@ export const STORE_SEED_PRODUCTS: StoreProduct[] = [
     descripcion:
       'Núcleo con 4 cuadros poblados de abejas, reina fecundada, cría y alimento. Ideal para iniciar.',
     stock: 0,
-    imageUrl: 'https://res.cloudinary.com/hjyakli5/image/upload/v1790979028/productos/nucleo-4-bastidores.jpg',
+    imageUrl: '',
     activo: true,
   },
 ];
