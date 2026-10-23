@@ -99,11 +99,25 @@ export const translateFirebaseError = (errorCode: string): string => {
     'auth/invalid-credential': 'Credenciales inválidas',
     'auth/too-many-requests': 'Demasiados intentos. Intenta más tarde',
     'auth/account-exists-with-different-credential': 'Ya existe una cuenta con este email usando otro método de inicio de sesión',
-    'auth/unauthorized-domain': 'Error de configuración. Contacta al soporte',
+    'auth/unauthorized-domain': 'Este dominio no está autorizado en Firebase (Authentication → Configuración → Dominios autorizados)',
+    'auth/popup-blocked': 'El navegador bloqueó la ventana de inicio de sesión. Permite las ventanas emergentes e inténtalo otra vez',
+    'auth/operation-not-supported-in-this-environment': 'Este navegador no admite el inicio de sesión con ventana emergente. Abre la app en Chrome',
+    'auth/web-storage-unsupported': 'El navegador bloquea el almacenamiento necesario para iniciar sesión. Revisa que las cookies no estén bloqueadas',
   };
 
-  return errorMap[errorCode] || 'Error de autenticación. Intenta de nuevo';
+  if (errorMap[errorCode]) return errorMap[errorCode];
+  if (isApiKeyError(errorCode)) return API_KEY_MESSAGE;
+  // Código visible: si falla, el mensaje dice POR QUÉ en vez de un genérico.
+  return `Error de autenticación. Intenta de nuevo${errorCode ? ` (${errorCode})` : ''}`;
 };
+
+/** La clave de API de Firebase que lleva esta versión de la app ya no es válida
+ *  (se rotó o se borró). Una app instalada (PWA) sigue usando la versión vieja
+ *  guardada hasta que se actualiza. */
+const isApiKeyError = (code: string): boolean =>
+  /api-key|app-not-authorized/.test(code || '');
+const API_KEY_MESSAGE =
+  'La app instalada usa una versión vieja con una clave de Firebase que ya no es válida. Ciérrala del todo y ábrela 2 veces para que se actualice; si sigue igual, desinstálala y vuelve a instalarla';
 
 /**
  * Mensajes de error específicos del botón de X (Twitter).
@@ -119,8 +133,11 @@ export const translateTwitterError = (errorCode: string): string => {
     'auth/account-exists-with-different-credential':
       'Ya existe una cuenta con este correo usando otro método.',
     'auth/network-request-failed': 'Error de conexión. Revisa tu internet.',
-    'auth/unauthorized-domain': 'Error de configuración. Contacta al soporte.',
+    'auth/unauthorized-domain': 'Este dominio no está autorizado en Firebase.',
+    'auth/popup-blocked': 'El navegador bloqueó la ventana de inicio de sesión. Permite las ventanas emergentes.',
   };
 
-  return twitterErrorMap[errorCode] || 'Error al iniciar sesión con X. Intenta más tarde.';
+  if (twitterErrorMap[errorCode]) return twitterErrorMap[errorCode];
+  if (isApiKeyError(errorCode)) return API_KEY_MESSAGE;
+  return `Error al iniciar sesión con X. Intenta más tarde${errorCode ? ` (${errorCode})` : ''}.`;
 };
