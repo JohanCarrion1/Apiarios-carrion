@@ -6,6 +6,7 @@ import Logo from './Logo';
 import { SelectionBackdrop } from './StoreFx';
 import LivingHive from './LivingHive';
 import { clearAdminSession } from '../lib/adminSession';
+import { clearUltimaVista } from '../utils/lastView';
 import { useAdminList, isEmailAdmin } from '../lib/adminAccess';
 
 export default function Login() {
@@ -21,7 +22,6 @@ export default function Login() {
      sin leer. Al iniciar sesión sobre una cuenta ya existente no se
      bloquea el acceso: exigirlo dejaría fuera a los usuarios
      existentes cada vez que la política se actualiza. */
-  const [aceptaTerminos, setAceptaTerminos] = useState(false);
   const [loading, setLoading] = useState(false);
   /* Aviso local: el `error` de AuthContext no es escribible desde aquí, y
      este fallo (no marcar la casilla) no viene de Firebase. */
@@ -49,6 +49,9 @@ export default function Login() {
     console.log('✅ [LOGIN] ¿Es admin?', admin, '| estado:', adminStatus);
     console.log('🔐 [LOGIN] Ruta actual:', location.pathname, '| onAdminRoute:', onAdminRoute);
     clearAdminSession();
+    // Login explícito: siempre se aterriza en la pantalla de selección, no en
+    // la última sección (que podía ser el alta de apiario sin datos aún).
+    clearUltimaVista(user.uid);
     if (onAdminRoute && !admin) {
       // No-admin tocando el panel admin → /seleccionar con aviso de denegado.
       navigate('/seleccionar', {
@@ -126,14 +129,6 @@ export default function Login() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    /* Guard de consentimiento. El botón va en `disabled`, pero eso no basta:
-       pulsar Enter dentro del campo de email dispara el submit del formulario
-       aunque el botón esté deshabilitado, así que una cuenta se creaba sin
-       haber marcado la casilla. */
-    if (isRegistering && !aceptaTerminos) {
-      setAvisoLegal('Debes aceptar los Términos y la Política de Privacidad para crear la cuenta.');
-      return;
-    }
     setAvisoLegal(null);
 
     console.log('🔵 [LOGIN] handleSubmit iniciado');
@@ -424,39 +419,9 @@ export default function Login() {
               </div>
             </div>
 
-            {/* Consentimiento obligatorio solo al crear cuenta. */}
-            {isRegistering && (
-              <motion.label
-                initial={{ opacity: 0, height: 0 }}
-                animate={{ opacity: 1, height: 'auto' }}
-                className="mb-4 flex cursor-pointer items-start gap-3 rounded-xl border border-honey/20 bg-honey/5 p-3.5"
-              >
-                <input
-                  type="checkbox"
-                  checked={aceptaTerminos}
-                  onChange={(e) => {
-                    setAceptaTerminos(e.target.checked);
-                    if (e.target.checked) setAvisoLegal(null);
-                  }}
-                  className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer accent-honey"
-                />
-                <span className="text-xs leading-relaxed text-husk">
-                  He leído y acepto la{' '}
-                  <Link to="/terminos" className="font-semibold text-honey underline-offset-2 hover:underline">
-                    Política de Términos
-                  </Link>{' '}
-                  y la{' '}
-                  <Link to="/privacidad" className="font-semibold text-honey underline-offset-2 hover:underline">
-                    Política de Privacidad
-                  </Link>
-                  .
-                </span>
-              </motion.label>
-            )}
-
             <motion.button
               type="submit"
-              disabled={loading || loadingProvider !== null || (isRegistering && !aceptaTerminos)}
+              disabled={loading || loadingProvider !== null}
               className="w-full rounded-xl bg-honey py-3.5 font-semibold text-ink transition-all duration-200 hover:bg-honeysoft hover:shadow-[0_8px_30px_rgba(255,169,10,.4)] active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
               whileHover={{ scale: loading || loadingProvider ? 1 : 1.02 }}
               whileTap={{ scale: loading || loadingProvider ? 1 : 0.98 }}
@@ -481,7 +446,6 @@ export default function Login() {
             <button
               onClick={() => {
                 setIsRegistering(!isRegistering);
-                setAceptaTerminos(false);
                 clearError();
               }}
               className="text-sm text-husk hover:text-honey transition-colors"

@@ -831,6 +831,7 @@ export default function SelectionScreen() {
           <TermsModal
             nombre={nombreUsuario}
             onContinue={handleAceptarTerminos}
+            onCancel={() => void logout()}
             guardando={guardando}
           />
         )}

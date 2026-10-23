@@ -733,7 +733,8 @@ function HomeRedirect() {
   useEffect(() => {
     if (!user) return; // aún no autenticado
     const last = loadUltimaVista(user.uid);
-    const target = last?.vista || '/seleccionar';
+    // '/dashboard' sin apiario cae en el alta de apiario: mejor la selección.
+    const target = last?.vista && last.vista !== '/dashboard' ? last.vista : '/seleccionar';
     console.log(
       `🧭 [HOMEREDIRECT] user=${user.uid} | ultima_vista=${JSON.stringify(last)} | redirigiendo a → ${target}`
     );
