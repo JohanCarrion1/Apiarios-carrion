@@ -1,0 +1,945 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ink: #131009;
+  --color-pane: #1b140c;
+  --color-pane2: #221a10;
+  --color-pane3: #2d2214;
+  --color-line: #392c19;
+  --color-line2: #4d3b21;
+  --color-cream: #f3e9d4;
+  --color-husk: #b19a68;
+  --color-honey: #ffa90a;
+  --color-honeysoft: #ffd061;
+  --color-deep: #c98508;
+  --color-sage: #93cc68;
+  --color-coral: #f4552b;
+  --color-mauve: #c987c3;
+
+  --font-display: "Fraunces", "Georgia", serif;
+  --font-body: "Instrument Sans", "Trebuchet MS", sans-serif;
+  --font-mono: "Spline Sans Mono", "Courier New", monospace;
+}
+
+/* Pantallas de gama ancha (Display P3: AMOLED de Samsung, iPhone, Pixel, Mac…):
+   los mismos tonos de la marca, pero usando el rango de color que el panel sí
+   puede mostrar. En un Samsung en modo "Vívido" el sistema ya amplifica el color;
+   en un panel sRGB / modo "Natural" los colores se ven más apagados. Esto cierra
+   esa brecha sin tocar el modo de pantalla del usuario. */
+@media (color-gamut: p3) {
+  :root {
+    --color-honey: color(display-p3 1 0.68 0.03);
+    --color-honeysoft: color(display-p3 1 0.82 0.4);
+    --color-deep: color(display-p3 0.82 0.52 0.04);
+    --color-sage: color(display-p3 0.55 0.82 0.4);
+    --color-coral: color(display-p3 0.97 0.35 0.18);
+    --color-mauve: color(display-p3 0.8 0.5 0.78);
+  }
+}
+
+html {
+  scroll-behavior: smooth;
+  /* Declara que la app es oscura: desactiva el oscurecido automático del navegador. */
+  color-scheme: dark;
+}
+
+body {
+  background: var(--color-ink);
+  color: var(--color-cream);
+  font-family: var(--font-body);
+  overflow-x: hidden;
+}
+
+::selection {
+  background: rgba(255,169,10, 0.38);
+  color: #fff7e6;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #4d3b21 transparent;
+}
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+*::-webkit-scrollbar-thumb {
+  background: #4d3b21;
+  border-radius: 8px;
+}
+
+.hexclip {
+  clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+}
+
+/* ---------- panal compacto (colmenas / núcleos / fecundadores) ----------
+   Tres tramos de columnas, iguales a los que devuelve `getCols()`:
+
+     móvil          < 768px   -> 6 por fila   (celdas grandes, cómodo al dedo)
+     tablet/escritorio >=768  -> 9 por fila
+     escritorio ancho  >=1280 -> 11 por fila (aprovecha el ancho completo)
+
+   (Hubo un tramo intermedio de tablet 768-1024px -> 7 que se eliminó a
+   propósito: cualquier ventana estrecha se quedaba en 7 celdas y parecía un
+   fallo. El tramo de 11 sí es estable porque solo entra en pantallas anchas.)
+
+   En todos los tramos las filas impares llevan una celda menos, que es lo que
+   genera el desplazamiento de media celda (`.fila:nth-child(even)`).
+
+   REGLA DE ORO: `--hex-h` SIEMPRE derivado de un ancho válido
+   (calc(var(--hex-w) * 1.1547)), así la proporción del hexágono se mantiene
+   aunque cambie el tramo.
+
+   El ancho sale de las celdas + huecos dentro del espacio REALMENTE
+   disponible: 100vw menos el `padding-x` del <main> y el del recuadro
+   (`--hex-shell`). El <main> ya es full-width (sin `max-w`), así que la
+   rejilla crece hasta llenar la pantalla; `--hex-cap` pone un techo al lado
+   del hexágono para que no se vuelva gigante en monitores muy anchos.
+
+   IMPORTANTE: `--hex-count` tiene que coincidir con el `getCols()` de
+   HiveComb.tsx y FecundadoresSection.tsx. Si el CSS cuenta 11 celdas y el JS
+   agrupa 9, la rejilla queda más estrecha que el hueco reservado. */
+.map-panal {
+  /* Por defecto, móvil (<768px): 6 por fila y hueco fino. */
+  --hex-count: 6;
+  --hex-gaps: 5; /* --hex-count - 1 */
+  --hex-gap: 3px;
+  --hex-pad: 6px;
+  /* Espacio que NO puede usar la rejilla: 32px del px-4 del <main> + 12px
+     del padding propio del recuadro (6 por lado). */
+  --hex-shell: 44px;
+  /* Tope del lado del hexágono. Sube en escritorio. */
+  --hex-cap: 104px;
+  --hex-w: min(var(--hex-cap), calc((100vw - var(--hex-shell) - (var(--hex-gaps) * var(--hex-gap))) / var(--hex-count)));
+  --hex-h: calc(var(--hex-w) * 1.1547);
+  overflow-x: clip;
+}
+/* A partir de `sm` el <main> pasa de px-4 a px-6: 48px en vez de 32px. */
+@media (min-width: 640px) and (max-width: 767px) {
+  .map-panal {
+    --hex-shell: 60px;
+  }
+}
+/* Escritorio y tablet >=768px: 9 por fila, hueco cómodo, celdas algo mayores.
+   El mismo umbral que getCols() (768) para que CSS y JS cuenten siempre lo
+   mismo: si usan cortes distintos aparece una franja donde cambian de
+   coincidir. */
+@media (min-width: 768px) {
+  .map-panal {
+    --hex-count: 9;
+    --hex-gaps: 8;
+    --hex-gap: 8px;
+    --hex-pad: 10px;
+    --hex-shell: 68px;
+    --hex-cap: 112px;
+  }
+}
+/* A partir de `lg` el <main> pasa a px-8: 64px en vez de 48px. */
+@media (min-width: 1024px) {
+  .map-panal {
+    --hex-shell: 88px;
+  }
+}
+/* Escritorio ancho >=1280px: 11 por fila. Mismo umbral que getCols(). */
+@media (min-width: 1280px) {
+  .map-panal {
+    --hex-count: 11;
+    --hex-gaps: 10;
+    --hex-cap: 124px;
+  }
+}
+
+/* ---------- móvil: contenedor + texto proporcional ---------- */
+@media (max-width: 767px) {
+  /* SIN full-bleed: el recuadro respeta el px-4 del <main>, así que quedan
+     16px de aire a cada lado contra el borde del teléfono (22px en total
+     contando los 6px de --hex-pad). Antes había un `margin-inline: -16px`
+     que cancelaba ese padding y pegaba la rejilla al contenedor. */
+  .map-panal {
+    padding: clamp(20px, 3vw, 40px) !important;
+  }
+
+  /* El texto acompaña al ancho de la celda con un suelo legible, en vez de
+     un valor fijo por breakpoint: en móvil las celdas llegan hasta 104px (a
+     767px ya hay 6 por fila) y un 11px fijo se veía diminuto dentro de
+     ellas. El suelo conserva los 11px/8px que se veían bien en 320-430px. */
+  .hex-content .hex-code {
+    font-size: max(11px, calc(var(--hex-w) * 0.19)) !important;
+    font-weight: 700 !important;
+  }
+  .hex-content .hex-meta {
+    font-size: max(8px, calc(var(--hex-w) * 0.13)) !important;
+  }
+}
+
+/* ---------- contenedor del panal: centrado simétrico en desktop, full-width en móvil ----------
+   REGLA DE ORO: el layout del panal (centrado, filas, offset por paridad, solape)
+   vive AQUÍ en index.css. NO definir clases de layout del mapa con Tailwind en TSX. */
+.mapa-hex-container {
+  position: relative;
+  width: fit-content;
+  margin-left: auto;
+  margin-right: auto;
+}
+.fila {
+  display: flex;
+  justify-content: flex-start;
+  align-items: flex-start;
+  gap: var(--hex-gap);
+  position: relative;
+  animation: hex-row-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: var(--hex-row-delay, 0ms);
+}
+/* Cada fila entra con una subida ligera en cascada (one-shot). */
+@keyframes hex-row-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+/* offset por paridad: las filas pares (2ª, 4ª, ...) se corren media celda a la derecha */
+.fila:nth-child(even) {
+  margin-left: calc((var(--hex-w) + var(--hex-gap)) / 2);
+}
+/* solape vertical: cada fila sube un cuarto de la altura del hexágono */
+.fila + .fila {
+  margin-top: calc((var(--hex-h) * -0.25) + var(--hex-gap));
+}
+
+.hex-cell {
+  position: relative;
+  flex: 0 0 auto;
+  width: var(--hex-w);
+  height: var(--hex-h);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  opacity: 0;
+  animation: hex-fade-in 0.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation-delay: var(--hex-row-delay, 0ms);
+  /* Al cruzar un breakpoint cambian --hex-w y --hex-h, así que sin esto la
+     celda saltaba de tamaño. Solo width/height y font-size: el `transform`
+     lo controla framer-motion (whileHover/whileTap) y no se toca aquí para no
+     pelearse con él. El alto se anima solo porque --hex-h deriva de --hex-w. */
+  transition: width 180ms ease, height 180ms ease;
+}
+/* El texto de la celda acompaña al cambio de tamaño con la misma transición. */
+.hex-content .hex-code,
+.hex-content .hex-meta {
+  transition: font-size 180ms ease;
+}
+/* Entrada limpia del panal (one-shot CSS, NO se repite al re-renderizar):
+   las filas suben ligeramente en cascada y las celdas hacen fade-in.
+   Solo anima opacity en la celda (framer-motion controla el transform). */
+@keyframes hex-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hex-cell,
+  .fila {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+  /* El redimensionado entre breakpoints también es una animación: sin esto,
+     quien pidió menos movimiento igual vería las celdas estirarse. */
+  .hex-cell,
+  .hex-content .hex-code,
+  .hex-content .hex-meta {
+    transition: none;
+  }
+}
+/* Fundido de entrada al cambiar de ruta (RouteFade).
+   Solo opacidad: no provoca reflow, no desplaza el layout y NO crea un
+   containing block, así que los hijos `position: fixed` (cabecera, modales,
+   toasts) siguen anclados al viewport durante la animación. El fondo del tema
+   queda detrás desde el primer frame, así que nunca se ve un hueco blanco o
+   negro entre páginas.
+   La curva es la misma del resto de animaciones de la app (hex-fade-in). */
+.route-fade {
+  animation: route-fade-in 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes route-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+/* Este bloque va DESPUÉS de la regla base a propósito. Una media query no añade
+   especificidad, así que si el `animation: none` se declarara antes, la regla
+   base posterior la pisaría y el fundido seguiría reproduciéndose para quien
+   tiene "reducir movimiento" activado. */
+@media (prefers-reduced-motion: reduce) {
+  .route-fade {
+    animation: none;
+    opacity: 1;
+  }
+}
+.hex-border,
+.hex-fill {
+  position: absolute;
+  inset: 0;
+  clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+}
+/* Borde fino premium: el wrapper lleva el degradado metálico (claro arriba-izq → oscuro
+   abajo-der = metal pulido con luz) y el interior (inset 1.5px) el fondo oscuro. El
+   degradado se deriva del color del TIPO (oro champán / bronce miel / lila plata). */
+.hex-border {
+  background: linear-gradient(135deg,
+    color-mix(in srgb, var(--hex-border-color, var(--color-husk)) 72%, #ffffff 28%) 0%,
+    color-mix(in srgb, var(--hex-border-color, var(--color-husk)) 96%, #ffffff 4%) 45%,
+    color-mix(in srgb, var(--hex-border-color, var(--color-husk)) 54%, #000000 46%) 100%);
+  /* Glow exterior MUY sutil del color del tipo + halo difuso del estado (si no está saludable) */
+  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--hex-border-color, var(--color-husk)) 22%, transparent))
+          drop-shadow(0 0 8px var(--hex-status-halo, transparent));
+  transition: filter .25s ease;
+}
+.hex-fill {
+  inset: 1.5px;
+  /* Resplandor central tipo LED de POTENCIA ALTA: el color del ESTADO
+     (--hex-glow) brilla al 95% en el centro, 40% al 40% del radio y se apaga
+     100% al 75%, dejando los bordes sobre la base oscura. El borde del TIPO
+     (dorado/cobre/lila) vive en .hex-border y NO se toca. */
+  background:
+    radial-gradient(circle at center,
+      color-mix(in srgb, var(--hex-glow, #241C12) 95%, transparent) 0%,
+      color-mix(in srgb, var(--hex-glow, #241C12) 40%, transparent) 40%,
+      transparent 75%),
+    #241C12;
+  transition: background 200ms ease-in-out;
+}
+
+/* Color LED por ESTADO (tonos vibrantes). El estado también se lee por los
+   filtros y el ícono/halo pequeño dentro de la celda. */
+.hex-cell { --hex-glow: #241C12; }
+.hex-cell.st-saludable { --hex-glow: #4CAF50; }
+.hex-cell.st-revision { --hex-glow: #FF9800; }
+.hex-cell.st-alerta { --hex-glow: #F44336; }
+.hex-cell.st-sin_reina { --hex-glow: #9C27B0; }
+.hex-cell.st-transferida { --hex-glow: #2196F3; }
+
+/* Estados de fecundadores (by nucs) */
+.hex-cell.st-celda_real { --hex-glow: #FF9800; }
+.hex-cell.st-virgen { --hex-glow: #2196F3; }
+.hex-cell.st-fecundada { --hex-glow: #9C27B0; }
+.hex-cell.st-en_puesta { --hex-glow: #4CAF50; }
+
+/* Overlay para selección - mantiene legibilidad y resalta borde */
+.hex-fill::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 30%,
+    rgba(255, 255, 255, 0.15) 0%,
+    rgba(255, 255, 255, 0.05) 40%,
+    rgba(36, 28, 18, 0.4) 90%,
+    rgba(36, 28, 18, 0.6) 100%);
+  opacity: 0;
+  transition: opacity 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  mix-blend-mode: screen;
+}
+.hex-cell.selected .hex-fill::after {
+  opacity: 1;
+}
+.hex-content {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  color: #fff;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.8);
+  padding: 3px 6%;
+  overflow: hidden;
+}
+.hex-cell.selected .hex-border {
+  /* Glow de selección del color del TIPO: luz difuminada doble (cercana intensa
+     + lejana suave) que sigue la forma hexagonal mediante drop-shadow, más el
+     halo de estado cuando aplica. El scale(1.06) lo anima framer-motion en TSX. */
+  filter: drop-shadow(0 0 4px var(--hex-status-halo, transparent))
+          drop-shadow(0 0 7px color-mix(in srgb, var(--hex-border-color, var(--color-husk)) 85%, transparent))
+          drop-shadow(0 0 18px color-mix(in srgb, var(--hex-border-color, var(--color-husk)) 45%, transparent))
+          drop-shadow(0 0 42px color-mix(in srgb, var(--hex-border-color, var(--color-husk)) 22%, transparent));
+}
+.hex-status-icon {
+  width: calc(var(--hex-w) * 0.2);
+  height: calc(var(--hex-w) * 0.2);
+  flex: 0 0 auto;
+  filter: drop-shadow(0 0 5px currentColor);
+}
+
+.card {
+  background: linear-gradient(158deg, var(--color-pane2), var(--color-pane) 72%);
+  border: 1px solid var(--color-line);
+  border-radius: 14px;
+}
+
+.reveal {
+  opacity: 0;
+  transform: translateY(26px);
+  transition:
+    opacity 0.7s ease,
+    transform 0.75s cubic-bezier(0.19, 0.8, 0.26, 1);
+}
+.reveal.in {
+  opacity: 1;
+  transform: none;
+}
+
+.tick-label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--color-husk);
+}
+
+/* ---------- ambient ---------- */
+@keyframes drift-a {
+  0% { transform: translate3d(-4%, -2%, 0) scale(1); }
+  100% { transform: translate3d(5%, 5%, 0) scale(1.14); }
+}
+@keyframes drift-b {
+  0% { transform: translate3d(4%, 3%, 0) scale(1.06); }
+  100% { transform: translate3d(-5%, -5%, 0) scale(1); }
+}
+.glow-a { animation: drift-a 26s ease-in-out infinite alternate; }
+.glow-b { animation: drift-b 32s ease-in-out infinite alternate; }
+
+@keyframes fly-x {
+  from { transform: translateX(-12vw) rotate(7deg); }
+  to { transform: translateX(110vw) rotate(-9deg); }
+}
+@keyframes bob {
+  from { transform: translateY(-8px) rotate(-5deg); }
+  to { transform: translateY(8px) rotate(6deg); }
+}
+.bee-fly { animation: fly-x var(--dur, 42s) linear infinite; }
+.bee-bob { animation: bob 2.3s ease-in-out infinite alternate; }
+@keyframes flutter {
+  from { transform: scaleY(1); }
+  to { transform: scaleY(0.5); }
+}
+.bee-wing {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: flutter 0.14s linear infinite alternate;
+}
+
+@keyframes pulse-dot {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(228, 96, 63, 0.55); }
+  70% { box-shadow: 0 0 0 8px rgba(228, 96, 63, 0); }
+}
+.pulse-dot { animation: pulse-dot 1.8s ease-out infinite; }
+
+/* ============================================================
+   SISTEMA DE TRANSICIONES UNIFORME — TRANSICIONES-FLUIDAS.md
+   Entrada 200ms · Salida 160ms · easing cubic-bezier(0.22,1,0.36,1)
+   ============================================================ */
+@keyframes toast-in {
+  from { opacity: 0; transform: translateX(80px) scale(0.95); }
+  to { opacity: 1; transform: none; }
+}
+.toast-in { animation: toast-in 200ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes toast-out {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateX(80px) scale(0.95); }
+}
+.toast-out { animation: toast-out 160ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+/* Entrada/salida de paneles de detalle — UNA sola vez con keyframes
+   (DETALLE-SIN-JITTER.md). La entrada usa fill-mode backwards para que al
+   terminar vuelva al estado estático de `:not(.closing)` (opacity 1 ·
+   transform none) SIN valores rellenos que mantengan una capa de
+   composición fantasma al scrollear en móvil. El cierre usa el MISMO nodo
+   con estado closing (fill both) y unmount post-animación.
+   Entrada 200ms · crossfade de contenido 160ms (.anim-in-sm) · salida 140ms */
+@keyframes detalle-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes detalle-out {
+  from { opacity: 1; transform: none; }
+  to   { opacity: 0; transform: translateY(6px); }
+}
+.detalle-panel {
+  animation: detalle-in 200ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+.detalle-panel.anim-in-sm {
+  animation: detalle-in 160ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+.detalle-panel.closing {
+  animation: detalle-out 140ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+/* Estado estático tras la animación: NINGÚN transform/opacity residual, sin
+   transiciones que se re-evalúen en cada frame de scroll y prohibido
+   will-change/backdrop-filter/filter en el contenedor del detalle. */
+.detalle-panel:not(.closing) {
+  opacity: 1;
+  transform: none;
+  transition: none;
+  will-change: auto;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  filter: none;
+}
+
+/* Acordeón con grid-template-rows 0fr→1fr (200ms), sin saltos de scroll */
+.accordion-grid {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.accordion-grid.open { grid-template-rows: 1fr; }
+.accordion-grid > * {
+  min-height: 0;
+  overflow: hidden;
+}
+
+@keyframes modal-in {
+  from { opacity: 0; transform: translateY(12px) scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+.modal-in { animation: modal-in 200ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+/* ---------- scroll lock global de modales / drawers / lightbox ----------
+   overscroll-behavior:contain en TODO contenedor scrolleable corta el
+   scroll chaining: al llegar al límite del modal el gesto NO se propaga
+   al fondo. touch-action:none en backdrops evita que arrastrar sobre el
+   fondo oscuro mueva la página en móvil. */
+.overflow-y-auto,
+.overflow-y-scroll,
+.overflow-auto {
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.modal-cuerpo {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* ---------- scroll horizontal suave sin scrollbar visible (chips de macro) ---------- */
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+/* ---------- Botón de menú hamburguesa (☰) del dashboard ----------
+   Estilos 100% explícitos para que se vea IDÉNTICO en Chrome, Brave, Firefox y
+   Safari. Motivo del problema: `<button>` conserva `appearance: auto` en la hoja
+   del navegador, así que Blink/WebKit/Gecko pintan su control nativo (fondo
+   `ButtonFace` y borde del UA) por encima de cualquier clase que no lo anule, y
+   WebKit además aplica su propio `-webkit-appearance`. Aquí se fija una a una
+   cada propiedad que el UA o el reset podían pisar, incluyendo `appearance` con
+   su prefijo `-webkit-`. El relleno del header es oscuro, así que un fondo
+   nativo claro/oscuro no controlado es justo lo que producía el icono
+   ilegible en unos navegadores y no en otros. */
+.menu-btn {
+  -webkit-appearance: none;
+  appearance: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  box-sizing: border-box;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  margin: 0;
+  padding: 0;
+  background-color: transparent;
+  background-image: none;
+  color: var(--color-honey);
+  border: 1px solid transparent;
+  border-radius: 8px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+/* Hover explícito: mismo relleno y borde en cualquier motor. */
+.menu-btn:hover {
+  background-color: var(--color-pane2);
+  border-color: var(--color-line2);
+}
+
+/* Safari/WebKit dibuja el anillo de foco con su forma por defecto; se
+   normaliza al contorno estándar para que no cambie entre navegadores. */
+.menu-btn:focus-visible {
+  outline: 2px solid var(--color-honey);
+  outline-offset: 2px;
+}
+
+/* Las tres barras: dorado fijo (`--color-honey`, el mismo del botón "Volver al
+   inicio"), sin depender de `currentColor` ni de la herencia de `color`. */
+.menu-btn__bar {
+  display: block;
+  flex: none;
+  width: 24px;
+  height: 2px;
+  background-color: var(--color-honey);
+  border-radius: 1px;
+  box-shadow: none;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+/* ---------- Casillas del paso 1 de /seleccionar ----------
+   Igual que `.menu-btn`: el checkbox nativo se dibuja distinto en cada
+   navegador y con `accent-color` el check queda con el color del sistema, no
+   con el de la marca. Se rehace entero para que el estado marcado sea el mismo
+   en Chrome, Brave, Firefox y Safari. El input real se conserva (lo necesitan
+   el teclado y los lectores de pantalla) y solo se le quita la pintura. */
+.terms-check {
+  -webkit-appearance: none;
+  appearance: none;
+  position: relative;
+  flex-shrink: 0;
+  margin: 0;
+  box-sizing: border-box;
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--color-line2);
+  border-radius: 6px;
+  background-color: transparent;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.terms-check:hover:not(:disabled) {
+  border-color: var(--color-honey);
+}
+
+/* El check se dibuja con ::after (rotación de una "L"), sin glyph ni
+   content de texto, para que no dependa de la fuente del sistema. */
+.terms-check::after {
+  content: '';
+  position: absolute;
+  left: 7px;
+  top: 3px;
+  width: 5px;
+  height: 10px;
+  border: solid var(--color-ink);
+  border-width: 0 2.5px 2.5px 0;
+  border-radius: 1px;
+  opacity: 0;
+  transform: rotate(45deg) scale(0.6);
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+
+.terms-check:checked {
+  background-color: var(--color-honey);
+  border-color: var(--color-honey);
+}
+
+.terms-check:checked::after {
+  opacity: 1;
+  transform: rotate(45deg) scale(1);
+}
+
+.terms-check:focus-visible {
+  outline: 2px solid var(--color-honey);
+  outline-offset: 2px;
+}
+
+/* ---------- data viz ---------- */
+.bar {
+  transform: scaleY(0);
+  transform-origin: bottom;
+  transition: transform 0.9s cubic-bezier(0.2, 0.75, 0.2, 1);
+}
+.in .bar { transform: scaleY(1); }
+
+.spark {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 1.7s ease 0.25s;
+}
+.in .spark { stroke-dashoffset: 0; }
+
+/* ---------- inputs numéricos: quitar flechas nativas del spinner ---------- */
+.qty-spin-none::-webkit-inner-spin-button,
+.qty-spin-none::-webkit-outer-spin-button,
+input[type="number"].qty-spin-none::-webkit-inner-spin-button,
+input[type="number"].qty-spin-none::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.qty-spin-none,
+input[type="number"].qty-spin-none {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+/* ---------- range inputs ---------- */
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 6px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, var(--color-honey) var(--fill, 50%), #392c19 var(--fill, 50%));
+  outline: none;
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--color-honeysoft);
+  border: 3px solid #221a10;
+  box-shadow: 0 0 0 1px var(--color-honey), 0 2px 10px rgba(0, 0, 0, 0.55);
+  cursor: pointer;
+  transition: transform 0.15s ease;
+}
+input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.18); }
+input[type="range"]::-moz-range-thumb {
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: var(--color-honeysoft);
+  border: 3px solid #221a10;
+  cursor: pointer;
+}
+
+/* Slider «seguro» para formularios largos en móvil: solo el pulgar responde al toque.
+   Antes, empezar un scroll con el dedo sobre la barra (6 px) movía el valor de golpe y el
+   gesto se sentía pegajoso. Ahora tocar la barra no cambia nada y el gesto vertical
+   (touch-action: pan-y) siempre hace scroll; el valor solo cambia arrastrando el pulgar. */
+input[type="range"].slider-seguro {
+  pointer-events: none;
+  touch-action: pan-y;
+  margin: 0;
+  display: block;
+}
+/* Zona alrededor de la barra: recibe el toque corto que salta al valor tocado. */
+.slider-zona {
+  padding: 14px 0;
+  touch-action: pan-y;
+  cursor: pointer;
+}
+input[type="range"].slider-seguro::-webkit-slider-thumb {
+  pointer-events: auto;
+  width: 26px;
+  height: 26px;
+}
+input[type="range"].slider-seguro::-moz-range-thumb {
+  pointer-events: auto;
+  width: 20px;
+  height: 20px;
+}
+
+button, a, input, select, textarea {
+  outline: none;
+}
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+  box-shadow: 0 0 0 2px rgba(255,169,10, 0.55);
+  border-radius: 6px;
+}
+
+/* Touch-friendly: botones mínimo 44px de alto en móvil */
+@media (max-width: 768px) {
+  button:not(.hexclip):not(.btn-redondo) {
+    min-height: 44px;
+  }
+  
+  /* Mejorar espaciado en móvil */
+  .card {
+    padding: 1.25rem;
+  }
+  
+  /* Tipografía escalable */
+  h1 {
+    font-size: clamp(1.875rem, 5vw, 3.75rem);
+  }
+  
+  h2 {
+    font-size: clamp(1.5rem, 4vw, 2.5rem);
+  }
+  
+  h3 {
+    font-size: clamp(1.25rem, 3vw, 2rem);
+  }
+}
+
+/* Scroll suave */
+html {
+  scroll-behavior: smooth;
+}
+
+/* Mejorar rendimiento de animaciones */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  html { scroll-behavior: auto; }
+}
+
+/* ============================================
+   LEAFLET MAP STYLES
+   ============================================ */
+
+/* Ajustes para el mapa de Leaflet */
+.leaflet-container {
+  font-family: var(--font-body);
+  background: var(--color-pane);
+}
+
+/* Controles del mapa */
+.leaflet-control-zoom {
+  border: 1px solid var(--color-line) !important;
+  border-radius: 8px !important;
+  overflow: hidden;
+}
+
+.leaflet-control-zoom a {
+  background: var(--color-pane2) !important;
+  color: var(--color-cream) !important;
+  border-bottom: 1px solid var(--color-line) !important;
+  transition: all 0.2s ease;
+}
+
+.leaflet-control-zoom a:hover {
+  background: var(--color-pane3) !important;
+  color: var(--color-honey) !important;
+}
+
+.leaflet-control-zoom a:last-child {
+  border-bottom: none !important;
+}
+
+/* Atribución del mapa */
+.leaflet-control-attribution {
+  background: rgba(27, 20, 12, 0.8) !important;
+  color: var(--color-husk) !important;
+  font-size: 10px !important;
+  padding: 2px 6px !important;
+  border-radius: 4px 0 0 0 !important;
+}
+
+.leaflet-control-attribution a {
+  color: var(--color-honey) !important;
+}
+
+/* Marcador del mapa */
+.leaflet-marker-icon {
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.3));
+}
+
+/* Popup del mapa */
+.leaflet-popup-content-wrapper {
+  background: var(--color-pane2) !important;
+  color: var(--color-cream) !important;
+  border-radius: 12px !important;
+  border: 1px solid var(--color-line) !important;
+}
+
+.leaflet-popup-tip {
+  background: var(--color-pane2) !important;
+  border: 1px solid var(--color-line) !important;
+}
+
+.leaflet-popup-close-button {
+  color: var(--color-husk) !important;
+}
+
+.leaflet-popup-close-button:hover {
+  color: var(--color-honey) !important;
+}
+
+/* Escala del mapa */
+.leaflet-control-scale {
+  margin-bottom: 10px !important;
+}
+
+.leaflet-control-scale-line {
+  background: rgba(27, 20, 12, 0.8) !important;
+  border-color: var(--color-honey) !important;
+  color: var(--color-cream) !important;
+  border-radius: 4px !important;
+  padding: 2px 6px !important;
+}
+
+/* ---------- PWA: modo standalone ---------- */
+@media (display-mode: standalone) {
+  /* Safe-areas de iOS (muesca, barra inferior) */
+  body {
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+    overscroll-behavior-y: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .pwa-standalone-header {
+    padding-top: env(safe-area-inset-top);
+  }
+}
+
+/* ---- Brillo de miel al pasar sobre una tarjeta de producto (solo visual) ---- */
+.card-sheen { position: relative; isolation: isolate; }
+.card-sheen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(115deg, transparent 35%, rgba(255, 201, 97, 0.14) 50%, transparent 65%);
+  transform: translateX(-120%);
+  transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@media (hover: hover) {
+  .card-sheen:hover::after { transform: translateX(120%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .card-sheen::after { display: none; }
+}
+
+/* ============================================================
+   OPTIMIZACIÓN DE RENDIMIENTO EN MÓVIL
+   Sin quitar ninguna animación: solo hacerlas más baratas para la GPU.
+   ============================================================ */
+
+/* backdrop-blur: en pantallas chicas el blur se nota menos pero cuesta
+   lo mismo. Reducir el radio ~40% mantiene el efecto visual y descarga
+   presión de composición al navegador (especialmente con varios modales
+   abiertos a la vez). */
+@media (max-width: 767px) {
+  .backdrop-blur-sm { backdrop-filter: blur(2px) !important; -webkit-backdrop-filter: blur(2px) !important; }
+  .backdrop-blur    { backdrop-filter: blur(5px) !important; -webkit-backdrop-filter: blur(5px) !important; }
+  .backdrop-blur-md { backdrop-filter: blur(6px) !important; -webkit-backdrop-filter: blur(6px) !important; }
+  .backdrop-blur-lg { backdrop-filter: blur(10px) !important; -webkit-backdrop-filter: blur(10px) !important; }
+  .backdrop-blur-xl { backdrop-filter: blur(14px) !important; -webkit-backdrop-filter: blur(14px) !important; }
+
+  /* Glow ambiental: 36rem/40rem son gradients gigantes que hay que
+     rasterizar y componer; a 640px de ancho se sale de pantalla igual. */
+  .glow-a, .glow-b { scale: 0.7; }
+
+  /* Las abejas decorativas vuelan igual pero con un SVG más pequeño,
+     menos píxeles para rasterizar en cada frame. */
+  .bee-fly .text-honey { scale: 0.8; }
+}
+
+/* transition: all fuerza al navegador a comparar TODAS las propiedades
+   en cada frame; con propiedades explícitas solo vigila las que cambian. */
+.leaflet-control-zoom a {
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}

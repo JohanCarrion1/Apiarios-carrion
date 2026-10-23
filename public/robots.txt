@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /apiarios
+Disallow: /tienda
+Disallow: /admin
+Disallow: /seleccionar
+
+Sitemap: https://apiarios-carrion.vercel.app/sitemap.xml
