@@ -1,4 +1,4 @@
-import type { BreedingLot, BreedingStatus, EtapaRegistro } from '../types/breeding';
+import type { BreedingLot, BreedingStatus, EstadoCelda, EtapaRegistro, MarcoInjerto } from '../types/breeding';
 
 export type PasoId = 'aceptacion' | 'enjauladas' | 'nacidas' | 'fecundando' | 'aceptadas';
 
@@ -14,6 +14,24 @@ export interface Paso {
   maxDe: string;
   /** Estado al que pasa el lote (undefined: se queda donde está). */
   destino?: BreedingStatus;
+}
+
+export const MAX_BARRAS = 8;
+export const MAX_CELDAS_POR_BARRA = 15;
+
+/** Marco nuevo con todas las celdas sin marcar. */
+export function crearMarco(barras: number, celdasPorBarra: number): MarcoInjerto {
+  const b = Math.min(MAX_BARRAS, Math.max(1, Math.round(barras) || 1));
+  const c = Math.min(MAX_CELDAS_POR_BARRA, Math.max(1, Math.round(celdasPorBarra) || 1));
+  return { barras: b, celdasPorBarra: c, estados: Array.from({ length: b * c }, (): EstadoCelda => 'pendiente') };
+}
+
+export const totalMarco = (m: MarcoInjerto): number => m.barras * m.celdasPorBarra;
+
+export function contarMarco(m: MarcoInjerto) {
+  const aceptadas = m.estados.filter((e) => e === 'aceptada').length;
+  const rechazadas = m.estados.filter((e) => e === 'rechazada').length;
+  return { aceptadas, rechazadas, pendientes: totalMarco(m) - aceptadas - rechazadas };
 }
 
 const entero = (n: unknown, def = 0) => (typeof n === 'number' && Number.isFinite(n) ? Math.max(0, Math.round(n)) : def);
@@ -79,6 +97,7 @@ export function registrarPaso(
   cantidad: number,
   fechaISO: string,
   notas?: string,
+  estadosMarco?: EstadoCelda[],
 ): ResultadoRegistro {
   const n = Math.min(Math.max(0, Math.round(cantidad)), paso.max);
   const codigo = lot.id.slice(-6).toUpperCase();
@@ -88,6 +107,9 @@ export function registrarPaso(
   let perdido = false;
 
   if (paso.id === 'aceptacion') {
+    if (estadosMarco && lot.marco && estadosMarco.length === totalMarco(lot.marco)) {
+      next.marco = { ...lot.marco, estados: estadosMarco };
+    }
     const total = entero(lot.cantidadPortacupulas);
     const porcentaje = total > 0 ? Math.round((n / total) * 100) : 0;
     next.acceptance = { acceptedCount: n, totalCount: total, percentage: porcentaje, notes: nota, registeredAt: fechaISO };

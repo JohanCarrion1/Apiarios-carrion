@@ -19,6 +19,16 @@ export interface EtapaRegistro {
   notas?: string;
 }
 
+export type EstadoCelda = 'pendiente' | 'aceptada' | 'rechazada';
+
+/** Marco técnico del injerto: barras con portacúpulas y el estado de cada celda. */
+export interface MarcoInjerto {
+  barras: number;
+  celdasPorBarra: number;
+  /** Una entrada por celda, barra por barra (barras × celdasPorBarra). */
+  estados: EstadoCelda[];
+}
+
 export interface BreedingLot {
   id: string;
   tipo: BreedingType;
@@ -26,6 +36,7 @@ export interface BreedingLot {
   coloniasReceptoras: string[];
   fechaInicio: string;
   cantidadPortacupulas: number;
+  marco?: MarcoInjerto;
   fechaEnjauladoEstimada: string;
   fechaNacimientoEstimada: string;
   metodoRetiro: WithdrawalMethod;

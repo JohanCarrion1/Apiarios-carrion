@@ -1,3 +1,4 @@
+import MarcoInjertoDiagrama from './MarcoInjertoDiagrama';
 import { useMemo, useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { motion } from 'framer-motion';
@@ -199,6 +200,14 @@ export default function BreedingDetail({ lot, hives, nuclei, breedingLots = [], 
         {/* Aceptación de celdas (día 2-3 del traslarve) */}
         <div className="mb-5">
           <p className="text-[10px] font-mono uppercase tracking-wider text-husk mb-2">Aceptación</p>
+          {lot.marco && !lot.acceptance && (
+            <div className="card mb-3 p-4">
+              <p className="mb-2 text-xs text-husk">
+                Marco técnico: {lot.marco.barras} barras × {lot.marco.celdasPorBarra} celdas
+              </p>
+              <MarcoInjertoDiagrama marco={lot.marco} />
+            </div>
+          )}
 
           {lot.acceptance ? (
             <div className="card p-4">
@@ -218,6 +227,11 @@ export default function BreedingDetail({ lot, hives, nuclei, breedingLots = [], 
               </div>
               {lot.acceptance.notes && (
                 <p className="mt-2 text-sm italic text-husk/80">"{lot.acceptance.notes}"</p>
+              )}
+              {lot.marco && (
+                <div className="mt-3">
+                  <MarcoInjertoDiagrama marco={lot.marco} />
+                </div>
               )}
               <motion.button
                 onClick={() => onRegistrar(lot.id, true)}

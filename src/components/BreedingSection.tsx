@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { differenceInDays, parseISO, format, subMonths, isAfter } from 'date-fns';
 import { es } from 'date-fns/locale';
 import type { Hive } from '../types/hive';
-import type { BreedingLot, BreedingStatus } from '../types/breeding';
+import type { BreedingLot, BreedingStatus, EstadoCelda } from '../types/breeding';
 import { BREEDING_STATUS_LABELS, BREEDING_STATUS_COLORS, BREEDING_TYPE_LABELS } from '../types/breeding';
 import type { Queen } from '../types/queen';
 import { IconPlus, IconQueen, IconTrash } from '../ui';
@@ -343,13 +343,13 @@ export default function BreedingSection({
     avisarHallazgos(`lote_${lot.id}_${Date.now().toString(36)}`, sujeto, analisis);
   };
 
-  const handleRegistrar = (cantidad: number, fechaISO: string, notas: string) => {
+  const handleRegistrar = (cantidad: number, fechaISO: string, notas: string, estadosMarco?: EstadoCelda[]) => {
     if (!registro) return;
     const lot = breedingLots.find(l => l.id === registro.lotId);
     if (!lot) return setRegistro(null);
     const paso = registro.editar ? pasoEditarAceptacion(lot) : pasoSiguiente(lot);
     if (!paso) return setRegistro(null);
-    const res = registrarPaso(lot, paso, cantidad, fechaISO, notas);
+    const res = registrarPaso(lot, paso, cantidad, fechaISO, notas, estadosMarco);
     onUpdateLots(breedingLots.map(l => l.id === lot.id ? res.lot : l));
     onAddCuadernoEntry(res.textoCuaderno);
     // El calendario (guardado en la base de datos) no debe seguir avisando de lo ya registrado.

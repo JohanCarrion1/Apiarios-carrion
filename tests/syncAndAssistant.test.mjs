@@ -16,7 +16,7 @@ async function carga(entrada) {
 const { sinUndefined } = await carga('src/lib/firestoreSafe.ts');
 const { prepararChatsParaNube, conservarFotosLocales } = await carga('src/lib/chatSync.ts');
 const { reservaMielBaja } = await carga('src/utils/colonyHealth.ts');
-const { pasoSiguiente, registrarPaso, embudo, cantidadPrevia } = await carga('src/utils/breedingFlow.ts');
+const { pasoSiguiente, registrarPaso, embudo, cantidadPrevia, crearMarco, contarMarco, totalMarco } = await carga('src/utils/breedingFlow.ts');
 const { interpretarAnalisis, hallazgosParaAvisar } = await carga('src/services/aiPhotoAnalysis.ts');
 const { interpretarRespuesta, detectarUnidadesEnMensaje, inspeccionesPedidas, pideAnalizarFotos, aligerarUrlCloudinary } = await carga('src/services/aiAssistant.ts');
 
@@ -163,4 +163,24 @@ test('análisis de fotos: interpreta JSON (con o sin ```), ordena por gravedad y
   assert.equal(hallazgosParaAvisar(a)[0].titulo, 'Opérculos hundidos');
   assert.equal(interpretarAnalisis('no es json', 1), null);
   assert.deepEqual(interpretarAnalisis('{"resumen":"Todo bien","hallazgos":[]}', 1).hallazgos, []);
+});
+
+test('marco técnico: la aceptación sale de las celdas marcadas y se guarda en el lote', () => {
+  const marco = crearMarco(3, 7);
+  assert.equal(totalMarco(marco), 21);
+  assert.equal(contarMarco(marco).pendientes, 21);
+  const base = {
+    id: 'lote-marco-000001', tipo: 'Traslarve', coloniaDonante: 'a', coloniasReceptoras: ['b'],
+    fechaInicio: '2026-10-10T12:00:00.000Z', cantidadPortacupulas: 21, marco,
+    estado: 'enRealeras', estadoHistorial: [], notas: '', fechaCreacion: '2026-10-10T12:00:00.000Z',
+  };
+  const estados = marco.estados.map((_, i) => (i < 15 ? 'aceptada' : i < 19 ? 'rechazada' : 'pendiente'));
+  const paso = pasoSiguiente(base);
+  const r = registrarPaso(base, paso, contarMarco({ ...marco, estados }).aceptadas, '2026-10-13T12:00:00.000Z', '', estados);
+  assert.equal(r.lot.acceptance.acceptedCount, 15);
+  assert.equal(r.lot.acceptance.percentage, 71);
+  assert.deepEqual(r.lot.marco.estados, estados);
+  // Un arreglo del tamaño equivocado no pisa el marco.
+  const r2 = registrarPaso(base, paso, 5, '2026-10-13T12:00:00.000Z', '', ['aceptada']);
+  assert.equal(r2.lot.marco.estados.length, 21);
 });

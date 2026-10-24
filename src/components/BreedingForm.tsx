@@ -6,6 +6,8 @@ import type { Hive } from '../types/hive';
 import type { BreedingLot, BreedingType, WithdrawalMethod } from '../types/breeding';
 import { IconPlus, IconX } from '../ui';
 import PhotoUploader from './PhotoUploader';
+import MarcoInjertoDiagrama from './MarcoInjertoDiagrama';
+import { crearMarco, MAX_BARRAS, MAX_CELDAS_POR_BARRA } from '../utils/breedingFlow';
 import type { PhotoData } from '../services/photos';
 import { useScrollLock } from '../hooks/useScrollLock';
 
@@ -24,7 +26,9 @@ export default function BreedingForm({ hives, nuclei, onClose, onCreate }: Breed
   const [coloniaDonante, setColoniaDonante] = useState<string>('');
   const [coloniasReceptoras, setColoniasReceptoras] = useState<string[]>([]);
 
-  const [cantidadPortacupulas, setCantidadPortacupulas] = useState<number | ''>('');
+  const [barras, setBarras] = useState<number>(3);
+  const [celdasPorBarra, setCeldasPorBarra] = useState<number>(7);
+  const cantidadPortacupulas = barras * celdasPorBarra;
   const [fechaInicio, setFechaInicio] = useState<string>(toDateStr(new Date()));
   const [fechaEnjauladoEstimada, setFechaEnjauladoEstimada] = useState<string>(toDateStr(addDays(new Date(), 10)));
   const [metodoRetiro, setMetodoRetiro] = useState<WithdrawalMethod>('enjaular');
@@ -67,13 +71,13 @@ export default function BreedingForm({ hives, nuclei, onClose, onCreate }: Breed
   };
 
   const handleSubmit = () => {
-    const cantidad = cantidadPortacupulas === '' ? 20 : cantidadPortacupulas;
+    const cantidad = cantidadPortacupulas;
 
     const errs: string[] = [];
     if (!coloniaDonante) errs.push('Selecciona una colonia donante');
     if (coloniasReceptoras.length < 1) errs.push('Selecciona al menos 1 colonia receptora');
     if (coloniasReceptoras.includes(coloniaDonante)) errs.push('La colonia donante no puede ser también receptora');
-    if (cantidad < 10 || cantidad > 40) errs.push('Portacúpulas debe estar entre 10 y 40');
+    if (cantidad < 10 || cantidad > 60) errs.push('Entre barras y celdas debe haber de 10 a 60 portacúpulas');
     if (!fechaInicio) errs.push('Ingresa la fecha de inicio');
     if (!fechaEnjauladoEstimada) errs.push('Ingresa la fecha estimada de enjaulado');
 
@@ -90,6 +94,7 @@ export default function BreedingForm({ hives, nuclei, onClose, onCreate }: Breed
       coloniasReceptoras,
       fechaInicio,
       cantidadPortacupulas: cantidad,
+      marco: crearMarco(barras, celdasPorBarra),
       fechaEnjauladoEstimada,
       fechaNacimientoEstimada,
       metodoRetiro,
@@ -209,31 +214,47 @@ export default function BreedingForm({ hives, nuclei, onClose, onCreate }: Breed
             </div>
           </div>
 
-          {/* Portacúpulas */}
+          {/* Marco técnico: barras y celdas por barra */}
           <div>
             <label className="block text-xs font-mono uppercase tracking-wider text-husk mb-2">
-              ¿Cuántos portacúpulas tiene el bastidor?
+              Marco técnico: barras y portacúpulas
             </label>
-            <input
-              type="number"
-              min={10}
-              max={40}
-              value={cantidadPortacupulas}
-              placeholder="20"
-              onChange={(e) => {
-                const raw = e.target.value;
-                // Vacio: se respeta el '', sin forzar un 0.
-                if (raw === '') {
-                  setCantidadPortacupulas('');
-                  return;
-                }
-
-                const n = Number(raw);
-                setCantidadPortacupulas(Number.isNaN(n) ? '' : n);
-              }}
-              className={inputCls}
-            />
-            <p className="mt-1 text-[11px] text-husk">Mínimo 10 · Máximo 40 · Recomendado 20</p>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <p className="mb-1 text-[11px] text-husk">Barras</p>
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  min={1}
+                  max={MAX_BARRAS}
+                  value={barras}
+                  onChange={(e) => setBarras(Math.min(MAX_BARRAS, Math.max(1, Math.round(Number(e.target.value)) || 1)))}
+                  className={inputCls}
+                />
+              </div>
+              <div>
+                <p className="mb-1 text-[11px] text-husk">Celdas por barra</p>
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  min={1}
+                  max={MAX_CELDAS_POR_BARRA}
+                  value={celdasPorBarra}
+                  onChange={(e) => setCeldasPorBarra(Math.min(MAX_CELDAS_POR_BARRA, Math.max(1, Math.round(Number(e.target.value)) || 1)))}
+                  className={inputCls}
+                />
+              </div>
+            </div>
+            <p className="mt-1 text-[11px] text-husk">
+              Total: <span className="font-semibold text-cream">{cantidadPortacupulas}</span> portacúpulas (de 10 a 60).
+              Al registrar la aceptación marcarás en este diagrama cuáles prendieron.
+            </p>
+            <div className="mt-2">
+              <MarcoInjertoDiagrama marco={crearMarco(barras, celdasPorBarra)} />
+            </div>
+            <p className="mt-2 text-[11px] text-husk">
+              Puedes tomar una foto del marco más abajo; si no la tomas, el diagrama de arriba queda como registro del marco.
+            </p>
           </div>
 
           {/* Fechas */}

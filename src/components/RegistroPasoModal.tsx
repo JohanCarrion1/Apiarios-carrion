@@ -6,6 +6,9 @@ import { useScrollLock } from '../hooks/useScrollLock';
 import { backdropVariants, modalVariants } from '../lib/motion';
 import { ACCEPTANCE_BADGES, type BreedingLot } from '../types/breeding';
 import type { Paso } from '../utils/breedingFlow';
+import { contarMarco } from '../utils/breedingFlow';
+import type { EstadoCelda } from '../types/breeding';
+import MarcoInjertoDiagrama from './MarcoInjertoDiagrama';
 
 interface Props {
   lot: BreedingLot;
@@ -13,7 +16,7 @@ interface Props {
   /** Etiqueta de la colonia donante, solo para el encabezado. */
   donante: string;
   onClose: () => void;
-  onConfirm: (cantidad: number, fechaISO: string, notas: string) => void;
+  onConfirm: (cantidad: number, fechaISO: string, notas: string, estadosMarco?: EstadoCelda[]) => void;
 }
 
 const hoy = () => format(new Date(), 'yyyy-MM-dd');
@@ -29,20 +32,22 @@ export default function RegistroPasoModal({ lot, paso, donante, onClose, onConfi
   const [fecha, setFecha] = useState(hoy());
   const [notas, setNotas] = useState(esAceptacion ? lot.acceptance?.notes ?? '' : '');
   const [error, setError] = useState('');
+  const conMarco = esAceptacion && Boolean(lot.marco);
+  const [estados, setEstados] = useState<EstadoCelda[]>(lot.marco?.estados ?? []);
 
-  const n = Math.round(Number(cantidad));
-  const valido = cantidad.trim() !== '' && Number.isFinite(n) && n >= 0 && n <= paso.max;
+  const n = conMarco && lot.marco ? contarMarco({ ...lot.marco, estados }).aceptadas : Math.round(Number(cantidad));
+  const valido = (conMarco || cantidad.trim() !== '') && Number.isFinite(n) && n >= 0 && n <= paso.max;
   const pct = paso.max > 0 && valido ? Math.round((n / paso.max) * 100) : 0;
   const inicio = lot.fechaInicio.slice(0, 10);
 
   const confirmar = () => {
-    if (cantidad.trim() === '' || !Number.isFinite(n)) return setError('Ingresa la cantidad');
+    if (!conMarco && (cantidad.trim() === '' || !Number.isFinite(n))) return setError('Ingresa la cantidad');
     if (n < 0) return setError('No se permiten números negativos');
     if (n > paso.max) return setError(`Máximo ${paso.max} (${paso.maxDe})`);
     if (!fecha) return setError('Elige la fecha del registro');
     if (fecha < inicio) return setError('La fecha no puede ser anterior al inicio del lote');
     if (fecha > hoy()) return setError('La fecha no puede ser futura');
-    onConfirm(n, new Date(`${fecha}T12:00:00`).toISOString(), notas);
+    onConfirm(n, new Date(`${fecha}T12:00:00`).toISOString(), notas, conMarco ? estados : undefined);
   };
 
   const ajustar = (d: number) => {
@@ -73,6 +78,14 @@ export default function RegistroPasoModal({ lot, paso, donante, onClose, onConfi
         </p>
         <p className="mb-3 text-sm text-cream">{paso.pregunta}</p>
 
+        {conMarco && lot.marco ? (
+          <div className="mb-3">
+            <p className="mb-2 text-xs text-husk">
+              Toca cada celda: una vez = aceptada ✓, dos = rechazada ✕, tres = sin marcar. Las sin marcar cuentan como no aceptadas.
+            </p>
+            <MarcoInjertoDiagrama marco={{ ...lot.marco, estados }} onChange={(e) => { setEstados(e); setError(''); }} />
+          </div>
+        ) : (
         <div className="mb-2 flex items-center gap-2">
           <button type="button" onClick={() => ajustar(-1)} aria-label="Menos" className="h-14 w-14 shrink-0 rounded-xl border border-line text-2xl font-bold text-cream active:bg-ink/60">−</button>
           <input
@@ -95,6 +108,7 @@ export default function RegistroPasoModal({ lot, paso, donante, onClose, onConfi
           />
           <button type="button" onClick={() => ajustar(1)} aria-label="Más" className="h-14 w-14 shrink-0 rounded-xl border border-line text-2xl font-bold text-cream active:bg-ink/60">+</button>
         </div>
+        )}
         <p className="mb-3 text-center text-xs text-husk">
           de <span className="font-semibold text-cream">{paso.max}</span> {paso.maxDe}
           {valido && <> · <span className="font-semibold text-cream">{pct}%</span></>}
