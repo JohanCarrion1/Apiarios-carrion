@@ -1,0 +1,11 @@
+specVersion: "v1"
+serviceId: "apiarios-carrion"
+location: "us-east4"
+schema:
+  source: "./schema"
+  datasource:
+    postgresql:
+      database: "apiarios_carrion"
+      cloudSql:
+        instanceId: "apiarios-carrion-sql"
+connectorDirs: ["./connector"]

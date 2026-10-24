@@ -1,0 +1,484 @@
+# Generado por scripts/gen-dataconnect.mjs. No editar a mano: edita el script y vuelve a generarlo.
+# Todas las filas son del usuario que las crea (ownerUid = auth.uid) y solo ese usuario las lee.
+
+type Apiary @table(singular: "apiary", plural: "apiaries", key: "id") {
+  id: String!
+  ownerUid: String! @default(expr: "auth.uid")
+  name: String!
+  location: String
+  address: String
+  lat: Float
+  lng: Float
+  altitud: Float
+  hiveTypes: Any
+  fotos: Any
+  extra: Any
+  createdAt: Timestamp! @default(expr: "request.time")
+  updatedAt: Timestamp! @default(expr: "request.time")
+}
+
+type Hive @table(singular: "hive", plural: "hives", key: "id") {
+  id: String!
+  ownerUid: String! @default(expr: "auth.uid")
+  apiary: Apiary!
+  code: String!
+  name: String
+  location: String
+  entityType: String
+  status: String!
+  hasQueen: Boolean
+  queenYear: Int
+  queenMarkColor: String
+  queenInfo: Any
+  notes: String
+  fotos: Any
+  hiveType: String
+  colonyOrigin: String
+  installedAt: String
+  entranceFacing: String
+  transferida: Boolean
+  apiarioOriginal: String
+  fechaTransferencia: String
+  motivoTransferencia: String
+  equipamiento: Any
+  extra: Any
+  createdAt: Timestamp! @default(expr: "request.time")
+  updatedAt: Timestamp! @default(expr: "request.time")
+}
+
+type Inspection @table(singular: "inspection", plural: "inspections", key: "id") {
+  id: String!
+  ownerUid: String! @default(expr: "auth.uid")
+  apiary: Apiary!
+  hiveId: String!
+  entityType: String
+  date: String!
+  queenSeen: Boolean
+  brood: Int
+  honey: Int
+  varroa: Float
+  calm: Int
+  note: String
+  framesMounted: Int
+  framesWorked: Int
+  framesWithBees: Int
+  broodPattern: String
+  hasSupers: Boolean
+  honeyArc: Boolean
+  fotos: Any
+  photos: Any
+  aiAnalysis: Any
+  extra: Any
+  createdAt: Timestamp! @default(expr: "request.time")
+  updatedAt: Timestamp! @default(expr: "request.time")
+}
+
+type Treatment @table(singular: "treatment", plural: "treatments", key: "id") {
+  id: String!
+  ownerUid: String! @default(expr: "auth.uid")
+  apiary: Apiary!
+  hiveId: String!
+  product: String!
+  dose: String
+  startDate: String!
+  endDate: String
+  waitingDays: Int
+  notes: String
+  extra: Any
+  createdAt: Timestamp! @default(expr: "request.time")
+  updatedAt: Timestamp! @default(expr: "request.time")
+}
+
+type Task @table(singular: "task", plural: "tasks", key: "id") {
+  id: String!
+  ownerUid: String! @default(expr: "auth.uid")
+  apiary: Apiary!
+  title: String!
+  description: String
+  hiveId: String
+  dueDate: String!
+  priority: String
+  tipo: String
+  recurrencia: Int
+  asignado: String
+  estado: String
+  completed: Boolean
+  completedAt: String
+  extra: Any
+  createdAt: Timestamp! @default(expr: "request.time")
+  updatedAt: Timestamp! @default(expr: "request.time")
+}
+
+type Harvest @table(singular: "harvest", plural: "harvests", key: "id") {
+  id: String!
+  ownerUid: String! @default(expr: "auth.uid")
+  apiary: Apiary!
+  hiveId: String
+  harvestDate: String
+  honeyKg: Float
+  pollenKg: Float
+  propolisG: Float
+  waxG: Float
+  quality: String
+  notes: String
+  extra: Any
+  createdAt: Timestamp! @default(expr: "request.time")
+  updatedAt: Timestamp! @default(expr: "request.time")
+}
+
+type BreedingLot @table(singular: "breedingLot", plural: "breedingLots", key: "id") {
+  id: String!
+  ownerUid: String! @default(expr: "auth.uid")
+  apiary: Apiary!
+  tipo: String!
+  coloniaDonante: String
+  coloniasReceptoras: Any
+  fechaInicio: String
+  cantidadPortacupulas: Int
+  marco: Any
+  fechaEnjauladoEstimada: String
+  fechaNacimientoEstimada: String
+  metodoRetiro: String
+  estado: String!
+  notas: String
+  fotos: Any
+  estadoHistorial: Any
+  aiAnalysis: Any
+  aiFotosAnalizadas: Any
+  registros: Any
+  aceptadas: Int
+  totalCeldas: Int
+  porcentaje: Float
+  aceptacionNotas: String
+  aceptacionFecha: String
+  extra: Any
+  createdAt: Timestamp! @default(expr: "request.time")
+  updatedAt: Timestamp! @default(expr: "request.time")
+}
+
+type Queen @table(singular: "queen", plural: "queens", key: "id") {
+  id: String!
+  ownerUid: String! @default(expr: "auth.uid")
+  apiary: Apiary!
+  hiveId: String!
+  fechaNacimiento: String
+  origen: String
+  loteId: String
+  colorAnio: String
+  lineaGenetica: String
+  caracteristicas: Any
+  estado: String
+  fechaCambio: String
+  notas: String
+  extra: Any
+  createdAt: Timestamp! @default(expr: "request.time")
+  updatedAt: Timestamp! @default(expr: "request.time")
+}
+
+type QueenChange @table(singular: "queenChange", plural: "queenChanges", key: "id") {
+  id: String!
+  ownerUid: String! @default(expr: "auth.uid")
+  apiary: Apiary!
+  hiveId: String!
+  queenId: String
+  fecha: String
+  razon: String
+  nota: String
+  extra: Any
+  createdAt: Timestamp! @default(expr: "request.time")
+  updatedAt: Timestamp! @default(expr: "request.time")
+}
+
+type Fecundador @table(singular: "fecundador", plural: "fecundadores", key: "id") {
+  id: String!
+  ownerUid: String! @default(expr: "auth.uid")
+  apiary: Apiary!
+  code: String!
+  name: String
+  location: String
+  breedingLotId: String
+  queenState: String
+  fechaCelda: String
+  fechaNacimiento: String
+  fechaFecundacion: String
+  fechaPuesta: String
+  notes: String
+  estado: String
+  promotion: Any
+  proximaRevision: String
+  fotos: Any
+  photos: Any
+  historial: Any
+  extra: Any
+  createdAt: Timestamp! @default(expr: "request.time")
+  updatedAt: Timestamp! @default(expr: "request.time")
+}
+
+type CuadernoEntry @table(singular: "cuadernoEntry", plural: "cuadernoEntries", key: "id") {
+  id: String!
+  ownerUid: String! @default(expr: "auth.uid")
+  apiary: Apiary!
+  date: String
+  text: String
+  type: String
+  breedingLotId: String
+  extra: Any
+  createdAt: Timestamp! @default(expr: "request.time")
+  updatedAt: Timestamp! @default(expr: "request.time")
+}
+
+type CuadernoInspection @table(singular: "cuadernoInspection", plural: "cuadernoInspections", key: "id") {
+  id: String!
+  ownerUid: String! @default(expr: "auth.uid")
+  apiary: Apiary!
+  date: String
+  hiveId: String
+  extra: Any
+  createdAt: Timestamp! @default(expr: "request.time")
+  updatedAt: Timestamp! @default(expr: "request.time")
+}
+
+type CalendarEvent @table(singular: "calendarEvent", plural: "calendarEvents", key: "id") {
+  id: String!
+  ownerUid: String! @default(expr: "auth.uid")
+  apiary: Apiary!
+  type: String
+  title: String!
+  description: String
+  date: String!
+  time: String
+  hiveId: String
+  priority: String
+  completed: Boolean
+  color: String
+  recurrence: Any
+  reminders: Any
+  isRecurrentInstance: Boolean
+  parentEventId: String
+  recurringTaskId: String
+  extra: Any
+  createdAt: Timestamp! @default(expr: "request.time")
+  updatedAt: Timestamp! @default(expr: "request.time")
+}
+
+type RecurringTask @table(singular: "recurringTask", plural: "recurringTasks", key: "id") {
+  id: String!
+  ownerUid: String! @default(expr: "auth.uid")
+  apiary: Apiary!
+  title: String!
+  description: String
+  frequency: String
+  intervalDays: Int
+  season: String
+  startDate: String
+  materializeAll: Boolean
+  active: Boolean
+  extra: Any
+  createdAt: Timestamp! @default(expr: "request.time")
+  updatedAt: Timestamp! @default(expr: "request.time")
+}
+
+type FloweringEntry @table(singular: "floweringEntry", plural: "floweringEntries", key: "id") {
+  id: String!
+  ownerUid: String! @default(expr: "auth.uid")
+  apiary: Apiary!
+  apiaryName: String
+  species: String!
+  startMonth: Int
+  endMonth: Int
+  notes: String
+  color: String
+  active: Boolean
+  extra: Any
+  createdAt: Timestamp! @default(expr: "request.time")
+  updatedAt: Timestamp! @default(expr: "request.time")
+}
+
+type EventTemplate @table(singular: "eventTemplate", plural: "eventTemplates", key: "id") {
+  id: String!
+  ownerUid: String! @default(expr: "auth.uid")
+  apiary: Apiary!
+  name: String!
+  type: String
+  title: String
+  description: String
+  color: String
+  extra: Any
+  createdAt: Timestamp! @default(expr: "request.time")
+  updatedAt: Timestamp! @default(expr: "request.time")
+}
+
+type TrapBox @table(singular: "trapBox", plural: "trapBoxes", key: "id") {
+  id: String!
+  ownerUid: String! @default(expr: "auth.uid")
+  apiary: Apiary!
+  name: String!
+  type: String
+  lat: Float
+  lng: Float
+  dms: String
+  status: String
+  installedDate: String
+  lastBaitCheck: String
+  nextBaitCheck: String
+  captures: Any
+  notes: String
+  extra: Any
+  createdAt: Timestamp! @default(expr: "request.time")
+  updatedAt: Timestamp! @default(expr: "request.time")
+}
+
+type InventoryItem @table(singular: "inventoryItem", plural: "inventoryItems", key: "id") {
+  id: String!
+  ownerUid: String! @default(expr: "auth.uid")
+  nombre: String!
+  categoria: String
+  cantidadTotal: Float
+  cantidadEnUso: Float
+  umbralAlerta: Float
+  unidad: String
+  proveedor: String
+  fechaVencimiento: String
+  notas: String
+  movimientos: Any
+  extra: Any
+  createdAt: Timestamp! @default(expr: "request.time")
+  updatedAt: Timestamp! @default(expr: "request.time")
+}
+
+type TransferRecord @table(singular: "transferRecord", plural: "transferRecords", key: "id") {
+  id: String!
+  ownerUid: String! @default(expr: "auth.uid")
+  hiveId: String
+  desdeApiario: String
+  haciaApiario: String
+  fecha: String
+  motivo: String
+  extra: Any
+  createdAt: Timestamp! @default(expr: "request.time")
+  updatedAt: Timestamp! @default(expr: "request.time")
+}
+
+type AppNotification @table(singular: "appNotification", plural: "appNotifications", key: "id") {
+  id: String!
+  ownerUid: String! @default(expr: "auth.uid")
+  type: String
+  title: String
+  description: String
+  hiveId: String
+  eventId: String
+  severity: String
+  read: Boolean
+  emitidaEn: String
+  extra: Any
+  createdAt: Timestamp! @default(expr: "request.time")
+  updatedAt: Timestamp! @default(expr: "request.time")
+}
+
+type FinanceEntry @table(singular: "financeEntry", plural: "financeEntries", key: "id") {
+  id: String!
+  ownerUid: String! @default(expr: "auth.uid")
+  fecha: String
+  tipo: String
+  monto: Float
+  concepto: String
+  categoria: String
+  extra: Any
+  createdAt: Timestamp! @default(expr: "request.time")
+  updatedAt: Timestamp! @default(expr: "request.time")
+}
+
+type PollinationContract @table(singular: "pollinationContract", plural: "pollinationContracts", key: "id") {
+  id: String!
+  ownerUid: String! @default(expr: "auth.uid")
+  clienteNombre: String
+  clienteTelefono: String
+  cultivo: String
+  cantidadColmenas: Int
+  colmenasAsignadas: Any
+  fechaInicio: String
+  fechaFin: String
+  ubicacion: String
+  precioPorColmena: Float
+  total: Float
+  estado: String
+  notas: String
+  extra: Any
+  createdAt: Timestamp! @default(expr: "request.time")
+  updatedAt: Timestamp! @default(expr: "request.time")
+}
+
+type UserSettings @table(singular: "userSettings", plural: "userSettingsList", key: "id") {
+  id: String! @default(expr: "auth.uid")
+  ownerUid: String! @default(expr: "auth.uid")
+  settings: Any
+  notificationSettings: Any
+  harvestUnit: String
+  annualGoal: Float
+  basePrice: Float
+  conversacionesIA: Any
+  displayName: String
+  phone: String
+  photoUrl: String
+  extra: Any
+  createdAt: Timestamp! @default(expr: "request.time")
+  updatedAt: Timestamp! @default(expr: "request.time")
+}
+
+type AdminEmail @table(singular: "adminEmail", plural: "adminEmails", key: "id") {
+  id: String!
+  addedBy: String
+  createdAt: Timestamp! @default(expr: "request.time")
+}
+
+type StoreProduct @table(singular: "storeProduct", plural: "storeProducts", key: "id") {
+  id: String!
+  nombre: String!
+  categoria: String!
+  subcategoria: String
+  precio: Float
+  unidad: String
+  descripcion: String
+  stock: Int
+  imageUrl: String
+  activo: Boolean
+  badge: String
+  consultarPrecio: Boolean
+  createdAt: Timestamp! @default(expr: "request.time")
+  updatedAt: Timestamp! @default(expr: "request.time")
+}
+
+type Pedido @table(singular: "pedido", plural: "pedidos", key: "id") {
+  id: String!
+  clienteUid: String! @default(expr: "auth.uid")
+  clienteEmail: String
+  cliente: Any
+  productos: Any
+  total: Float
+  comprobantePago: Any
+  metodoPago: String
+  mpPaymentId: String
+  mpStatus: String
+  estado: String
+  motivoRechazo: String
+  historial: Any
+  fechaCreacion: String
+  createdAt: Timestamp! @default(expr: "request.time")
+  updatedAt: Timestamp! @default(expr: "request.time")
+}
+
+type Cotizacion @table(singular: "cotizacion", plural: "cotizaciones", key: "id") {
+  id: String!
+  fecha: String
+  validezDias: Int
+  clienteNombre: String
+  clienteTelefono: String
+  notas: String
+  productos: Any
+  total: Float
+  estado: String
+  adminEmail: String
+  historial: Any
+  createdAt: Timestamp! @default(expr: "request.time")
+  updatedAt: Timestamp! @default(expr: "request.time")
+}
