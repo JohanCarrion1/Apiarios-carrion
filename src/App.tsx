@@ -65,6 +65,7 @@ import { ActiveApiaryProvider } from "./context/ActiveApiaryContext";
 import { ResponsiveHeader } from "./components/ResponsiveHeader";
 import { SelectionBackdrop } from "./components/StoreFx";
 import LivingHive from "./components/LivingHive";
+import AutoPushPermission from "./components/AutoPushPermission";
 import { FadeInUp } from "./components/Animations";
 import { InstallPrompt, PWAUpdateToast } from "./components/InstallPrompt";
 import GlobalToasts from "./components/GlobalToasts";
@@ -397,6 +398,7 @@ export default function App() {
                   (EASE + DUR_IN) es más barato y mantiene la identidad visual. */}
               <MotionConfig reducedMotion="user" transition={{ duration: DUR_IN, ease: EASE }}>
               <ColdStartRestore />
+              <AutoPushPermission />
               <Routes>
                     <Route path="/login" element={<RouteFade><Login /></RouteFade>} />
                     <Route

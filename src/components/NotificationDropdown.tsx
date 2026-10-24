@@ -3,8 +3,6 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { formatDistanceToNow, subDays } from 'date-fns';
 import { es } from 'date-fns/locale';
 import type { Notification } from '../types/calendar';
-import { useSettings } from '../context/SettingsContext';
-import { getPushPermission, isPushSupported, requestPushPermission, showLocalPush } from '../utils/pushNotify';
 
 const RECENT_DAYS = 7;
 const MAX_ITEMS = 6;
@@ -77,24 +75,6 @@ export default function NotificationDropdown({
   maxItems = MAX_ITEMS,
 }: NotificationDropdownProps) {
   const dropdownRef = useRef<HTMLDivElement>(null);
-  // Avisos del sistema (en el celular): se pide el permiso con un toque aquí
-  // mismo (el navegador exige un gesto del usuario) y, si lo da, se activa la
-  // entrega "push" de Ajustes y se manda un aviso de prueba.
-  const { settings, updateSettings } = useSettings();
-  const [permiso, setPermiso] = useState<NotificationPermission>(() => getPushPermission());
-  const pushActivo = permiso === 'granted' && settings.notifications.delivery === 'push';
-  const activarAvisos = async () => {
-    const perm = await requestPushPermission();
-    setPermiso(perm);
-    if (perm === 'granted') {
-      updateSettings({ notifications: { ...settings.notifications, delivery: 'push' } });
-      void showLocalPush({
-        title: 'Avisos activados 🐝',
-        body: 'Te avisaremos aquí de inspecciones, cría de reinas y alertas.',
-        tag: 'avisos-activados',
-      });
-    }
-  };
   const [position, setPosition] = useState<{ top: number; left: number; width: number }>({
     top: 0,
     left: 0,
@@ -289,21 +269,6 @@ export default function NotificationDropdown({
 
           {/* Footer */}
           <div className="border-t border-line bg-pane px-3 py-2.5">
-            {isPushSupported() && !pushActivo && (
-              permiso === 'denied' ? (
-                <p className="mb-2 rounded-lg bg-pane2 px-3 py-2 text-[11px] leading-snug text-husk">
-                  Los avisos del celular están bloqueados. Actívalos en los ajustes del navegador o de la app
-                  (Notificaciones) para este sitio.
-                </p>
-              ) : (
-                <button
-                  onClick={() => void activarAvisos()}
-                  className="mb-2 flex w-full items-center justify-center gap-2 rounded-lg bg-honey px-3 py-2.5 text-xs font-bold text-ink transition-colors hover:bg-honeysoft"
-                >
-                  🔔 Activar avisos en el celular
-                </button>
-              )
-            )}
             {onViewAll && (
               <button
                 onClick={() => {
