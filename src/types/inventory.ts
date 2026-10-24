@@ -1,5 +1,4 @@
-// Tipos para el inventario de material, herramientas e insumos
-// Almacenamiento: user_${userId}_inventory (compartido entre apiarios)
+
 
 export type InventoryCategory = 'material' | 'herramientas' | 'insumos' | 'envases';
 

@@ -84,7 +84,7 @@ export default function SettingsPage({ onClose }: SettingsPageProps) {
       ['Código', 'Nombre', 'Estado', 'Reina', 'Ubicación', 'Notas'].join(','),
       ...hives.map((h: any) => [h.code, h.name, h.status, h.queenYear, h.location, h.notes].join(','))
     ].join('\n');
-    
+
     const blob = new Blob([csv], { type: 'text/csv' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -126,8 +126,8 @@ export default function SettingsPage({ onClose }: SettingsPageProps) {
           <div className="space-y-6">
             <div className="flex items-center gap-4">
               {user?.photoURL ? (
-                <img 
-                  src={user.photoURL} 
+                <img
+                  src={user.photoURL}
                   alt={user.displayName || 'Usuario'}
                   className="w-20 h-20 rounded-full object-cover"
                 />
@@ -141,7 +141,7 @@ export default function SettingsPage({ onClose }: SettingsPageProps) {
                 <p className="text-sm text-cream/60">{user?.email}</p>
               </div>
             </div>
-            
+
             <div>
               <label className="block text-sm font-medium text-cream/80 mb-2">
                 {t('settings.fullName')}
@@ -575,9 +575,6 @@ export default function SettingsPage({ onClose }: SettingsPageProps) {
                       whileHover={{ scale: 1.05 }}
                       whileTap={{ scale: 0.95 }}
                       onClick={async () => {
-                        // Elegir "Push (PWA)" pide permiso al navegador en ese
-                        // mismo clic (gesto de usuario). Si se deniega, se
-                        // vuelve a "Solo visual" para no prometer lo que no hay.
                         if (value === 'push') {
                           const perm = await requestPushPermission();
                           if (perm !== 'granted') {
@@ -742,7 +739,7 @@ export default function SettingsPage({ onClose }: SettingsPageProps) {
               <p className="text-sm text-cream/60">{t('settings.about.version')} 1.0.0</p>
             </div>
             <p className="text-sm text-cream/80">{t('settings.about.description')}</p>
-            
+
             <div className="p-4 bg-ink/50 rounded-lg text-left">
               <div className="text-sm font-medium text-cream/80 mb-2">{t('settings.about.technologies')}</div>
               <div className="flex flex-wrap gap-2">

@@ -1,13 +1,4 @@
-/**
- * Hooks de animación para los bloques nuevos de la tienda.
- *
- * Se aíslan aquí porque son genéricos y no dependen de React state de la tienda.
- * `useCountUp` NO usa `whileInView` de Framer Motion a propósito: necesitamos
- * polling por frame para el número, y Framer solo puede animar valores que él
- * controla. Sí respeta `prefers-reduced-motion` (además del `MotionConfig
- * reducedMotion="user"` global), porque el contador es JS puro y Framer no lo
- * puede interrumpir.
- */
+
 import { useEffect, useRef, useState } from 'react';
 
 /** Marca el elemento como visible una sola vez (como `whileInView` + `once`). */
@@ -19,8 +10,6 @@ export function useInViewOnce<T extends HTMLElement = HTMLDivElement>(rootMargin
     const el = ref.current;
     if (!el) return;
 
-    // Sin IntersectionObserver (o en SSR/tests) se muestra el valor final
-    // directo: es preferible no animar a dejar el bloque en cero.
     if (typeof IntersectionObserver === 'undefined') {
       setInView(true);
       return;
@@ -50,11 +39,6 @@ function prefersReducedMotion(): boolean {
   }
 }
 
-/**
- * Cuenta de 0 a `target` con easing cúbico. Solo arranca cuando `active`
- * (típicamente `inView`), y salta al final si el usuario pidió menos movimiento.
- * `done` permite dejar de repintar cuando ya llegó al valor final.
- */
 export function useCountUp(target: number, active: boolean, durationMs = 1500) {
   const [value, setValue] = useState(0);
   const [done, setDone] = useState(false);

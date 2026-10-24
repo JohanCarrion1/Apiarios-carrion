@@ -1,12 +1,5 @@
-// ============================================================
-// QUANTITY INPUT — control de cantidad editable con botones -/+
-// ============================================================
-// Reutilizable en el modal de detalle de la tienda, el carrito y el
-// panel admin (stock). El número central es un <input> de texto con
-// teclado numérico en móvil: se puede escribir la cantidad directamente
-// o usar los botones -/+. El valor se valida y corrige al perder el
-// foco o pulsar Enter.
-// ============================================================
+
+
 import { useEffect, useRef, useState } from 'react';
 
 export type QuantitySize = 'lg' | 'md' | 'sm';
@@ -47,9 +40,6 @@ export default function QuantityInput({
   const inputRef = useRef<HTMLInputElement>(null);
   const focusedRef = useRef(false);
 
-  // Sincronizar el texto con el valor real cuando llega desde fuera
-  // (botones -/+, reset del modal, limpiar carrito...) y el usuario no
-  // está escribiendo en ese momento.
   useEffect(() => {
     if (!focusedRef.current) setDraft(String(value));
   }, [value]);
@@ -69,8 +59,6 @@ export default function QuantityInput({
     if (raw !== '') {
       const n = Number(raw);
       if (Number.isFinite(n)) {
-        // Clampear en vivo al rango: el total siempre queda coherente,
-        // aunque el texto aún muestre lo que el usuario está escribiendo.
         const clamped = max !== undefined ? Math.min(max, n) : n;
         const finalN = Math.max(min, Math.floor(clamped));
         if (finalN !== value) onChange(finalN);

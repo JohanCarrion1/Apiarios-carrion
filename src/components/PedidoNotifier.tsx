@@ -5,36 +5,14 @@ import { usePedidos } from '../lib/pedidosService';
 import { emitGlobalToast } from '../lib/toastBus';
 import type { PedidoEstado } from '../types/pedidos';
 
-/* ============================================================
-   Notificador de pedidos
-   ============================================================
-   - Sin sesión → no hace nada.
-   - ADMIN: emite un toast cuando aparece un pedido NUEVO pendiente de pago
-     (la suscripción de usePedidos ya aplica el aislamiento por rol).
-   - CLIENTE: emite toasts cuando su pedido cambia de estado (pagado /
-     rechazado / completado), usando la suscripción por clienteUid.
-
-   Antes se montaba en TODAS las rutas (incluso /login y /seleccionar) y por
-   tanto abría un onSnapshot de la colección de pedidos nada más entrar a la
-   app, incluido el menú de selección. Ahora la suscripción se abre solo en
-   las secciones donde tiene sentido oír un cambio de estado; en /login y
-   /seleccionar no se abre ningún listener.
-
-   Se conserva la suscripción en el resto de secciones (dashboard, tienda,
-   panel) porque el aviso de "tu pago fue aprobado" en vivo es justo el valor
-   de este componente. */
 export default function PedidoNotifier() {
   const { user } = useAuth();
   const { pathname } = useLocation();
 
-  // Rutas sin pedidos detrás: no hay nada que notificar y la suscripción solo
-  // costaría una lectura de la colección en cada arranque en frío.
   const activo = pathname !== '/login' && pathname !== '/seleccionar';
 
   const { pedidos, loading } = usePedidos({ enabled: activo });
 
-  // Baseline: la primera snapshot por usuario establece los pedidos
-  // "ya conocidos"; se reinicia si cambia la sesión.
   const userIdRef = useRef<string | null>(null);
   const baselineHecho = useRef(false);
   const visto = useRef<Set<string>>(new Set());

@@ -1,12 +1,5 @@
-// ============================================================
-// ANÁLISIS AUTOMÁTICO DE FOTOS CON IA
-// ============================================================
-// Se lanza en segundo plano tras cada registro con fotos (inspección de colmena o
-// núcleo, inspección de fecundador, fotos de un lote de cría). La IA revisa las
-// imágenes junto con los datos registrados y devuelve hallazgos estructurados; los de
-// severidad alta o media generan una notificación en la campanita.
-// Usa el mismo proxy (`/api/gemini`) y los mismos reintentos que el chat.
-// ============================================================
+
+
 import { ejecutarConsulta, type ImagenAdjunta } from './aiAssistant';
 import { ASISTENTE_NOMBRE } from '../utils/asistente';
 import type { AnalisisFotos, HallazgoIA, SeveridadHallazgo } from '../types/aiAnalysis';

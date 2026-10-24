@@ -4,14 +4,6 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { IconX } from '../ui';
 import AppLogo from './AppLogo';
 
-// ============================================================
-// Banner de consentimiento de cookies (cumplimiento RGPD/SPD Perú)
-// - Aparece solo en la PRIMERA visita (sin preferencia guardada).
-// - "Aceptar" / "Rechazar" guarda la decisión en localStorage.
-// - Si el usuario rechaza, NO se inicializa analytics ni ninguna
-//   herramienta de seguimiento (ver hasConsent en este módulo).
-// ============================================================
-
 export const COOKIE_CONSENT_KEY = 'panal_v1_cookie_consent';
 
 export type CookieConsent = 'accepted' | 'rejected';

@@ -26,10 +26,6 @@ export const TREATMENT_STATUS_LABELS: Record<TreatmentStatus, string> = {
   seguro: 'Seguro para cosechar',
 };
 
-/**
- * Productos habituales con una espera orientativa. NO sustituye a la ficha
- * técnica del producto: el apicultor siempre puede ajustar los días.
- */
 export const TREATMENT_PRESETS: { product: string; waitingDays: number }[] = [
   { product: 'Amitraz (tiras)', waitingDays: 42 },
   { product: 'Flumetrina (Bayvarol)', waitingDays: 42 },

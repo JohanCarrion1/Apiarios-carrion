@@ -34,8 +34,7 @@ export interface BreedingLot {
   fotos?: PhotoData[];
   fechaCreacion: string;
   estadoHistorial: { estado: BreedingStatus | 'aceptacion'; fecha: string; descripcion?: string }[];
-  /** Conteo REAL registrado en cada etapa (cuántas celdas/reinas llegaron y cuándo).
-   *  Las etapas se registran en orden; la aceptación de celdas va en `acceptance`. */
+
   /** Último análisis de IA de las fotos del lote y ids de las fotos ya analizadas. */
   aiAnalysis?: import('./aiAnalysis').AnalisisFotos;
   aiFotosAnalizadas?: string[];

@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-import { 
+import {
   User,
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
@@ -39,7 +39,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Detectar sesión activa al recargar y actualizar el UID
   useEffect(() => {
     if (import.meta.env.DEV) console.log('🟡 [AUTH] useEffect de onAuthStateChanged montado');
-    
+
     if (!auth) {
       console.warn('⚠️ [AUTH] Firebase no está disponible, usando modo sin autenticación');
       setLoading(false);
@@ -51,14 +51,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (import.meta.env.DEV) console.log('🔐 [AUTH] Actualizando estado user...');
       setUser(user);
       if (import.meta.env.DEV) console.log('🔐 [AUTH] Estado user actualizado');
-      
-      // Conectar la lista de admins de la tienda (Firestore config/admins)
-      // al usuario que acaba de autenticarse. Se re-consulta al cambiar de
-      // sesión para reflejar altas/bajas sin recargar manualmente.
-      // Si algo de este arranque lanza una excepción síncrona, `loading` debe
-      // bajar igualmente: si no, ProtectedRoute se queda en "Cargando..." para
-      // siempre. Por eso cada paso va protegido y el `setLoading(false)` final
-      // no depende de que todos salgan bien.
+
       const seguro = (nombre: string, fn: () => void) => {
         try {
           fn();
@@ -81,7 +74,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         } else {
         if (import.meta.env.DEV) console.log('🚪 [AUTH] Usuario cerró sesión');
       }
-      
+
       if (import.meta.env.DEV) console.log('🔐 [AUTH] Actualizando loading a false...');
       setLoading(false);
       if (import.meta.env.DEV) console.log('🔐 [AUTH] Loading actualizado a false');
@@ -156,11 +149,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  // Login con X (Twitter)
-  //
-  // El popup se abre siempre por `signInWithPopup`. X no admite playground con
-  // proveedores OAuth sin el dominio autorizado, así que en desarrollo hace
-  // falta un dominio real configurado en Authentication → Authorized domains.
   const loginWithTwitter = async () => {
     if (!auth || !twitterProvider) {
       const errorMsg = 'Firebase no está configurado. Por favor configura las variables de entorno.';
@@ -173,9 +161,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const result = await signInWithPopup(auth, twitterProvider);
       if (import.meta.env.DEV) console.log('🔐 [AUTH] Login con X completado para:', result.user.uid);
     } catch (error: any) {
-      // Los errores de X van a su propio traductor: "popup cerrado" y
-      // "cuenta ya existe" significan algo distinto aquí y el texto genérico
-      // de Firebase confunde ("Error de autenticación. Intenta de nuevo").
       console.error('❌ [AUTH] Error en login con X:', error.code, error.message);
       const errorMessage = translateTwitterError(error.code);
       setError(errorMessage);
@@ -194,8 +179,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setError(null);
       const uid = user?.uid;
       await signOut(auth);
-      // Al cerrar sesión se borran las preferencias de última vista para que
-      // /seleccionar se muestre normal en el próximo inicio de sesión.
+
       if (uid) clearAllLastViews(uid);
     } catch (error: any) {
       const errorMessage = translateFirebaseError(error.code);

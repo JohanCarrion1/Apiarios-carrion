@@ -1,14 +1,4 @@
-// ============================================================
-// COTIZACIONES — POS exclusivo para administradores
-// ============================================================
-// Ruta: /admin/cotizaciones
-// - Grid de productos (productsService) con buscar/filtros.
-// - Sidebar / drawer de cotización con cantidades y totales.
-// - Modal "Generar cotización": WhatsApp, PDF (jspdf) y guardado
-//   en Firestore (colección `cotizaciones`).
-// - Pestaña "Historial": ver, reenviar, cambiar estado y eliminar.
-// Acceso: SOLO usuarios presentes en la lista de admins del panel
-// (config/admins). Ver firestore.rules.
+
 
 import { PanalBackdrop } from './StoreFx';
 import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
@@ -59,9 +49,6 @@ interface LineaCart {
 const normalize = (s: string) =>
   s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 
-/* ============================================================
-   Toasts locales
-   ============================================================ */
 function CotizToasts({ toasts }: { toasts: Toast[] }) {
   return (
     <div className="fixed bottom-24 right-5 z-[90] flex w-72 flex-col gap-2 lg:bottom-5">
@@ -88,10 +75,6 @@ function CotizToasts({ toasts }: { toasts: Toast[] }) {
   );
 }
 
-/* ============================================================
-   Selector de productos (modal) — se arma la cotización completa
-   y de una sola vez: cantidades + resumen + "Generar cotización".
-   ============================================================ */
 function PickerModal({
   open,
   products,
@@ -301,17 +284,12 @@ function PickerModal({
   );
 }
 
-/* ============================================================
-   Componente principal
-   ============================================================ */
 export default function Cotizaciones() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { status: adminStatus } = useAdminList();
   const isAdmin = isEmailAdmin(user?.email);
 
-  // Guardia: solo admins. Los no-admins van a /seleccionar con aviso de
-  // acceso denegado (multiusuario).
   useEffect(() => {
     if (adminStatus === 'loading') return;
     if (!isAdmin) {
@@ -322,23 +300,10 @@ export default function Cotizaciones() {
     }
   }, [isAdmin, adminStatus, navigate]);
 
-  /* Al entrar en /cotizaciones la vista arranca SIEMPRE en el tope, con la
-     cabecera (volver, "Cotizaciones", pestañas), el buscador y los filtros a la
-     vista. Sin esto se heredaba el scroll de la página anterior y el usuario
-     caía dentro de la lista de productos.
-
-     Lógica compartida en `useScrollToTopOnMount` (Catálogo, Pedidos, Tienda y
-     esta vista): anula `scroll-behavior: smooth`, desactiva el
-     `scrollRestoration` del navegador y reafirma el tope en el frame siguiente
-     porque las imágenes de producto y la fila del historial ajustan la altura
-     al cargar. */
   useScrollToTopOnMount();
 
   const [tab, setTab] = useState<'nueva' | 'historial'>('nueva');
 
-  // Cambiar de pestaña también vuelve al tope: "Historial" es mucho más corta
-  // que la rejilla de productos, así que sin esto se volvía a "nueva" a media
-  // lista y el encabezado se quedaba arriba, fuera de pantalla.
   useLayoutEffect(() => {
     const html = document.documentElement;
     const previo = html.style.scrollBehavior;
@@ -427,9 +392,6 @@ export default function Cotizaciones() {
   }));
 
   const buildQuote = (): Cotizacion => ({
-    // Tras guardar, el correlativo real manda sobre el previsto: si otro admin
-    // ocupó el número mientras el formulario estaba abierto, el PDF y el
-    // mensaje de WhatsApp deben llevar el que realmente tiene el documento.
     numero: numeroGuardado || siguienteNumero,
     fecha: new Date().toISOString(),
     validezDias: validez,
@@ -482,12 +444,10 @@ export default function Cotizaciones() {
         productos: productosCotizacion,
         adminEmail: user?.email || '',
       });
-      // El correlativo real puede diferir del calculado si otro admin escribió
-      // una cotización con el mismo número mientras este formulario estaba abierto.
+
       if (guardada.numero !== siguienteNumero) {
         setNumeroGuardado(guardada.numero);
-        // La cotización SÍ se guardó, solo que con otro correlativo: es un
-        // aviso, no un error.
+
         pushToast('Cotización guardada con otro número', `${guardada.numero} (${siguienteNumero} ya estaba en uso)`);
       } else {
         setNumeroGuardado(guardada.numero);
@@ -513,9 +473,6 @@ export default function Cotizaciones() {
   // Los modales "Generar cotización" y "detalle del historial" congelan el fondo.
   useScrollLock(modalAbierto || !!detalle);
 
-  // `detalle` guardaba una copia congelada del documento: el historial de
-  // estados (y cualquier cambio hecho por otro admin en otra pestaña) no se
-  // reflejaba nunca. Se rehidrata desde el listener cuando llega la versión real.
   useEffect(() => {
     if (!detalle) return;
     const actual = cotizaciones.find((c) => c.numero === detalle.numero);
@@ -552,8 +509,6 @@ export default function Cotizaciones() {
       await updateCotizacionEstado(c.numero, estado, user?.email || '');
       pushToast('Estado actualizado', `${c.numero} → ${estado}`);
     } catch (err) {
-      // …pero con reversión: antes se dejaba un estado mentiroso en pantalla
-      // aunque Firestore lo hubiera rechazado.
       setDetalle((d) => (d && d.numero === c.numero ? { ...d, estado: anterior } : d));
       pushToast('No se pudo actualizar', (err as Error)?.message || String(err), 'error');
     }

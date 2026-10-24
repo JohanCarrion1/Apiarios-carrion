@@ -69,12 +69,6 @@ export default function EventPanel({
   onEditEvent,
   onDeleteEvent,
 }: EventPanelProps) {
-  /* Los hooks van SIEMPRE antes del early return. Con el `return` encima,
-     cuando `selectedDate` pasaba de valor a null el número de hooks cambiaba
-     respecto al render anterior, React desmontaba el componente y el
-     `cleanup` de useScrollLock no llegaba a garantizarse: el `overflow:
-     hidden` que aplicaba sobre <html> podía quedar pegado y dejar la página
-     sin scroll de forma permanente. */
   useScrollLock(!!selectedDate);
 
   // Soporte para tecla Escape
@@ -127,7 +121,7 @@ export default function EventPanel({
                 {dateLabel}
               </h2>
             </div>
-            
+
             {/* Botón X mejorado - Más grande y visible */}
             <motion.button
               onClick={onClose}
@@ -177,7 +171,7 @@ export default function EventPanel({
             <div className="space-y-3">
               {dayEvents.map((event, index) => {
                 const hive = hives.find(h => h.id === event.hiveId);
-                
+
                 return (
                   <motion.div
                     key={event.id}
@@ -191,7 +185,7 @@ export default function EventPanel({
                       {/* Icono del evento */}
                       <div
                         className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg"
-                        style={{ 
+                        style={{
                           backgroundColor: `${EVENT_COLORS[event.type]}20`,
                           color: EVENT_COLORS[event.type]
                         }}

@@ -1,14 +1,5 @@
-// ============================================================
-// PERFILES DE USUARIO (users/{uid}) — sistema multiusuario
-// ============================================================
-// Cada usuario que inicia sesión por primera vez recibe un documento
-// users/{uid} con:
-//   uid, email, displayName, photoURL, role ('admin'|'user'),
-//   apiario: { nombre, ubicacion, altitud } | null,
-//   createdAt, lastLogin
-// El rol se define por presencia en config/admins; el apiario lo configura el
-// usuario no-admin en el modal de bienvenida.
-// ============================================================
+
+
 import { useEffect, useState } from 'react';
 import type { User } from 'firebase/auth';
 import {
@@ -36,12 +27,9 @@ export interface UserProfile {
   apiario: UserApiaryMeta | null;
   createdAt?: unknown;
   lastLogin?: unknown;
-  /** Instante en que el usuario marcó las tres casillas legales del
-      post-login. `null`/ausente = todavía no aceptó. Se guarda con
-      `serverTimestamp()`, así que en el snapshot llega como `Timestamp`. */
+
   termsAcceptedAt?: unknown;
-  /** Versión del juego de documentos aceptada. Permite re-preguntar si las
-      políticas cambian de versión en el futuro. */
+
   termsVersion?: number;
 }
 
@@ -72,10 +60,6 @@ function profileFrom(data: any, uid: string): UserProfile | null {
   };
 }
 
-/**
- * Crea el perfil en Firestore si no existe y actualiza lastLogin en cada
- * inicio de sesión. También refresca el rol según la lista de admins vigente.
- */
 export const ensureUserProfile = async (user: User): Promise<UserProfile | null> => {
   if (!isFirebaseAvailable() || !db || !user) return null;
   const uid = user.uid;
@@ -181,26 +165,6 @@ export function useProfile(uid?: string | null) {
 export const profileNeedsOnboarding = (p: UserProfile | null): boolean => {
   return !p || !p.apiario || !p.apiario.nombre;
 };
-// ================================================================
-// CONSENTIMIENTO DE TÉRMINOS (post-login, paso 1 de /seleccionar)
-// ================================================================
-/**
- * El paso 1 del post-login pide marcar las tres políticas. El resultado se
- * guarda en `users/{uid}.termsAcceptedAt` para que el paso 2 no vuelva a
- * mostrarse en futuros inicios de sesión.
- *
- * ORDEN DE LECTURA (importante para que no aparezca un flash):
- *   1. localStorage — síncrono, decide en el primer render.
- *   2. Firestore — después, y si dice que sí, refresca la caché local.
- *
- * Si solo existiera Firestore, cada login pagaría un round-trip y el paso 1
- * aparecería durante ese instante aunque el usuario ya hubiera aceptado.
- *
- * `saveTermsAccepted` marca localStorage ANTES de tocar la red: si Firestore
- * falla (sin conexión, reglas), el usuario no tiene que repetir el paso 1 en
- * cada recarga de la misma sesión. Firestore queda como fuente de verdad
- * cuando está disponible.
- */
 
 /** Versión actual del juego de documentos. Súbela si cambian las políticas. */
 export const TERMS_VERSION = 1;
@@ -231,10 +195,6 @@ export const hasAcceptedTermsCached = (uid: string): boolean => readCache(uid);
 export const isTermsAccepted = (profile: UserProfile | null): boolean =>
   Boolean(profile?.termsAcceptedAt) && profile?.termsVersion === TERMS_VERSION;
 
-/**
- * Registra la aceptación. Devuelve `true` si quedó registrada en Firestore,
- * `false` si solo quedó en la caché local (la interfaz avanza igual).
- */
 export const saveTermsAccepted = async (
   uid: string,
   email?: string
@@ -258,13 +218,6 @@ export const saveTermsAccepted = async (
   }
 };
 
-/**
- * Reconcilia la caché local con Firestore.
- *
- * Se llama en paralelo al primer render de /seleccionar: si la cuenta aceptó
- * en otro dispositivo, aquí se recupera ese estado y se salta el paso 1.
- * `defaultValue` es lo que se devuelve mientras la lectura viaja.
- */
 export const syncTermsFromFirestore = async (
   uid: string
 ): Promise<{ accepted: boolean; version: number | null }> => {

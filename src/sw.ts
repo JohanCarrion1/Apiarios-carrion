@@ -12,8 +12,6 @@ self.addEventListener("message", (event: MessageEvent) => {
   if (event.data && event.data.type === "SKIP_WAITING") self.skipWaiting();
 });
 
-// Aviso del sistema pulsado: se cierra y se enfoca la pestaña del app
-// (o se abre si no estaba). Sin este handler tocar la notificación no hace nada.
 self.addEventListener("notificationclick", (event: any) => {
   event.notification.close();
   event.waitUntil(
@@ -45,8 +43,6 @@ registerRoute(
   })
 );
 
-// Navegación SPA: primero el app-shell cacheado (funciona offline);
-// si no hay red y el shell no está disponible, muestra offline.html
 const shellHandler = createHandlerBoundToURL("index.html");
 const offlineHandler = createHandlerBoundToURL("offline.html");
 

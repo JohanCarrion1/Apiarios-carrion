@@ -1,11 +1,5 @@
-// ============================================================
-// productsService.ts — FUENTE ÚNICA DE VERDAD del catálogo.
-// Tanto el panel admin (/tienda/admin) como la tienda pública
-// (/tienda) leen y escriben SIEMPRE desde aquí, bajo la MISMA
-// clave de localStorage. Cada guardado dispara el CustomEvent
-// 'products-changed' para que la tienda se actualice al instante
-// (y 'storage' cubre los cambios en otras pestañas).
-// ============================================================
+
+
 import { hasAdminDocument } from './adminAccess';
 import type { StoreProduct } from '../types/store';
 import { mergeStoreSeeds, normalizeStoreProduct } from '../types/store';
@@ -13,25 +7,6 @@ import { STORE_SEED_PRODUCTS } from '../utils/storeSeed';
 import { getCurrentUserId } from '../utils/storage';
 import { normalizeProductImageUrl } from './cloudinary';
 
-/**
- * Sube el catálogo a Firestore en segundo plano.
- *
- * Se importa dinámicamente a propósito: `firestoreSync` importa este módulo
- * para hidratar el catálogo, así que una importación estática cerraría un ciclo.
- * Al ser una escritura, además no debe bloquear ni tirar abajo la UI: si falla
- * (sin sesión, sin permisos, offline) el catálogo sigue guardado en local y se
- * avisa por consola. El error NO se propaga al llamador.
- *
- * Antes había una "barrera de semilla" que saltaba el push cuando el catálogo
- * coincidía con las semillas por id + imageUrl. Era demasiado permisiva: un
- * cambio de SOLO precio (p. ej. Levantamarcos de S/300 a S/30) no alteraba esas
- * dos columnas, así que no se subía a Firestore y en el siguiente arranque la
- * hidratación volcaba el precio viejo del remoto sobre el local. El panel es la
- * fuente de verdad del catálogo: cada guardado se sube, sin excepciones. El
- * caso que la barrera protegía (no sembrar Firestore con el catálogo de
- * arranque) ya lo cubre `hydrateProducts` en firestoreSync (solo sube el local
- * si Firestore está vacío y el catálogo NO es pura semilla).
- */
 const pushToCloud = (products: StoreProduct[]): void => {
   setUnsynced(true);
   void import('../services/productsSync')
@@ -76,8 +51,6 @@ const emitSync = (detail: { ok: boolean; message?: string }): void => {
   }
 };
 
-/** Marca de "hay cambios locales aún sin subir": evita que la hidratación pise
-    con el precio viejo de la nube un cambio que todavía no llegó. */
 const UNSYNCED_KEY = 'apiarios_carrion_products_unsynced';
 const setUnsynced = (v: boolean): void => {
   try {
@@ -101,21 +74,11 @@ export const STORAGE_KEY = 'apiarios_carrion_products_v1';
 /** Evento lanzado cada vez que se guarda el catálogo (admin → tienda). */
 export const PRODUCTS_CHANGED_EVENT = 'products-changed';
 
-/** Evento lanzado cuando el catálogo excedió el tamaño y hubo que limpiar
-    imágenes base64 (la tienda muestra el botón "Limpiar caché"). */
 export const PRODUCTS_QUOTA_EVENT = 'products-quota-warning';
 
 /** Clave legada del catálogo global del panel admin (migración one-shot). */
 const LEGACY_ADMIN_KEY = 'panal_v1_admin_products';
 
-/**
- * Borra SOLO la caché del catálogo: clave principal, clave legada del admin y
- * claves versionadas por usuario (con sus backups) — todo lo que contenga
- * `_products`. Se vuelve a leer de Firestore al recargar.
- *
- * Antes el botón "Limpiar caché" hacía `localStorage.clear()`, que de paso
- * borraba ajustes, notificaciones, datos de las colmenas y la sesión de admin.
- */
 export const clearProductsCache = (): void => {
   const doomed: string[] = [];
   for (let i = 0; i < localStorage.length; i++) {
@@ -147,16 +110,10 @@ export const MAX_STORAGE_MB = 4;
 export const MAX_BASE64_KB = 500;
 const MAX_BASE64_BYTES = MAX_BASE64_KB * 1024;
 
-/* Sin imágenes por defecto externas: las fotos de producto viven en Cloudinary.
-   Un producto sin imagen devuelve '' y StoreImage muestra el emoji/placeholder
-   local de su categoría. NUNCA una URL de un host de terceros. */
-
 /** True si la imagen es base64 (ocupa ~4/3 de sus caracteres en localStorage). */
 export const isBase64Image = (url: string | null | undefined): boolean =>
   typeof url === 'string' && /^data:image\//i.test(url.trim());
 
-/** Imagen por defecto: siempre '' → placeholder local de la categoría.
-    Las imágenes reales se suben a Cloudinary desde el panel admin. */
 export const defaultImageFor = (_categoria?: string): string => '';
 
 const truncateImage = (url?: string | null): string => {
@@ -211,8 +168,6 @@ const notifyChanged = (products: StoreProduct[]): void => {
   }
 };
 
-/** Reemplaza TODAS las imágenes base64 del catálogo por URLs externas (o '' →
-    emoji de la categoría). Devuelve el catálogo ya ligero. */
 export const clearBase64Images = (products: StoreProduct[]): StoreProduct[] => {
   const removed = products.reduce((n, p) => n + (isBase64Image(p.imageUrl) ? 1 : 0), 0);
   if (removed === 0) return products;
@@ -225,15 +180,6 @@ export const clearBase64Images = (products: StoreProduct[]): StoreProduct[] => {
   return cleaned;
 };
 
-/**
- * Guarda el catálogo completo bajo STORAGE_KEY, valida imageUrl y notifica
- * con 'products-changed'.
- *  - Si el catálogo supera MAX_STORAGE_MB (4MB) se limpian los base64 ANTES
- *    de guardar (preventivo).
- *  - Si localStorage aún lanza quota exceeded, se limpian TODOS los base64 y
- *    se guarda la versión ligera. NUNCA deja la app rota.
- * Devuelve el catálogo finalmente guardado.
- */
 export const saveAll = (products: StoreProduct[]): StoreProduct[] => {
   let clean = products.map((p) => ({
     ...p,
@@ -271,12 +217,6 @@ export const saveAll = (products: StoreProduct[]): StoreProduct[] => {
   }
 };
 
-/**
- * Migración one-shot desde el catálogo previo:
- *   1) panal_v1_admin_products (catálogo global del admin)
- *   2) panal_v1_user_<uid>_products (catálogo por usuario)
- * Se completan los 22 productos semilla que falten.
- */
 const migrateLegacy = (): StoreProduct[] | null => {
   let source: StoreProduct[] | null = null;
 
@@ -327,11 +267,6 @@ const migrateLegacy = (): StoreProduct[] | null => {
   return merged;
 };
 
-/**
- * Lee el catálogo (getAll). Si la clave nueva tiene datos los usa; si el
- * JSON está corrupto resetea a semilla; si está vacía migra desde legado o
- * siembra los 22 productos iniciales.
- */
 export const getAll = (): StoreProduct[] => {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -342,8 +277,7 @@ export const getAll = (): StoreProduct[] => {
           ? (parsed as StoreProduct[]).map(normalizeStoreProduct)
           : SEED_PRODUCTS.map((p) => ({ ...p }))
         )
-          // Retirados del catálogo: la faja de transporte y las imágenes de la
-          // cuenta Cloudinary anterior (hjyakli5), que ya no se usa.
+
           .filter((p) => p.id !== 'herr-faja-transporte')
           .map((p) =>
             (p.imageUrl || '').includes('res.cloudinary.com/hjyakli5/') || (p.imageUrl || '').startsWith('/productos/')
@@ -351,10 +285,6 @@ export const getAll = (): StoreProduct[] => {
               : p
           );
 
-        // Catálogos guardados antes de la migración a Cloudinary: sus imageUrl
-        // apuntan a hosts externos (unsplash, qwenlm.ai, imgur...). Se limpian
-        // al leer para que la tienda nunca renderice una URL de terceros y los
-        // productos afectados caigan al placeholder local.
         const sanitized = list.map((p) => {
           const next = normalizeProductImageUrl(p.imageUrl);
           return next === (p.imageUrl || '').trim() ? p : { ...p, imageUrl: next };
@@ -398,9 +328,6 @@ export const getAll = (): StoreProduct[] => {
   return seeded;
 };
 
-/** Actualiza un producto existente y persiste (dispara 'products-changed').
-    Devuelve el producto tal y como quedó GUARDADO (si la cuota de storage
-    limpió su base64, devuelve la versión persistida, no la de memoria). */
 export const update = (id: string, updates: Partial<StoreProduct>): StoreProduct | null => {
   const all = getAll();
   const index = all.findIndex((p) => p.id === id);
@@ -420,9 +347,6 @@ export const update = (id: string, updates: Partial<StoreProduct>): StoreProduct
   return persisted;
 };
 
-/** Agrega un producto nuevo (genera id si falta) y persiste.
-    Devuelve el producto tal y como quedó GUARDADO (mismos criterios que
-    update: la versión persistida manda sobre la de memoria). */
 export const add = (product: StoreProduct): StoreProduct => {
   const all = getAll();
   const nuevo: StoreProduct = {
@@ -443,15 +367,11 @@ export const add = (product: StoreProduct): StoreProduct => {
 /** Elimina un producto por id y persiste. Devuelve el catálogo guardado. */
 export const deleteProduct = (id: string): StoreProduct[] => deleteProductSync(id).catalogo;
 
-/** Igual que deleteProduct pero devuelve también una promesa con el resultado del
-    borrado en Firestore, para que el panel avise si NO llegó a la nube (un
-    producto que sigue en Firestore reaparece en el siguiente arranque). */
 export const deleteProductSync = (id: string): { catalogo: StoreProduct[]; nube: Promise<boolean> } => {
   const all = getAll().filter((p) => p.id !== id);
   console.log(`🗑️ [PRODUCTS] Eliminado producto: ${id} → quedan ${all.length}`);
   const saved = saveAll(all);
-  // El borrado va explícito: si solo se subiera la lista restante, el producto
-  // se quedaría en Firestore y reaparecería en el próximo arranque.
+
   const nube = import('../services/productsSync')
     .then((m) => m.deleteProductFromFirestore(id))
     .then(() => true)
@@ -471,13 +391,6 @@ export const reset = (): StoreProduct[] => {
   return saved;
 };
 
-/**
- * Trae el catálogo de Firestore (lectura pública: sirve también a visitantes
- * sin sesión) y lo deja en la caché local, avisando a la tienda con
- * 'products-changed'. NO vuelve a subirlo (no hay bucle).
- *  - Si hay cambios locales sin subir, NO se pisan: se reintenta subirlos.
- *  - Devuelve true si el catálogo local cambió.
- */
 export const refreshFromCloud = async (): Promise<boolean> => {
   const sync = await import('../services/productsSync');
   if (hasUnsyncedChanges()) {
@@ -510,12 +423,6 @@ export const onProductsChanged = (listener: (products: StoreProduct[]) => void):
   return () => window.removeEventListener(PRODUCTS_CHANGED_EVENT, handler);
 };
 
-/* ---------------------------------------------------------------------------
-   Compresión de imágenes (Canvas API).
-   Redimensiona a maxWidth (por defecto 400px) y exporta JPEG con calidad 50%.
-   Si el base64 resultante supera 500KB se rechaza con un error claro.
-   Devuelve un base64 comprimido listo para guardar en localStorage.
-   --------------------------------------------------------------------------- */
 export const compressImage = (file: File, maxWidth = 400, quality = 0.5): Promise<string> =>
   new Promise((resolve, reject) => {
     const reader = new FileReader();

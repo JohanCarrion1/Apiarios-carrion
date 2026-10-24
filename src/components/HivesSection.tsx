@@ -133,13 +133,9 @@ export default function HivesSection({
   const [statusFilterHives, setStatusFilterHives] = useState<HiveStatus | 'todas' | 'transferidas' | 'polinizacion'>('todas');
   const [statusFilterNuclei, setStatusFilterNuclei] = useState<HiveStatus | 'todas' | 'transferidas' | 'polinizacion'>('todas');
 
-  // Id de la entidad en animación de salida (estado "closing"): un closing por
-  // tipo, con clearTimeout al reabrir para que no queden timeouts huérfanos
   const { closingId: closingHiveId, beginClose: beginCloseHive, cancelClosing: cancelHiveClose } = useClosingPanel();
   const { closingId: closingNucleusId, beginClose: beginCloseNucleus, cancelClosing: cancelNucleusClose } = useClosingPanel();
 
-  // Desplazarse al ancla solicitada desde el menú hamburguesa (p. ej.
-  // "Mis núcleos"). Espera al fin de la animación de entrada de la sección.
   useEffect(() => {
     if (!focusAnchor) return;
     const t = window.setTimeout(() => {
@@ -155,8 +151,7 @@ export default function HivesSection({
   };
 
   const [escaneando, setEscaneando] = useState(false);
-  // Lote de QR a imprimir: se arma con las colmenas y núcleos (y fecundadores)
-  // visibles. `apiario` sale de la lista de apiarios para etiquetar cada uno.
+
   const [loteQr, setLoteQr] = useState<QrLoteItem[] | null>(null);
   const nombreApiario = (id?: string) => apiaries.find((a) => a.id === id)?.name;
   const armarLote = () => {
@@ -192,8 +187,6 @@ export default function HivesSection({
       setEscaneando(false);
       onShowToast(`Abriendo ${r.unidad.code}`, 'success');
       if (r.tipo === 'fecundador') {
-        // El detalle del fecundador vive dentro de FecundadoresSection: App se
-        // encarga de abrirlo y de anclar la sección.
         onSelectHive('');
         onSelectNucleus('');
         onScanFecundador?.(r.unidad.id);
@@ -232,49 +225,42 @@ export default function HivesSection({
     beginCloseNucleus(selectedNucleusId, () => onSelectNucleus(''));
   };
 
-  // El texto del buscador se difiere 200 ms: el input sigue respondiendo al
-  // instante, pero el filtrado (y el reinicio de la página del panal) no se
-  // recalcula en cada tecla. Ver `useDebouncedValue`.
   const debouncedSearchHives = useDebouncedValue(searchQueryHives, 200);
   const debouncedSearchNuclei = useDebouncedValue(searchQueryNuclei, 200);
 
   // Filtrar colmenas
   const filteredHives = useMemo(() => {
     let result = [...hives];
-    
+
     if (debouncedSearchHives.trim()) {
       const query = debouncedSearchHives.toLowerCase();
-      result = result.filter(h => 
+      result = result.filter(h =>
         h.code.toLowerCase().includes(query) ||
         (h.name && h.name.toLowerCase().includes(query))
       );
     }
-    
+
     return result;
   }, [hives, debouncedSearchHives]);
 
   // Filtrar núcleos
   const filteredNuclei = useMemo(() => {
     let result = [...nuclei];
-    
+
     if (debouncedSearchNuclei.trim()) {
       const query = debouncedSearchNuclei.toLowerCase();
-      result = result.filter(h => 
+      result = result.filter(h =>
         h.code.toLowerCase().includes(query) ||
         (h.name && h.name.toLowerCase().includes(query))
       );
     }
-    
+
     return result;
   }, [nuclei, debouncedSearchNuclei]);
 
   const selectedHive = hives.find(h => h.id === selectedHiveId);
   const selectedNucleus = nuclei.find(h => h.id === selectedNucleusId);
 
-  // Si la entidad seleccionada desaparece (se borró, o el usuario la excluyó
-  // con el buscador o con un chip de estado), la selección huérfana se limpia:
-  // antes quedaba abierto un panel de detalle de algo que ya no está en la
-  // rejilla, con datos que no correspondían a lo que se veía.
   useEffect(() => {
     if (selectedHiveId && !hives.some((h) => h.id === selectedHiveId)) onSelectHive('');
   }, [selectedHiveId, hives, onSelectHive]);
@@ -294,7 +280,7 @@ export default function HivesSection({
   return (
     <div className="space-y-12">
       {/* Resumen general */}
-      <motion.div 
+      <motion.div
         className="card p-6"
         initial={{ opacity: 0, y: -20 }}
         animate={{ opacity: 1, y: 0 }}

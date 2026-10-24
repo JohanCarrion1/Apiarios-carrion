@@ -195,7 +195,7 @@ function IntroHead({ temp, wind, activity, apiaryName, apiaryLocation, apiaryHiv
   const time = formatHour(now);
 
   return (
-    <motion.header 
+    <motion.header
       ref={ref}
       className={`reveal ${inView ? "in" : ""} flex flex-col sm:flex-row flex-wrap items-start sm:items-end justify-between gap-6`}
       initial={{ opacity: 0, y: 30 }}
@@ -203,7 +203,7 @@ function IntroHead({ temp, wind, activity, apiaryName, apiaryLocation, apiaryHiv
       transition={{ duration: 0.6 }}
     >
       <div>
-        <motion.p 
+        <motion.p
           className="tick-label mb-3 flex items-center gap-2"
           initial={{ opacity: 0, x: -20 }}
           animate={{ opacity: 1, x: 0 }}
@@ -212,7 +212,7 @@ function IntroHead({ temp, wind, activity, apiaryName, apiaryLocation, apiaryHiv
           <IconFlower className="h-3.5 w-3.5 text-honey" />
           {apiaryName || 'Sin apiario seleccionado'}{apiaryLocation ? ` · ${apiaryLocation}` : ''}{apiaryHiveType ? ` · ${apiaryHiveType}` : ''}
         </motion.p>
-        <motion.h1 
+        <motion.h1
           className="font-display text-3xl sm:text-4xl md:text-5xl xl:text-6xl font-black leading-[1.03] tracking-tight text-cream"
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -224,7 +224,7 @@ function IntroHead({ temp, wind, activity, apiaryName, apiaryLocation, apiaryHiv
         </motion.h1>
       </div>
 
-      <motion.div 
+      <motion.div
         className="card flex items-center gap-3 sm:gap-5 px-4 sm:px-5 py-3 sm:py-4"
         initial={{ opacity: 0, scale: 0.9 }}
         animate={{ opacity: 1, scale: 1 }}
@@ -276,25 +276,6 @@ function IntroHead({ temp, wind, activity, apiaryName, apiaryLocation, apiaryHiv
   );
 }
 
-/* ---------- carga diferida por sección (React.lazy) ----------
-   Antes todos estos módulos entraban en el chunk principal: entrar a la app
-   descargaba el catálogo, el panel de pedidos, el generador de PDF del
-   catálogo y el dashboard entero aunque el usuario solo quisiera ver el menú
-   de selección. Ahora cada sección baja su código cuando se navega a ella y
-   mientras tanto se pinta su skeleton.
-
-   SelectionScreen NO es lazy a propósito: es la pantalla de entrada y meterla
-   detrás de un Suspense añadiría un waterfall justo en la ruta que se quiere
-   hacer inmediata.
-
-   Se usa `lazyWithPreload` y no `lazy` a secas para poder pedir el chunk por
-   adelantado (ver PRELOAD_DE_SECCIONES). Con `lazy` pelado no hay forma de
-   "calentar" el import sin duplicar la ruta del import, que es justo lo que
-   se desincroniza a la primera que alguien edita un path. */
-/* `any` en la restricción, no `unknown`: con `ComponentType<unknown>` la
-   contravariancia de los parámetros de función hace que TS no pueda inferir T
-   desde el default exportado y acaba tipando el componente como sin props. Es
-   el idioma estándar para este patrón; el default sí se conserva. */
 function lazyWithPreload<T extends ComponentType<any>>(
   factory: () => Promise<{ default: T }>,
 ): { Comp: LazyExoticComponent<T>; preload: () => Promise<unknown> } {
@@ -315,41 +296,10 @@ const Catalogo = lazy(() => import("./components/Catalogo"));
 const AdminPedidos = lazy(() => import("./components/AdminPedidos"));
 const Finanzas = lazy(() => import("./components/Finanzas"));
 
-/**
- * Envoltura de Suspense para los chunks lazy.
- *
- * El fallback es `LoadingHint` a pantalla completa, y desde la unificación
- * del arranque pinta EXACTAMENTE lo mismo que la pantalla de logo (logo
- * respirando + "Cargando...") sobre el mismo `bg-ink`. Antes era un skeleton
- * de bloques grises y después un spinner suelto, de modo que la pausa entre
- * capas hacía que la entrada al dashboard pareciera que atravesaba tres
- * pantallas en lugar de una. El fondo, el logo y el rótulo no cambian en todo
- * el recorrido, así que la secuencia se lee como una sola espera.
- */
 function Lazy({ children }: { children: ReactNode }) {
   return <Suspense fallback={<LoadingHint />}>{children}</Suspense>;
 }
 
-/**
- * Suspense POR SECCIÓN del dashboard.
- *
- * Existe por un motivo concreto. `Lazy` de arriba solo envuelve rutas
- * completas, así que las secciones lazy del dashboard colgaban del único
- * boundary de la ruta. Al pulsar "Colmenas" desde el menú lateral, ese chunk
- * aún no estaba descargado, la suspensión se propagaba hasta el boundary de la
- * ruta y React sustituía el DASHBOARD ENTERO por el skeleton a pantalla
- * completa: de ahí el error "Component suspended while responding to
- * synchronous input" y el salto de pantalla completa al cambiar de pestaña.
- *
- * Con un boundary por sección solo se suspende la sección que entra; la
- * cabecera, el menú lateral y el resto del dashboard no se desmontan ni se
- * vuelven a pintar.
- *
- * El fallback NO es `min-h-screen bg-black` a propósito: un takeover a negro
- * reintroduciría exactamente el parpadeo negro que se eliminó en el cambio de
- * pestañas. Va acotado a la sección (`fullScreen={false}`) con un spinner
- * pequeño: lo que se pausa es una zona, no la pantalla entera.
- */
 function SectionSuspense({ children }: { children: ReactNode }) {
   return (
     <Suspense fallback={<LoadingHint fullScreen={false} />}>{children}</Suspense>
@@ -361,19 +311,8 @@ function SectionSuspense({ children }: { children: ReactNode }) {
 export default function App() {
   console.log('🟣 [APP] App renderizado');
 
-  // Precarga CRÍTICA del arranque. El chunk del panel del dashboard se pide
-  // aquí, mientras todavía se ve la pantalla del logo, y no dentro del
-  // componente `Dashboard`: ese componente solo llega a montarse después de
-  // la puerta de hidratación, con `requestIdleCallback` (o un setTimeout de
-  // 1200 ms como respaldo), de modo que el Suspense de la sección añadía una
-  // espera más justo al final del arranque. Descargando el chunk durante la
-  // pantalla de logo, cuando el usuario ya ve el dashboard no hay nada que
-  // esperar. Solo este chunk: `hivesSection` (83 kB) sigue yendo en ocioso
-  // para no competir con la hidratación en una conexión lenta.
   useEffect(() => {
     void dashboardPanel.preload().catch(() => {
-      // Si la precarga falla, el flujo normal de React.lazy reintenta al
-      // navegar. No merece la pena molestar al usuario con un toast aquí.
     });
   }, []);
 
@@ -383,19 +322,7 @@ export default function App() {
         <LanguageProvider>
           <AuthProvider>
             <ActiveApiaryProvider>
-              {/* reducedMotion="user": hasta ahora solo el CSS honraba
-                  `prefers-reduced-motion` (las media queries de index.css).
-                  Framer Motion lo ignora por defecto, así que las transiciones
-                  JS —cambio de sección del dashboard, modales, drawer, toasts—
-                  se seguían reproduciendo con el movimiento reducido activado.
-                  Con esto solo se desactiva el.transform; el fade y el
-                  escalado se conservan.
-                  transition como default: los ~50 motion elements sin
-                  transition explícita caían en el spring default de Framer
-                  (stiffness 100 / damping 10), que corre en el hilo principal
-                  por cada frame y con 48 animaciones simultáneas al montar
-                  el Dashboard provocaban lag en móvil. El tween del sistema
-                  (EASE + DUR_IN) es más barato y mantiene la identidad visual. */}
+
               <MotionConfig reducedMotion="user" transition={{ duration: DUR_IN, ease: EASE }}>
               <ColdStartRestore />
               <AutoPushPermission />
@@ -405,29 +332,18 @@ export default function App() {
                         path="/seleccionar"
                         element={
                           <ProtectedRoute>
-                            {/* SIN DataHydrationGate a propósito: el menú de
-                                selección solo lee localStorage de forma síncrona
-                                (loadApiaries) y el perfil del usuario. Antes
-                                esperaba aquí la hidratación completa —14
-                                entidades x cada apiario, en serie— y por eso
-                                /seleccionar era la pantalla más lenta de la
-                                app. Sus datos se piden dentro de cada sección. */}
+
                             <RouteFade><SelectionScreen /></RouteFade>
                           </ProtectedRoute>
                         }
                       />
-              {/* Alias tolerante: la pantalla de selección también responde
-                  como "/selecciona" (si no, el catch-all lo mandaba a "/"). */}
+
               <Route path="/selecciona" element={<Navigate to="/seleccionar" replace />} />
               <Route
                 path="/tienda"
                 element={
                   <ProtectedRoute>
-                    {/* DataHydrationGate también aquí (no solo en el dashboard):
-                        sin él, el catálogo se leería de localStorage antes de que
-                        llegue de Firestore y la tienda pintaría un instante las
-                        semillas —que llevan las 4 imágenes viejas hardcodeadas—
-                        antes de corregirse. */}
+
                     <DataHydrationGate>
                       <RouteFade><Lazy><Store /></Lazy></RouteFade>
                     </DataHydrationGate>
@@ -438,10 +354,7 @@ export default function App() {
                 path="/tienda/admin"
                 element={
                   <ProtectedRoute>
-                    {/* CRÍTICO: sin este gate, AdminStore monta antes de que
-                        termine la hidratación y `update()` del panel empujaría
-                        a Firestore el catálogo semilla completo, pisando el
-                        catálogo real (y las URLs de imagen ya subidas). */}
+
                     <DataHydrationGate>
                       <RouteFade><Lazy><AdminStore /></Lazy></RouteFade>
                     </DataHydrationGate>
@@ -502,18 +415,7 @@ export default function App() {
                   </ProtectedRoute>
                 }
               />
-              {/* El fundido va DENTRO de DataHydrationGate a propósito: si se
-                  quedara fuera, animaría el skeleton y la pantalla real
-                  aparecería de golpe al terminar la hidratación. Así lo que se
-                  desvanece es el contenido definitivo.
 
-                  `mode="progressive"`: el dashboard NO espera a las 16 x N
-                  entidades cuando el dispositivo ya tiene caché local. Solo
-                  espera el documento de usuario (un viaje) y pinta; apiarios y
-                  entidades siguen bajando por detrás y `onFirestoreHydrated`
-                  refresca el estado. La tienda y el admin siguen en `block` a
-                  propósito: allí un catálogo sin hidratar se ve (o se sube)
-                  incorrectamente. */}
               <Route
                 path="/dashboard"
                 element={
@@ -597,9 +499,6 @@ function DashboardWrapper() {
   const { user } = useAuth();
   const navigate = useNavigate();
 
-  // Rol vigente (config/admins de Firestore + semilla .env) y perfil users/{uid}.
-  // Un usuario NO admin que aún no configuró su apiario ve el modal de
-  // bienvenida antes de entrar al dashboard.
   const { status: adminStatus } = useAdminList();
   const isAdminUser = !!user && isEmailAdmin(user.email);
   const { profile, status: profileStatus } = useProfile(user?.uid);
@@ -609,13 +508,6 @@ function DashboardWrapper() {
     profileStatus === 'ready' &&
     profileNeedsOnboarding(profile);
 
-  // La resolución se calcula DURANTE el render, no en un useEffect: loadApiaries
-  // es una lectura síncrona de localStorage, así que el destino siempre está
-  // decidido en la primera pintada. Antes vivía en un useEffect sobre un
-  // estado `resolved = null`, y ese primer render caía en
-  // <LoadingScreen label="Cargando apiario..."> durante un frame entero en
-  // CADA entrada al dashboard: era el flash con el logo y el texto que se veía
-  // al pulsar "Control de Colmenas". Sin estado de espera, no hay loader.
   const target: DashboardTarget | null = useMemo(() => {
     if (!user) return null;
     const apiaries = loadApiaries(user.uid);
@@ -636,8 +528,6 @@ function DashboardWrapper() {
     return { kind: 'redirect', to: `/dashboard/${apiaryId}` };
   }, [user, id]);
 
-  // Efecto colateral aparte: recordar el último apiario abierto. Vive en un
-  // useEffect para no escribir en localStorage durante el render.
   useEffect(() => {
     if (target?.kind !== 'redirect' || !user) return;
     const apiaryId = target.to.split('/').pop();
@@ -649,8 +539,6 @@ function DashboardWrapper() {
   // Sin frame de espera: `target` ya está resuelto en el primer render.
   if (target === null) return null;
 
-  // Bienvenida de no-admin: configurar el apiario del perfil antes de usar el
-  // dashboard (se guarda en users/{uid} y desaparece al confirmarse).
   if (needsProfileOnboarding && target.kind !== 'redirect') {
     return <UserWelcomeModal variant="screen" open />;
   }
@@ -675,12 +563,6 @@ function DashboardWrapper() {
   return <Dashboard apiaryId={target.apiaryId} />;
 }
 
-/**
- * Entrada directa a /dashboard/asistente-ia: resuelve el último apiario activo
- * (o el primero) en el render, ya que loadApiaries es una lectura síncrona de
- * localStorage, y abre el dashboard con el Asistente IA como sección inicial.
- * Sin apiario cae en /dashboard, que gestiona el onboarding.
- */
 function AsistenteIaPage() {
   const { user } = useAuth();
   if (!user) return null;
@@ -691,11 +573,6 @@ function AsistenteIaPage() {
   return <Dashboard apiaryId={apiary.id} initialSection="asistente-ia" />;
 }
 
-/**
- * Entrada directa a /dashboard/cajas-trampa: mismo patrón que AsistenteIaPage.
- * Resuelve el último apiario activo (o el primero) y abre el dashboard con la
- * sección de Cajas Trampa como sección inicial.
- */
 function CajasTrampaPage() {
   const { user } = useAuth();
   if (!user) return null;
@@ -706,8 +583,6 @@ function CajasTrampaPage() {
   return <Dashboard apiaryId={apiary.id} initialSection="cajas-trampa" />;
 }
 
-// La pantalla "Mis Apiarios" deja de ser ruta de entrada: cualquier visita
-// manual a /apiarios redirige al dashboard.
 function ApiariosRedirect() {
   const { id } = useParams<{ id: string }>();
   return <Navigate to={id ? `/dashboard/${id}` : '/dashboard'} replace />;
@@ -715,17 +590,9 @@ function ApiariosRedirect() {
 
 /* ---------- ruteo de inicio ---------- */
 
-// Puerta de entrada tras el login/recarga. Lleva al último lugar que visitó
-// el usuario (sistema unificado de última ruta con expiración de 7 días):
-// si hay ultima_vista guardada y vigente va directo a ella ('/tienda' o
-// '/dashboard[/<apiario>]'); si no existe o expiró, se muestra la pantalla de
-// selección (/seleccionar) para que el usuario elija de nuevo.
-// Este flujo es IGUAL para admins y no-admins: todos pasan por /seleccionar
-// tras el login; la tarjeta "Cotizaciones" se muestra u oculta según el rol.
 function HomeOrLanding() {
   const { user, loading } = useAuth();
-  // Mientras Firebase restaura la sesión NO se pinta la landing: antes salía
-  // ~2 s y luego saltaba a la última pantalla del usuario.
+
   if (loading) return <LoadingScreen size="lg" label="Cargando..." fullScreen />;
   // App instalada (PWA): sin sesión va directo al login, sin landing.
   const instalada =
@@ -752,17 +619,9 @@ function HomeRedirect() {
     navigate(target, { replace: true });
   }, [user, navigate]);
 
-  // Mismo loader que la pantalla de autenticación y que la puerta de datos:
-  // `HomeRedirect` se pinta ANTES de que corra su efecto de navegación, así
-  // que antes devolvía `null` y dejaba un frame sin logo justo entre esas dos
-  // pantallas — un parpadeo en mitad de la secuencia de arranque. Con el
-  // mismo loader los fondos, el logo y el rótulo no cambian en ningún punto.
   return <LoadingScreen size="lg" label="Cargando..." fullScreen />;
 }
 
-// Sección principal a la que pertenece una ruta ('/' es neutral, '/seleccionar'
-// es una sección restaurable: si la app arrancó en otra, se vuelve a la
-// pantalla de elección).
 const primarySectionOf = (path: string): string | null => {
   if (path === '/') return null;
   if (path === '/seleccionar') return 'seleccionar';
@@ -775,11 +634,6 @@ const primarySectionOf = (path: string): string | null => {
   return null;
 };
 
-// Guard GLOBAL de arranque en frío: funciona aunque la app instalada (PWA)
-// conserve un start_url viejo (/dashboard) que no se actualiza con el nuevo
-// manifest. En el primer render de la pestaña compara la ruta inicial con la
-// última vista guardada: si la app abrió en una sección distinta a la que el
-// usuario dejó guardada, la restaura. Corre UNA sola vez por pestaña.
 function ColdStartRestore() {
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -821,7 +675,7 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
   const [apiaryLocation, setApiaryLocation] = useState<string>('');
   const [apiaryHiveTypes, setApiaryHiveTypes] = useState<string[]>([]);
   const [apiaries, setApiaries] = useState<any[]>([]);
-  
+
   // Cargar datos desde localStorage (separados por usuario Y apiario)
   const [hives, setHives] = useState<Hive[]>([]);
   const [nuclei, setNuclei] = useState<Hive[]>([]);
@@ -833,8 +687,7 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
   const [queens, setQueens] = useState<Queen[]>([]);
   const [queenHistory, setQueenHistory] = useState<QueenChange[]>([]);
   const [fecundadores, setFecundadores] = useState<Fecundador[]>([]);
-  // El Asistente IA puede entrar en modo pantalla completa: cuando lo hace, se
-  // ocultan el header y el footer del dashboard para que el chat sea inmersivo.
+
   const [iaFullscreen, setIaFullscreen] = useState(false);
 
   // Contratos de polinización (listener en tiempo real por usuario).
@@ -857,17 +710,10 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
   // Inventario de material, herramientas e insumos (compartido entre apiarios)
   const [inventory, setInventory] = useState<InventoryItem[]>([]);
 
-  // Alcance de datos ya hidratado (uid:apiary). Hasta que no se carga el apiario
-  // actual NO se persiste nada: evita que un useEffect de montaje sobrescriba
-  // el almacenamiento con arrays vacíos y borre los datos del usuario.
   const [loadedScope, setLoadedScope] = useState<string | null>(null);
   const scopeKey =
     user && apiaryId ? `${user.uid}:${apiaryId}` : null;
 
-  // Se incrementa cuando la hidratación de Firestore termina. Fuerza al efecto
-  // de carga a releer la caché local, que la hidratación acaba de sobrescribir
-  // con el estado real del backend (si no, el estado en memoria queda viejo y el
-  // siguiente cambio del usuario sube ese array obsoleto a Firestore).
   const [dataRevision, setDataRevision] = useState(0);
 
   useEffect(() => onFirestoreHydrated(() => setDataRevision((r) => r + 1)), []);
@@ -918,12 +764,8 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
   const [activeSection, setActiveSection] = useState<ViewSection>("panel");
   const [showSettingsPage, setShowSettingsPage] = useState(false);
 
-  // Ancla de colmenas/núcleos/fecundadores/inspecciones pedida desde el menú
-  // hamburguesa: se cambia a la sección 'colmenas' y ahí se hace scroll.
   const [focusAnchor, setFocusAnchor] = useState<string | null>(null);
 
-  // Fecundador a abrir desde fuera (al escanear su QR o abrir su enlace): vive
-  // en App porque el detalle del fecundador está dentro de FecundadoresSection.
   const [focusFecundadorId, setFocusFecundadorId] = useState<string | null>(null);
 
   // Estados para reinas
@@ -959,14 +801,12 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
       }
     }
   }, [user, apiaryId]);
-  
+
   // Función para gestionar los apiarios (editar/eliminar) desde el dropdown
   const handleChangeApiary = () => {
     setShowManageApiariesModal(true);
   };
 
-  // Crear un apiario desde el dropdown: al crearlo se activa automáticamente
-  // y se guarda como lastActiveApiaryId (lo hace CreateApiaryModal).
   const handleApiaryCreated = (newId: string) => {
     setShowCreateApiaryModal(false);
     navigate(`/dashboard/${newId}`);
@@ -1007,11 +847,11 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
     console.log('🟣 [DASHBOARD] useEffect de carga de datos ejecutado');
     if (import.meta.env.DEV) console.log('🟣 [DASHBOARD] User:', user ? user.uid : 'null');
     if (import.meta.env.DEV) console.log('🟣 [DASHBOARD] Apiario activo:', apiaryId);
-    
+
     if (user && apiaryId) {
       console.log('🟣 [DASHBOARD] Cargando datos desde localStorage...');
       const storageKeySuffix = `_${user.uid}_${apiaryId}`;
-      
+
       const loadedHives = loadHives(storageKeySuffix);
       const loadedNuclei = loadNuclei(storageKeySuffix);
       const loadedInspections = loadInspections(storageKeySuffix);
@@ -1022,8 +862,7 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
       const loadedQueens = loadQueens(user.uid, apiaryId);
       const loadedQueenHistory = loadQueenHistory(user.uid, apiaryId);
       const loadedFecundadores = loadFecundadores(user.uid, apiaryId);
-      // El calendario antes se guardaba sin ambito de apiario. Se copia al
-      // ambito del apiario activo (no destructivo) antes de leer.
+
       migrateLegacyCalendarScope(user.uid, apiaryId);
       const loadedEvents = loadEvents(storageKeySuffix);
       const loadedRecurringTasks = loadRecurringTasks(storageKeySuffix);
@@ -1032,10 +871,6 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
       const loadedTreatments = loadTreatments(user.uid, apiaryId);
       const loadedInventory = loadInventory(user.uid);
 
-      // Migración: colmenas/núcleos viejos sin 'hasQueen' se asumen con reina
-      // (salvo las que ya estaban marcadas como SIN REINA). El estado visual se
-      // mapea ESTRICTAMENTE a la propiedad `estado` traída del backend, sin
-      // reiniciar a ningún valor local por defecto.
       const normalizeHive = (h: Hive): Hive => {
         if (h.hasQueen !== undefined) return h;
         return { ...h, hasQueen: h.status !== 'sin_reina' };
@@ -1043,16 +878,13 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
       const migratedHives = (loadedHives as Hive[]).map(normalizeHive);
       const migratedNuclei = (loadedNuclei as Hive[]).map(normalizeHive);
 
-      // Fecundadores: el estado visual se mapea directo de la propiedad
-      // `queenState` devuelta por la base de datos. Solo se corrige a un valor
-      // válido cuando el dato viene corrupto o vacío (evita errores de render).
       const VALID_QUEEN_STATES: string[] = ['celda_real', 'virgen', 'fecundada', 'en_puesta'];
       const normalizedFecundadores = (loadedFecundadores as Fecundador[]).map(f => ({
         ...f,
         queenState: (VALID_QUEEN_STATES.includes(f.queenState) ? f.queenState : 'celda_real') as Fecundador['queenState'],
         estado: (f.estado === 'activo' || f.estado === 'promovido' ? f.estado : 'activo') as Fecundador['estado'],
       }));
-      
+
       console.log('🟣 [DASHBOARD] Datos cargados:', {
         hives: migratedHives.length,
         nuclei: migratedNuclei.length,
@@ -1062,7 +894,7 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
         breedingLots: loadedBreedingLots.length,
         queens: loadedQueens.length,
       });
-      
+
       setHives(migratedHives);
       setNuclei(migratedNuclei);
       setInspections(loadedInspections);
@@ -1303,11 +1135,6 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
     });
   }, [inventory, user]);
 
-  // Push (PWA): muestra los avisos NUEVOS en el sistema, solo si el usuario
-  // activó "Push (PWA)" en Ajustes y dio permiso. El primer pase registra los
-  // ya existentes sin enviar nada (evita inundar al abrir la app) y solo se
-  // empujan avisos de menos de 5 minutos (la hidratación trae notificaciones
-  // antiguas que no deben re-notificarse).
   const pushedIdsRef = useRef<Set<string> | null>(null);
   useEffect(() => {
     if (!user || settings.notifications.delivery !== 'push') return;
@@ -1326,9 +1153,6 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
     notifications.forEach(n => seen.add(n.id));
   }, [notifications, user, settings.notifications.delivery]);
 
-  // Tratamientos: avisa el día en el que vence el período de espera
-  // (ya se puede cosechar con seguridad). Solo se añaden avisos (no se purgan
-  // al cambiar de apiario, que es donde están las notificaciones de otros apiarios).
   useEffect(() => {
     if (!user || !scopeKey || loadedScope !== scopeKey) return;
     const due = treatments.filter(t => daysUntilSafeHarvest(t) <= 0);
@@ -1394,10 +1218,6 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
     setTimeout(() => setToasts((prev) => prev.filter((x) => x.id !== t.id)), 3600);
   };
 
-  // HiveDetail y HivesSection llaman a onShowToast con la firma
-  // (mensaje, 'success' | 'error'). Se les pasa pushToast tal cual, el 'error'
-  // acababa en el campo `desc` y TODOS los errores se pintaban en verde con la
-  // descripción "error". Este adaptador traduce a la firma de pushToast.
   const pushToastHives = (message: string, type: 'success' | 'error' = 'success') =>
     pushToast(message, undefined, type);
 
@@ -1414,7 +1234,7 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
   };
 
   const updateHive = (id: string, updates: Partial<Hive>) => {
-    setHives(prev => prev.map(h => 
+    setHives(prev => prev.map(h =>
       h.id === id ? { ...h, ...updates, updatedAt: new Date().toISOString() } : h
     ));
     pushToast("Colmena actualizada");
@@ -1433,7 +1253,7 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
     setTasks(prev => prev.filter(t => t.hiveId !== id));
     setQueens(prev => prev.filter(q => q.hiveId !== id));
     setQueenHistory(prev => prev.filter(h => h.hiveId !== id));
-    
+
     if (selectedId === id) {
       setSelectedId("");
     }
@@ -1454,7 +1274,7 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
   };
 
   const updateNucleus = (id: string, updates: Partial<Hive>) => {
-    setNuclei(prev => prev.map(n => 
+    setNuclei(prev => prev.map(n =>
       n.id === id ? { ...n, ...updates, updatedAt: new Date().toISOString() } : n
     ));
     pushToast("Núcleo actualizado");
@@ -1466,7 +1286,7 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
     setTasks(prev => prev.filter(t => t.hiveId !== id));
     setQueens(prev => prev.filter(q => q.hiveId !== id));
     setQueenHistory(prev => prev.filter(h => h.hiveId !== id));
-    
+
     if (selectedNucleusId === id) {
       setSelectedNucleusId(null);
     }
@@ -1522,8 +1342,7 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
 
   const updateFecundador = (f: Fecundador) => {
     setFecundadores(prev => prev.map(x => x.id === f.id ? { ...f, updatedAt: new Date().toISOString() } : x));
-    // Persistencia directa del estado (queenState) en Firestore, igual que en
-    // colmenas/núcleos. Si Firebase rechaza la escritura se muestra el error.
+
     const uidFec = user?.uid;
     if (uidFec && apiaryId) {
       updateColonyStatus(uidFec, apiaryId, 'fecundadores', f.id, f.queenState, undefined, 'queenState')
@@ -1735,9 +1554,6 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
     }
   };
 
-  // Análisis automático de las fotos de una inspección (colmena o núcleo). Corre en
-  // segundo plano: guarda el resultado en la propia inspección (queda en la base de
-  // datos y en el historial) y, si hay hallazgos graves, notifica.
   const analizarInspeccionConIA = async (inspection: Inspection, d: InspectionDraft) => {
     const fotos = (collectInspectionPhotos(inspection) || []).map((f) => f.data).filter(Boolean);
     if (fotos.length === 0) return;
@@ -1761,12 +1577,6 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
   };
 
   const handleInspection = (d: InspectionDraft) => {
-    // Determinar el ESTADO GENERAL de la colmena/núcleo según la inspección,
-    // en orden estricto de prioridad:
-    //   1. sin_reina → colonia huérfana (sin reina) marcada.
-    //   2. alerta    → varroa >= 3.0%  O  sin miel (0 cuadros) y sin reserva en arco.
-    //   3. revisión  → varroa 1.5%–2.9%  O  reina "No vista"  O  temperamento "Nerviosa".
-    //   4. saludable → ninguna de las alertas anteriores.
     let status: HiveStatus;
     if (d.orphanColony) {
       status = 'sin_reina';
@@ -1824,9 +1634,6 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
     // IA: analiza las fotos del registro en segundo plano y avisa por la campanita si ve algo.
     void analizarInspeccionConIA(inspection, d);
 
-    // Alerta de salud grave (varroa >= 3% o miel <= 1 cuadro): crea una tarea
-    // prioritaria y una notificación. Dedupe: una sola tarea pendiente de
-    // revisión por colmena y una notificación por inspección (id determinista).
     if (status === 'alerta') {
       const motivo =
         d.varroa >= 3.0
@@ -1871,13 +1678,8 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
       });
     }
 
-    // Persistencia directa del estado calculado en Firestore (patch del ítem
-    // dentro del documento principal de la entidad), para que 'alerta', 'revisión',
-    // 'saludable' ... sobreviva a recargas y sea visible desde el backend.
     const statusUid = user?.uid;
     if (statusUid && apiaryId) {
-      // Identificar el TIPO del elemento inspeccionado para apuntar a la
-      // colección correcta: colmena → hives, núcleo → nuclei.
       const isHive = hives.some(h => h.id === d.hiveId);
       const isNucleus = nuclei.some(n => n.id === d.hiveId);
       const entity = isHive ? 'hives' : isNucleus ? 'nuclei' : null;
@@ -1903,11 +1705,6 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
     pushToast("Inspección de núcleo", `${id}`);
   };
 
-  // Eliminar una foto de una inspección concreta (desde el detalle).
-  // Con el preset unsigned de Cloudinary no hay forma de destruir el asset desde
-  // el navegador (la API de borrado exige firma de servidor), así que aquí solo
-  // se retira la referencia del registro: la foto deja de verse en la app. El
-  // asset queda huérfano en la carpeta `inspections` del panel de Cloudinary.
   const handleDeleteInspectionPhoto = (inspectionId: string, photoId: string) => {
     setInspections(prev => prev.map(i => {
       if (i.id !== inspectionId) return i;
@@ -1918,9 +1715,6 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
     }));
   };
 
-  // Eliminar una inspección completa (registro + fotos que cuelgan de él).
-  // El estado es la fuente de la vista y el useEffect de `saveInspections`
-  // persiste el cambio, así que la lista y el contador se actualizan al instante.
   const handleDeleteInspection = (inspectionId: string) => {
     const target = inspections.find((i) => i.id === inspectionId);
     if (!target) return;
@@ -1937,7 +1731,7 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
   };
 
   const toggleTask = (id: string) => {
-    setTasks(prev => prev.map(t => 
+    setTasks(prev => prev.map(t =>
       t.id === id ? { ...t, completed: !t.completed } : t
     ));
   };
@@ -2062,9 +1856,6 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
     setCuadernoEntries(prev => [entry, ...prev]);
   };
 
-  // ============================================
-  // REINAS: seguimiento por colmena/núcleo
-  // ============================================
   const allColonies = [...hives, ...nuclei];
   const getHiveCode = (hiveId: string) => allColonies.find(h => h.id === hiveId)?.code ?? '';
 
@@ -2189,20 +1980,7 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
   // Colmenas con reinas viejas (> 12 semanas) para el panel principal
   const oldQueenCount = queens.filter(q => q.estado === 'activa' && getQueenAlert(q)?.nivel === 'vieja').length;
 
-  // Cambio de vista: navega Y persiste la última pestaña activa del usuario
-  // en el mismo handler (sin debounce).
   const navigateToSection = (section: ViewSection, anchorId: string | null = null) => {
-    // `startTransition` es lo que elimina el error "Component suspended while
-    // responding to synchronous input": sin él, el click del menú lateral es una
-    // actualización discreta y síncrona, y si la sección de destino es un chunk
-    // lazy aún sin descargar React no puede diferir el trabajo: sustituye la
-    // pantalla y avisa. Marcándolo como transición, React mantiene la UI actual
-    // hasta que el chunk llega y solo entonces revela la sección nueva.
-    //
-    // El ancla viaja DENTRO de la transición y no en un setState aparte: si se
-    // fijara después, la actualización síncrona se aplicaría primero y el
-    // setFocusAnchor(null) de la transición se ejecutaría después, borrando el
-    // ancla que se acababa de pedir.
     startTransition(() => {
       setActiveSection(section);
       setFocusAnchor(anchorId);
@@ -2211,10 +1989,7 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
       saveLastView(section, user.uid);
       saveDashboardUltimaVista({ section }, user.uid);
     }
-    // El Asistente IA y Cajas Trampa tienen su propia ruta. Al salir de ellos
-    // por estado (sin pasar por jumpTo) la URL se quedaba en
-    // /dashboard/asistente-ia: al recargar estando en Colmenas, la ruta mandaba
-    // y abría el Asistente. Se corrige la URL sin re-montar el dashboard.
+
     if (
       section !== 'asistente-ia' &&
       section !== 'cajas-trampa' &&
@@ -2225,8 +2000,6 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
     }
   };
 
-  // Al salir del Asistente IA (o al cambiar de sección) se abandona el modo
-  // pantalla completa para no dejar el dashboard con el chrome oculto.
   useEffect(() => {
     if (activeSection !== 'asistente-ia' && iaFullscreen) setIaFullscreen(false);
   }, [activeSection, iaFullscreen]);
@@ -2238,29 +2011,14 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
     navigate('/dashboard');
   };
 
-  // Precarga de los chunks de las secciones lazy.
-  //
-  // Suspense y startTransition evitan que la pantalla se congele o se sustituya,
-  // pero no evitan que haya que ESPERAR: si el chunk no está, el usuario ve el
-  // skeleton de la sección. Descargando los chunks en tiempo ocioso, para cuando
-  // llega el click la promesa ya está resuelta, React.lazy devuelve el
-  // componente de forma síncrona y no hay suspensión: el cambio de pestaña es
-  // instantáneo de verdad.
-  //
-  // Se hace con el import real (no con un <link rel=prefetch>) porque es el
-  // mismo módulo que después acaba ejecutando lazy(): así el chunk queda en la
-  // caché del módulo y el import() posterior resuelve al instante.
   useEffect(() => {
     let cancelado = false;
     const precargar = () => {
       if (cancelado) return;
       void Promise.all([dashboardPanel.preload(), hivesSection.preload()]).catch(() => {
-        // Si la precarga falla, el flujo normal de React.lazy lo reintenta al
-        // navegar. No merece la pena molestar al usuario con un toast aquí.
       });
     };
-    // requestIdleCallback para no competir con el render inicial ni con la
-    // descarga de datos; setTimeout como respaldo donde no existe.
+
     const g = globalThis as {
       requestIdleCallback?: (cb: () => void) => number;
       cancelIdleCallback?: (h: number) => void;
@@ -2276,10 +2034,6 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
     };
   }, []);
 
-  // Ir a un ancla del dashboard (colmenas, núcleos, fecundadores) desde el menú
-  // hamburguesa. Sección y ancla se fijan en la misma transición para no perder
-  // el destino: si no estamos en colmenas, el cambio de sección y el ancla viajan
-  // juntos; si ya estamos, solo cambia el ancla.
   const goToHiveAnchor = useCallback(
     (anchorId: string) => {
       navigateToSection('colmenas', anchorId);
@@ -2287,17 +2041,9 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
     [navigateToSection]
   );
 
-  // Restaurar la última vista guardada al resolver la sesión activa (montaje,
-  // recarga o cambio de usuario). Prefiere dashboard_ultima_vista y, si no,
-  // cae al sistema unificado lastView. NO restaura modales, selección ni scroll.
-  //
-  // También dentro de una transición: si la vista guardada es una sección lazy
-  // cuyo chunk no está, sin esto la suspensión se propagaba al boundary de la
-  // ruta y salía el skeleton a pantalla completa al abrir la app.
   useEffect(() => {
     if (!user) return;
-    // La sección pedida por la ruta (/dashboard/asistente-ia) manda sobre la
-    // última vista guardada; así el enlace directo abre el Asistente IA.
+
     if (initialSection) {
       startTransition(() => setActiveSection(initialSection));
       return;
@@ -2311,8 +2057,6 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.uid, initialSection]);
 
-  // Enlace de un QR de colmena/núcleo/fecundador (/dashboard?u=...&c=... o ?f=...&c=...):
-  // cuando los datos del usuario ya cargaron, abre esa unidad y limpia la URL.
   const qrAtendidoRef = useRef(false);
   useEffect(() => {
     if (qrAtendidoRef.current || !user) return;
@@ -2339,15 +2083,12 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
   }, [user, hives, nuclei, fecundadores]);
 
   const jumpTo = (id: string) => {
-    // El Asistente IA tiene su propia ruta (/dashboard/asistente-ia); el resto
-    // de secciones se cambian por estado, sin tocar la URL.
     if (id === 'asistente-ia') {
       navigateToSection('asistente-ia');
       navigate('/dashboard/asistente-ia');
       return;
     }
-    // Cajas Trampa también tiene ruta propia (/dashboard/cajas-trampa) para
-    // poder enlazarla/recargarla directamente.
+
     if (id === 'cajas-trampa') {
       navigateToSection('cajas-trampa');
       navigate('/dashboard/cajas-trampa');
@@ -2356,23 +2097,14 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
     navigateToSection(id as ViewSection);
   };
 
-  // Callback estable: el efecto de anclas de HivesSection depende de él y, con
-  // una lambda nueva en cada render, el temporizador de 320 ms se reiniciaba
-  // sin parar y el salto a la subsección nunca llegaba a ejecutarse.
   const consumeAnchor = useCallback(() => setFocusAnchor(null), []);
   const consumeFocusFecundador = useCallback(() => setFocusFecundadorId(null), []);
 
-  // Volver manualmente a la selección de sección (/seleccionar). Se persiste
-  // la vista '/seleccionar' (en vez de limpiarla) para que, al cerrar la app
-  // estando en la pantalla de elección, ColdStartRestore/HomeRedirect la
-  // restauren y el usuario vuelva a elegir, no a /dashboard.
   const returnToSelection = () => {
     saveUltimaVista('/seleccionar', user?.uid);
     navigate('/seleccionar');
   };
 
-  // PROMOCIÓN: captura de caja trampa → núcleo. Crea el núcleo en el apiario
-  // activo y devuelve su código para dejarlo anotado en la captura.
   const handlePromoteTrapToNucleus = (box: TrapBox, capture: TrapCapture): string | null => {
     if (!user || !apiaryId) return null;
     const now = new Date().toISOString();
@@ -2408,8 +2140,8 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
 
       {/* Header Responsive (se oculta en pantalla completa del Asistente IA) */}
       {!(activeSection === 'asistente-ia' && iaFullscreen) && (
-        <ResponsiveHeader 
-          onNavigate={jumpTo} 
+        <ResponsiveHeader
+          onNavigate={jumpTo}
           onSettings={() => setShowSettingsPage(true)}
           onHome={returnToSelection}
           onChangeSection={returnToSelection}
@@ -2425,8 +2157,7 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
 
       {/* contenido */}
       <div className="relative z-10">
-        {/* `relative` en <main> es el punto de referencia de los hijos
-            absolutos de las secciones (paneles flotantes, menús). */}
+
         <main className="relative w-full space-y-12 sm:space-y-16 md:space-y-20 px-4 pb-10 pt-6 sm:px-6 lg:px-12 xl:px-16 sm:pt-8 md:pt-10">
           {activeSection === 'panel' && (
             <FadeInUp>
@@ -2434,18 +2165,13 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
             </FadeInUp>
           )}
 
-          {/* Cambio de sección: DIRECTO, sin animación, como una app normal.
-              El menú cambia `activeSection` y React sustituye la sección; aquí
-              no hay AnimatePresence, variantes ni transiciones — el usuario lo
-              pidió así tras dos intentos con deslizamientos. Queda fijado en
-              tests/motionSection.test.mjs para que no se reintroduzca. */}
           {activeSection === 'panel' && (
               <section
                 key="panel"
               >
                 <SectionSuspense>
-                <DashboardPanel 
-                  hives={hives} 
+                <DashboardPanel
+                  hives={hives}
                   tasks={tasks}
                   inspections={inspections}
                   harvests={harvests}
@@ -2758,7 +2484,7 @@ queenAlerts={{
             )}
 
           {!iaFullscreen && (
-          <motion.footer 
+          <motion.footer
             className={`flex flex-col sm:flex-row flex-wrap items-center justify-between gap-4 border-t border-line pt-8 text-xs text-husk ${
               activeSection === 'asistente-ia' ? 'hidden' : ''
             }`}

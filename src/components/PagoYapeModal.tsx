@@ -17,17 +17,6 @@ import {
 } from '../lib/pedidosService';
 import { useScrollLock } from '../hooks/useScrollLock';
 
-/* ============================================================
-   Modal "Pagar con Yape"
-   ============================================================
-   - QR estático + número Yape configurado en el .env + pasos a seguir.
-   - Datos del cliente (nombre, teléfono, dirección) con validación.
-   - Subida del comprobante (JPG/PNG/WebP ≤ 2MB) con preview.
-   - Botón alternativo "O pide por WhatsApp".
-   - Al confirmar: sube el comprobante, crea el pedido PED-xxx y muestra
-     una pantalla de éxito animada; el carrito se vacía y se vuelve a la tienda.
-   ============================================================ */
-
 interface PagoYapeModalProps {
   open: boolean;
   onClose: () => void;
@@ -82,8 +71,7 @@ export default function PagoYapeModal({
     setDireccion('');
     setErrores({});
     setFile(null);
-    // Libera el blob del intento anterior: antes solo se revocaba al
-    // desmontar y cada reintento fugaba una URL.
+
     if (prevObjectUrl.current) {
       URL.revokeObjectURL(prevObjectUrl.current);
       prevObjectUrl.current = null;
@@ -183,9 +171,6 @@ export default function PagoYapeModal({
     }
   };
 
-  // El total a mostrar se congela al abrir el modal: la tienda vacía el
-  // carrito en onCompletado, así que la prop `total` llega a 0 en la pantalla
-  // de éxito y el cliente veía "Total a pagar S/ 0".
   const totalBase = Number.isFinite(total) ? total : 0;
   const totalMostrado = exito ? exito.total : totalBase;
   const totalValido = totalBase > 0;
@@ -218,9 +203,6 @@ export default function PagoYapeModal({
             exit="exit"
             className="fixed inset-0 z-[70] bg-black/70 backdrop-blur-sm"
             onClick={() => {
-              // Durante la subida del comprobante el pedido se sigue creando en
-              // segundo plano: cerrarse dejaría al cliente pensando que falló
-              // (y terminaría pagando dos veces).
               if (!guardando) onClose();
             }}
           />
@@ -423,9 +405,7 @@ export default function PagoYapeModal({
                       className="hidden"
                       onChange={(e) => {
                         handleFile(e.target.files?.[0]);
-                        // Se vacía el input para que volver a elegir el MISMO
-                        // archivo dispare `change` otra vez (si no, el botón
-                        // "Cambiar imagen" parece no hacer nada).
+
                         e.target.value = '';
                       }}
                     />

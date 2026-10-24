@@ -1,10 +1,5 @@
-// ============================================================
-// BUS DE ALERTAS DE IA
-// ============================================================
-// El análisis automático de fotos termina en segundo plano, lejos de la pantalla
-// donde se hizo el registro. Este bus lo conecta con la campanita de notificaciones
-// (App.tsx se suscribe una sola vez) sin pasar props por media aplicación.
-// ============================================================
+
+
 import type { SeveridadHallazgo } from '../types/aiAnalysis';
 
 export interface AiAlert {

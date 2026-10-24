@@ -1,14 +1,4 @@
-// ============================================================
-// ADMIN PEDIDOS — gestión de pedidos (Mercado Pago y Yape)
-// ============================================================
-// Ruta: /admin/pedidos
-// - Lista en tiempo real (usePedidos) con filtros por estado.
-// - Badge de color por estado y modal de detalle (cliente,
-//   productos, total, historial y comprobante en lightbox).
-// - Acciones: aprobar (pagado), rechazar (con motivo) y completar.
-// Acceso: SOLO admins del panel (config/admins). El aislamiento
-// por rol lo aplica `usePedidos` + firestore.rules.
-// ============================================================
+
 
 import { PanalBackdrop } from './StoreFx';
 import { useEffect, useMemo, useState } from 'react';
@@ -73,9 +63,6 @@ export default function AdminPedidos() {
 
   const { pedidos, loading, error: pedidosError } = usePedidos();
 
-  // Al entrar en /admin/pedidos la vista arranca en el título "Pedidos" y los
-  // filtros de estado, no scrolleada dentro de la lista. Sin esto heredaba el
-  // scroll de la página anterior.
   useScrollToTopOnMount();
 
   const [toasts, setToasts] = useState<Toast[]>([]);
@@ -132,8 +119,7 @@ export default function AdminPedidos() {
         descripcion: descripcion || (estado === 'rechazado' ? motivo : undefined),
         actor: user?.email || user?.uid || 'admin',
       });
-      // Libro de caja: un pedido pagado crea su ingreso solo (idempotente); si
-      // vuelve a rechazado o a pendiente de pago, ese ingreso se retira.
+
       if (user?.uid) {
         try {
           registrarEstadoPedido(user.uid, p, estado);
@@ -142,8 +128,7 @@ export default function AdminPedidos() {
         }
       }
       pushToast(
-        // Antes solo contemplaba tres casos y cualquier otro (reabrir) decía
-        // "Pedido completado", que era directamente falso.
+
         'Estado actualizado',
         `${p.numero} → ${PEDIDO_ESTADO_LABEL[estado] || estado}`
       );
@@ -213,9 +198,7 @@ export default function AdminPedidos() {
             <Loader2 className="mr-2 h-5 w-5 animate-spin text-honey" /> Cargando pedidos…
           </div>
         ) : pedidosError ? (
-          // Antes el error del listener se ignoraba y se pintaba el mismo
-          // "No hay pedidos aún": un fallo de permisos o de red era
-          // indistingüible de una tienda sin pedidos.
+
           <div className="rounded-2xl border border-coral/30 bg-coral/10 p-8 text-center">
             <p className="text-3xl">📡</p>
             <p className="mt-2 font-semibold text-coral">No se pudieron cargar los pedidos</p>
@@ -500,9 +483,7 @@ export default function AdminPedidos() {
                     </button>
                   )}
                   {detalle.estado === 'rechazado' && (
-                    // Salida del estado terminal: un rechazo por error (captura
-                    // mal leída, o el pago sí entró) dejaba el pedido
-                    // encerrado sin ninguna acción posible.
+
                     <button
                       onClick={() => cambiarEstado(detalle, 'pendiente_pago', 'Reabierta para revisión')}
                       disabled={trabajando}

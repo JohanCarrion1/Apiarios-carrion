@@ -51,8 +51,6 @@ export default function Production({ hives, suffix = '', harvests: harvestsProp,
   const [showExport, setShowExport] = useState(false);
   const exportRef = useRef<HTMLDivElement>(null);
 
-  // El desplegable de Exportar antes solo abria con :hover, que en tactil nunca
-  // se dispara. Ahora es un toggle por clic y se cierra al pulsar fuera o Escape.
   useEffect(() => {
     if (!showExport) return;
     const onPointerDown = (e: MouseEvent) => {
@@ -115,8 +113,6 @@ export default function Production({ hives, suffix = '', harvests: harvestsProp,
   // Filtros
   const filteredHarvests = useMemo(() => {
     return harvests.filter(h => {
-      // Rango inclusivo comparando solo el día (yyyy-MM-dd). Antes se comparaba con
-      // isAfter/isBefore sobre medianoche UTC y las cosechas de HOY quedaban fuera.
       const day = String(h.date).slice(0, 10);
       const inDateRange = day >= filterDateRange.start && day <= filterDateRange.end;
       const matchesHive = filterHive === 'all' || h.hiveId === filterHive;
@@ -130,7 +126,7 @@ export default function Production({ hives, suffix = '', harvests: harvestsProp,
     const totalHoney = filteredHarvests.reduce((sum, h) => sum + h.honeyKg, 0);
     const avgPerHarvest = filteredHarvests.length > 0 ? totalHoney / filteredHarvests.length : 0;
     const maxHarvest = filteredHarvests.reduce((max, h) => h.honeyKg > max ? h.honeyKg : max, 0);
-    
+
     // Mes más productivo
     const monthStats: Record<number, number> = {};
     filteredHarvests.forEach(h => {
@@ -138,30 +134,30 @@ export default function Production({ hives, suffix = '', harvests: harvestsProp,
       monthStats[month] = (monthStats[month] || 0) + h.honeyKg;
     });
     const mostProductiveMonth = Object.entries(monthStats).sort((a, b) => b[1] - a[1])[0];
-    
+
     // Días desde última cosecha
     const lastHarvest = [...filteredHarvests].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())[0];
     const daysSinceLast = lastHarvest ? differenceInDays(new Date(), new Date(lastHarvest.date)) : null;
-    
+
     // Progreso de meta anual
     const currentYear = new Date().getFullYear();
     const yearHarvests = harvests.filter(h => new Date(h.date).getFullYear() === currentYear);
     const yearTotal = yearHarvests.reduce((sum, h) => sum + h.honeyKg, 0);
     const goalProgress = (yearTotal / annualGoal) * 100;
-    
+
     // Ranking de colmenas
     const hiveStats: Record<string, number> = {};
     filteredHarvests.forEach(h => {
       hiveStats[h.hiveId] = (hiveStats[h.hiveId] || 0) + h.honeyKg;
     });
     const ranking = Object.entries(hiveStats).sort((a, b) => b[1] - a[1]);
-    
+
     // Valor estimado
     const totalValue = filteredHarvests.reduce((sum, h) => {
       const price = h.pricePerKg || basePrice;
       return sum + (h.honeyKg * price);
     }, 0);
-    
+
     return {
       totalHoney,
       avgPerHarvest,
@@ -178,15 +174,15 @@ export default function Production({ hives, suffix = '', harvests: harvestsProp,
   // Predicción de próxima cosecha
   const prediction = useMemo(() => {
     if (harvests.length < 3) return null;
-    
+
     const last6Months = harvests.filter(h => {
       const date = new Date(h.date);
       const sixMonthsAgo = subMonths(new Date(), 6);
       return isAfter(date, sixMonthsAgo);
     });
-    
+
     if (last6Months.length === 0) return null;
-    
+
     const avgMonthly = last6Months.reduce((sum, h) => sum + h.honeyKg, 0) / 6;
     return Math.round(avgMonthly * 10) / 10;
   }, [harvests]);
@@ -194,7 +190,7 @@ export default function Production({ hives, suffix = '', harvests: harvestsProp,
   // Alertas
   const alerts = useMemo(() => {
     const alertList: string[] = [];
-    
+
     // Colmena sin producir en 3 meses
     const threeMonthsAgo = subMonths(new Date(), 3);
     hives.forEach(hive => {
@@ -203,12 +199,12 @@ export default function Production({ hives, suffix = '', harvests: harvestsProp,
       const lastHarvest = harvests
         .filter(h => h.hiveId === hive.id)
         .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())[0];
-      
+
       if (!lastHarvest || isBefore(new Date(lastHarvest.date), threeMonthsAgo)) {
         alertList.push(`⚠️ ${hive.code} no ha producido en 3 meses`);
       }
     });
-    
+
     // Producción mensual menor al promedio
     const currentMonth = new Date().getMonth();
     const currentYear = new Date().getFullYear();
@@ -217,15 +213,15 @@ export default function Production({ hives, suffix = '', harvests: harvestsProp,
       return date.getMonth() === currentMonth && date.getFullYear() === currentYear;
     });
     const thisMonthTotal = thisMonth.reduce((sum, h) => sum + h.honeyKg, 0);
-    
-    const avgMonthly = harvests.length > 0 
+
+    const avgMonthly = harvests.length > 0
       ? harvests.reduce((sum, h) => sum + h.honeyKg, 0) / (harvests.length / 30)
       : 0;
-    
+
     if (thisMonthTotal < avgMonthly * 0.5 && harvests.length > 5) {
       alertList.push(`📉 Producción mensual ${thisMonthTotal.toFixed(1)} kg es menor al promedio`);
     }
-    
+
     return alertList;
   }, [harvests, hives]);
 

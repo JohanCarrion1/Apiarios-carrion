@@ -1,10 +1,4 @@
-// ============================================================
-// Proxy del Asistente Apícola IA para VERCEL (Google Gemini)
-// ============================================================
-// La clave GEMINI_API_KEY vive solo en servidor y nunca llega al navegador.
-// PROTECCIÓN: exige inicio de sesión (token de Firebase) y limita el uso
-// por usuario (10 mensajes/minuto, 200 por día) para que nadie consuma la
-// cuota del servidor.
+
 
 import { uidDelToken, firestoreAdmin } from './_mercadopago.js';
 

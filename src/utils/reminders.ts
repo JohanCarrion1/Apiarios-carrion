@@ -49,11 +49,6 @@ export function getDaysLabel(target: Date, today: Date): { daysLeft: number; lab
   return { daysLeft, label };
 }
 
-/**
- * Genera las instancias futuras de una tarea recurrente como eventos de calendario.
- * - materializeAll = true  → todas las instancias dentro del horizonte (verificación: 4 semanas)
- * - materializeAll = false → solo la próxima instancia ("Solo la próxima")
- */
 export function generateRecurringTaskInstances(
   task: RecurringTask,
   from: Date,
@@ -217,8 +212,7 @@ export function computeReminders({
     breedingLots.forEach((lot) => {
       if (lot.estado === 'perdidas' || lot.estado === 'aceptadas') return;
       const lotTag = `lote #${lot.id.slice(-6).toUpperCase()}`;
-      // Solo lo que aún NO se registró: tras registrar el enjaulado o el nacimiento,
-      // el aviso de esa etapa deja de aparecer.
+
       if (lot.estado === 'enRealeras') {
         push(
           'breeding',

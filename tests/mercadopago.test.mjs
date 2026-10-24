@@ -1,5 +1,5 @@
-// Tests del backend de Mercado Pago (api/_mercadopago.js, mp-crear-preferencia, mp-webhook).
-// Sin red: fetch se reemplaza por un simulador.
+
+
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';

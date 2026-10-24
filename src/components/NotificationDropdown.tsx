@@ -108,9 +108,6 @@ export default function NotificationDropdown({
         top = Math.max(8, rect.top - 10 - Math.min(maxHeight, window.innerHeight - 8));
       }
 
-      // Solo actualiza el estado si la posición cambió de verdad:
-      // antes se llamaba setPosition en cada scroll aunque el valor fuera idéntico,
-      // forzando un re-render del dropdown en cada frame de scroll.
       setPosition((prev) =>
         prev.top === top && prev.left === left && prev.width === width
           ? prev
@@ -120,9 +117,7 @@ export default function NotificationDropdown({
 
     updatePosition();
     window.addEventListener('resize', updatePosition);
-    // Throttle con rAF + passive: en móvil cada evento de scroll disparaba
-    // getBoundingClientRect + setState (re-render) sin ceder al navegador,
-    // lo que se sentía como lag al scrollear con el dropdown abierto.
+
     let scrollRaf = 0;
     const onScroll = () => {
       if (scrollRaf) return;
@@ -142,9 +137,7 @@ export default function NotificationDropdown({
     const handleClickOutside = (e: MouseEvent) => {
       const target = e.target as Node;
       if (dropdownRef.current && dropdownRef.current.contains(target)) return;
-      // La campana es el ancla del dropdown y vive FUERA de dropdownRef. Si se
-      // cerrara aquí, su onClick (que alterna) vería isOpen=false y volvería a
-      // abrir: el menú quedaba imposible de cerrar pulsando la campana.
+
       if (anchorRef.current && anchorRef.current.contains(target)) return;
       onClose();
     };

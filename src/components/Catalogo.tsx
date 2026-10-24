@@ -1,20 +1,4 @@
-// ============================================================
-// CATÁLOGO — generador de catálogos PDF (exclusivo de admins)
-// ============================================================
-// Ruta: /admin/catalogo
-// - Lee el catálogo vigente (productsService = fuente única de
-//   verdad, el mismo store que la tienda y las cotizaciones).
-// - Vista previa en pantalla que replica hoja por hoja el PDF final: se
-//   dibuja con las MISMAS medidas en mm que usa el generador
-//   (CATALOG_METRICS), así que lo que se ve es lo que se descarga.
-// - Filtros opcionales: categoría, con/sin precios y con/sin stock.
-// - El PDF es un libro: portada, prólogo y una sección por categoría; dentro
-//   de cada sección la rejilla es de 4 × 6 y la página que abre categoría
-//   lleva banda de título, por lo que caben 20 (4 × 5) productos.
-// - "Generar PDF" abre un modal de selección para marcar exactamente qué
-//   productos entran; los marcados se agrupan por categoría en el PDF.
-// Acceso: SOLO usuarios presentes en la lista de admins (config/admins),
-// igual que /admin/cotizaciones. Ver firestore.rules.
+
 
 import { PanalBackdrop } from './StoreFx';
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -100,31 +84,12 @@ const PAPER_FONT = 'Helvetica, Arial, sans-serif';
 const ptNum = (pt: number) => (pt * 25.4) / 72;
 const ptMm = (pt: number) => `${ptNum(pt).toFixed(3)}mm`;
 
-/**
- * Desplaza el borde superior de un bloque de texto para que su PRIMERA línea
- * base caiga en `y` mm, igual que hace `doc.text()` en el PDF. Se apoya en las
- * métricas de Helvetica/Arial (subida 0.905, bajada 0.212), que es la fuente
- * que resuelven las dos caras del catálogo.
- */
-/**
- * `doc.text()` ancla el texto por su LÍNEA BASE; un bloque HTML lo ancla por
- * su caja. Esta función convierte una línea base en mm (medida desde arriba) al
- * `top` que necesita el bloque. `lead` es el interlineado en mm y sólo hace
- * falta cuando el bloque no va con `leading-none` (line-height: 1).
- */
 function baselineTop(yMm: number, sizePt: number, lead?: number): number {
-  // El "content area" de Helvetica mide 1.117 em (ascender 0.905 + descender
-  // 0.212); el interlineado reparte la diferencia por arriba y por abajo.
   const leadEm = lead == null ? 1 : lead / (sizePt * ptNum(1));
   const halfLeading = ((leadEm - 1.117) * sizePt) / 2;
   return yMm - (halfLeading + 0.905 * sizePt) * ptNum(1);
 }
 
-/**
- * Corte de líneas con las métricas reales del navegador: el equivalente a
- * `splitTextToSize` del PDF, para que la columna justificada de la vista previa
- * se rompa en el mismo punto que la impresa.
- */
 function wrapText(
   texto: string,
   sizePt: number,
@@ -151,23 +116,9 @@ function wrapText(
   return lineas;
 }
 
-/**
- * Ancho visible de un texto, en mm, con las MISMAS métricas AFM que aplica el
- * PDF (jspdf mide con la fuente estándar y el navegador con la del sistema):
- * así la vista previa cae donde cae el papel.
- */
 let lienzoTexto: CanvasRenderingContext2D | null | undefined;
 let medidorAfm: jsPDF | null = null;
 
-/**
- * Ancho de un texto en mm con la fuente que el navegador VA a pintar.
- *
- * Se mide con un canvas en vez de con las métricas AFM de jspdf porque el
- * navegador puede acabar sustituyendo Helvetica por otra cosa: si midiera con
- * AFM y el navegador pintara otra fuente, el rótulo saldría descentrado. Con
- * el canvas el ancho es el de verdad, así el centro acierta siempre. Si no
- * hay canvas (SSR/pruebas) se cae a las métricas AFM, que es lo que usa el PDF.
- */
 function anchoTexto(txt: string, sizePt: number, estilo: '' | 'bold' | 'italic' = ''): number {
   if (lienzoTexto === undefined) {
     lienzoTexto =
@@ -185,15 +136,6 @@ function anchoTexto(txt: string, sizePt: number, estilo: '' | 'bold' | 'italic' 
   return medidorAfm.getTextWidth(txt);
 }
 
-/**
- * Rótulo centrado en el eje de la hoja.
- *
- * `text-anchor="middle"` mide la caja INCLUDINGO el hueco que deja el
- * `letter-spacing` detrás del último carácter —que no dibuja nada—, así que
- * el texto se ve corrido hacia la izquierda. Se mide el ancho visible (los
- * glifos más los n-1 huecos que sí se ven) y se ancla por su inicio: el
- * mismo cálculo que hace `textoCentrado` en el PDF.
- */
 function txtCentrado(
   txt: string,
   eje: number,
@@ -237,10 +179,6 @@ const PAGE_PX = (210 * 96) / 25.4;
 const MIN_ZOOM = 0.25;
 const MAX_ZOOM = 1.5;
 
-/* ------------------------------------------------------------------
-   Interruptor (precio / stock)
-   ------------------------------------------------------------------ */
-
 function Toggle({
   checked,
   onChange,
@@ -281,15 +219,6 @@ function Toggle({
   );
 }
 
-/* ------------------------------------------------------------------
-   Celda del grid (idéntica a la que dibuja catalogPdf.ts)
-   ------------------------------------------------------------------ */
-
-/**
- * Una celda del grid. No lleva borde propio: los filetes los dibuja la
- * rejilla como líneas sueltas, igual que `drawGrid` en el PDF, para que el
- * marco encaje exactamente con las celdas ocupadas.
- */
 function CatalogCell({
   producto,
   x,
@@ -390,19 +319,6 @@ function CatalogCell({
   );
 }
 
-/* ------------------------------------------------------------------
-   Portada: replica drawCover del PDF con las MISMAS medidas en mm
-   (CATALOG_COVER). Se dibuja en un SVG con unidades = mm, de modo que cada
-   línea base cae donde la pone doc.text(). Ojo: dentro del viewBox la
-   unidad es el mm, así que los cuerpos van en mm (ptNum), no en 'pt' — en
-   'pt' el texto saldría 3,78 veces más grande que en el papel.
-   ------------------------------------------------------------------ */
-
-/**
- * Placeholder de marca y de miniaturas: el mismo motivo que dibuja
- * `drawPlaceholder` del PDF (crema + hexágono hueco del 26 % del lado), para que
- * la vista previa no enseñe un logo o un emoji que el papel no lleva.
- */
 export function Placeholder({
   size,
   honey,
@@ -425,11 +341,6 @@ export function Placeholder({
   );
 }
 
-/**
- * Logo de marca del catálogo: el mismo SVG de la abeja que rasteriza el PDF
- * (`BEE_SVG_URL` sale del propio módulo del PDF), así que la vista previa no
- * cae en el placeholder hexagonal que se veía antes.
- */
 function BrandLogo({ size }: { size: number }) {
   return (
     <img
@@ -440,7 +351,6 @@ function BrandLogo({ size }: { size: number }) {
     />
   );
 }
-
 
 /** Portada. Devuelve la hoja A4 completa. */
 export function CoverPage({
@@ -526,11 +436,6 @@ export function CoverPage({
         </g>
         <polygon points={svgPoly(cx, C.topRuleY, 1.7, 4)} fill={honey} />
 
-        {/* Nombre y bloque de texto: centrados con el ancho visible, igual que
-            el PDF, para que no se cuelguen ni a izquierda ni a derecha.
-            `coverNameLayout` devuelve las MISMAS líneas y líneas base que el
-            PDF, así que un nombre largo que se parte en dos se ve igual en
-            pantalla que en papel. */}
         {(() => {
           const l = coverNameLayout(nombre);
           return l.lines.map((linea, i) =>
@@ -567,8 +472,6 @@ export function CoverPage({
           fill: PAPER_MUTED,
         })}
 
-
-
         {/* Nota de cierre */}
         <line x1={cx - 40} y1={C.noteRuleY} x2={cx + 40} y2={C.noteRuleY} stroke={honey} strokeWidth={ptNum(0.3)} />
         {notaLineas.map((linea, i) => (
@@ -589,8 +492,6 @@ export function CoverPage({
         })}
       </svg>
 
-      {/* Logo: va fuera del SVG para poder usar un <img>. El PDF rasteriza
-          el mismo SVG de la abeja, así que aquí se ve idéntico. */}
       <div
         className="absolute flex items-center justify-center"
         style={{
@@ -605,10 +506,6 @@ export function CoverPage({
     </div>
   );
 }
-
-/* ------------------------------------------------------------------
-   Hoja A4 de la vista previa
-   ------------------------------------------------------------------ */
 
 /** Header de marca (páginas de contenido): mismas líneas base que `drawHeader`. */
 function CatalogHeader({
@@ -752,12 +649,6 @@ function CatalogFooter({
   );
 }
 
-/**
- * Rejilla de productos: replica `drawGrid` del PDF, que ajusta el entramado al
- * número EXACTO de productos de la página. Sólo se dibujan los filetes de las
- * celdas realmente ocupadas, de modo que nunca queda un hueco enmarcado al final
- * de la rejilla: si la última fila queda a medias, el sobrante es aire.
- */
 export function CatalogGrid({
   productos,
   metrics,
@@ -784,9 +675,6 @@ export function CatalogGrid({
 
   const lineas: { x: number; y: number; w: number; h: number }[] = [];
 
-  // Verticales: las de las filas completas, más el borde derecho de la última.
-  // El divisor entre la última fila y el aire sobrante sólo arranca en esa
-  // fila; si la última fila está completa, todos los bordes van de arriba abajo.
   for (let c = 0; c < anchoUltima; c += 1) {
     const x = m.gridX + c * m.cellW;
     const y = enUltima > 0 && c === enUltima ? topUltima : m.gridY;
@@ -1129,8 +1017,7 @@ export function CatalogPage({
 
   /* ---- Página de categoría ---- */
   const catMetrics = hoja.abre ? CATALOG_SECTION_METRICS : m;
-  // La banda la sitúa el PDF justo encima de la rejilla: así el título nunca
-  // queda debajo del logo del header ni pisa la primera fila.
+
   const box = catalogBandBox(catMetrics, hoja.abre);
 
   return (
@@ -1186,15 +1073,6 @@ export function CatalogPage({
   );
 }
 
-
-/* ------------------------------------------------------------------
-   Pantalla
-   ------------------------------------------------------------------ */
-
-/* ------------------------------------------------------------------
-   SELECCIÓN DE PRODUCTOS
-   ------------------------------------------------------------------ */
-
 /** Checkbox consistente con el tema, sin dependencia externa. */
 function SelectionCheck({
   marcado,
@@ -1231,11 +1109,6 @@ function SelectionCheck({
   );
 }
 
-/**
- * Modal previo a la generación: permite marcar exactamente qué productos
- * entran en el PDF. Viene preseleccionado con los productos que ya cumplen
- * los filtros, y se puede marcar o desmarcar por producto o por categoría.
- */
 function CatalogoSelectionModal({
   porCategoria,
   seleccion,
@@ -1457,14 +1330,8 @@ export default function Catalogo() {
   const { status: adminStatus } = useAdminList();
   const isAdmin = isEmailAdmin(user?.email);
 
-  // Al entrar en /admin/catalogo la vista arranca SIEMPRE en el título
-  // "Catálogo", con los filtros, los toggles de precios/stock y sólo después la
-  // vista previa. Sin esto heredaba el scroll de la página anterior y se
-  // entraba directamente dentro de la hoja del PDF.
   useScrollToTopOnMount();
 
-  // Guardia: solo admins. Los no-admins van a /seleccionar con aviso de
-  // acceso denegado (mismo criterio que Cotizaciones y AdminPedidos).
   useEffect(() => {
     if (adminStatus === 'loading') return;
     if (!isAdmin) {
@@ -1523,8 +1390,6 @@ export default function Catalogo() {
   const indicePrevia = useMemo(() => catalogIndice(book), [book]);
   const [pagina, setPagina] = useState(0);
 
-  // Al cambiar los filtros se vuelve a la primera página y se recorta el
-  // índice si el catálogo se encogió.
   useEffect(() => {
     setPagina(0);
   }, [categoria, mostrarPrecios, mostrarStock]);
@@ -1606,11 +1471,6 @@ export default function Catalogo() {
     return [...mapa.entries()];
   }, [book]);
 
-  /**
-   * Productos con los que se genera REALMENTE el PDF (solo los marcados).
-   * El resumen de la vista previa lo usa para no prometer un número de páginas
-   * que no corresponde al archivo descargado.
-   */
   const elegidos = useMemo(
     () => porCategoria.flatMap(([, productos]) => productos).filter((p) => seleccion.has(p.id)),
     [porCategoria, seleccion]
@@ -1663,9 +1523,6 @@ export default function Catalogo() {
     }
     setGenerando(true);
     try {
-      // Sólo los marcados, conservando el orden del libro por categorías.
-      // `elegidos` es el mismo memo que usa el resumen, así que el archivo
-      // descargado y el contador de páginas no pueden discrepar.
       const archivo = await downloadCatalogPdf(elegidos, branding, options);
       setModalAbierto(false);
       emitGlobalToast('Catálogo descargado', archivo, 'success');

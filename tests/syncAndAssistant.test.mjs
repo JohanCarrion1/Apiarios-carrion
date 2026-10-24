@@ -1,8 +1,4 @@
-/**
- * Pruebas de la lógica de sincronización (Firestore) y del Asistente IA.
- * Se empaquetan con esbuild (ya incluido con Vite) para importar los .ts.
- *   npm run test:sync
- */
+
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { build } from 'esbuild';

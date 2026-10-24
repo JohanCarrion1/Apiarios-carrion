@@ -85,10 +85,6 @@ const defaultSettings: Settings = {
 
 const SettingsContext = createContext<SettingsContextType | undefined>(undefined);
 
-/**
- * Fusiona lo guardado con los defaults: los campos que una versión anterior no
- * tenía (o un guardado a medias) no se quedan undefined.
- */
 const mergeSettings = (saved: any): Settings => {
   if (!saved || Object.keys(saved).length === 0) return defaultSettings;
   try {
@@ -112,12 +108,6 @@ const mergeSettings = (saved: any): Settings => {
 export function SettingsProvider({ children }: { children: ReactNode }) {
   const [settings, setSettings] = useState<Settings>(() => mergeSettings(loadSettings()));
 
-  // Hidratación de Firestore → caché local. Hasta que no termina, los ajustes
-  // se guardan SOLO en local: si se subieran desde el arranque, el guardado de
-  // este dispositivo pisaría los del servidor (otro navegador/otro día) antes
-  // de que la hidratación llegara a leerlos. Cuando termina, se marca "armado"
-  // — a partir de ahí cada cambio sube — y se recarga el estado por si trajo
-  // valores de otra sesión.
   const hydratedRef = useRef(false);
   useEffect(
     () =>
@@ -130,7 +120,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     saveSettings(settings, { sync: hydratedRef.current });
-    
+
     // Aplicar tema
     const root = document.documentElement;
     if (settings.theme === 'dark') {

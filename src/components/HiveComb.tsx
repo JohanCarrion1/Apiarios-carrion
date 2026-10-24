@@ -21,11 +21,7 @@ interface Props {
   onFilter: (f: HiveStatus | "todas" | "transferidas" | "polinizacion") => void;
   query: string;
   entityType?: EntityType;
-  /**
-   * Celdas que se pintan por bloque. La rejilla monta de golpe todas las
-   * colmenas de la lista; con listas largas eso son cientos de `motion.div`.
-   * Ver `ShowMoreButton`. Pon `Infinity` para desactivar la paginación.
-   */
+
   pageSize?: number;
   /** Códigos de colmena asignados a contratos de polinización activos. */
   polinizacionCodes?: string[];
@@ -46,11 +42,6 @@ interface Props {
   entitySingular?: string;
 }
 
-// Arrays vacíos compartidos: si se usan literales `[]` como valor por defecto,
-// cada render crea una referencia nueva. Eso cambia la identidad de `isDim`,
-// obliga a recomputar `visibleHives` y dispara el efecto que reinicia
-// `visibleCount` a la primera página en cada render; el botón "Cargar más"
-// se deshacía al instante en las secciones que no pasan estas props (Núcleos).
 const EMPTY_CODES: string[] = [];
 const EMPTY_FAVORITES: string[] = [];
 const EMPTY_COMPARE: string[] = [];
@@ -63,13 +54,13 @@ function shortDays(date: string | null): string {
   return `${d}d`;
 }
 
-export default function HiveComb({ 
-  hives, 
-  selectedId, 
-  onSelect, 
-  filter, 
-  onFilter, 
-  query, 
+export default function HiveComb({
+  hives,
+  selectedId,
+  onSelect,
+  filter,
+  onFilter,
+  query,
   entityType = 'colmena',
   pageSize = 50,
   polinizacionCodes = EMPTY_CODES,
@@ -88,15 +79,6 @@ export default function HiveComb({
   helpText = 'Toca una celda para ver detalles de la colmena',
   entitySingular = 'colmena',
 }: Props) {
-  // Columnas por fila, igual que los media queries de `.map-panal` en index.css:
-  //   móvil            < 768px  -> 6/5
-  //   tablet/escritorio >= 768px -> 9/8
-  //   escritorio ancho  >= 1280px -> 11/10
-  // Las filas impares llevan siempre una celda menos: eso es lo que produce el
-  // desplazamiento de media celda del panal. Cada tramo debe coincidir EXACTO
-  // con su media query de CSS: si el CSS cuenta 11 celdas y el JS agrupa 9, la
-  // rejilla queda más estrecha que el hueco reservado y sobran huecos a lados.
-  // Columnas según el ancho REAL del recuadro (ver lib/useHexGrid).
   const { ref: gridRef, cols } = useHexGrid<HTMLDivElement>();
 
   const isDim = useCallback(
@@ -129,16 +111,8 @@ export default function HiveComb({
     chips.push({ key: "polinizacion", label: "EN POLINIZACIÓN", n: polinizacionCount, color: "#7fa572" });
   }
 
-  // Filtrar colmenas visibles. `polinizacionCodes` faltaba en las
-  // dependencias: al cambiar el filtro de polinización (que llega como prop
-  // desde App) la rejilla seguía mostrando las celdas del conjunto anterior.
   const visibleHives = useMemo(() => hives.filter((h) => !isDim(h)), [hives, isDim]);
 
-  // Paginación de render: solo se montan las primeras `visibleCount` celdas.
-  // La lista filtrada completa (`visibleHives`) sigue alimentando los chips y
-  // el total; lo que se recorta es el DOM. Se reinicia a la primera página
-  // cuando cambia el conjunto filtrado (filtro, búsqueda o entidad).
-  // Hasta 60 se muestran todas (sin botón); "Cargar más" solo aparece si pasan de 60.
   const inicial = (n: number) => (n <= 60 ? n : pageSize);
   const [visibleCount, setVisibleCount] = useState(() => inicial(visibleHives.length));
   useEffect(() => {
@@ -282,8 +256,6 @@ export default function HiveComb({
         />
       </motion.div>
 
-      {/* Mapa hexagonal compacto (panal: 6/5 móvil, 9/8 tablet y escritorio,
-          con offset en las filas pares y solape vertical) */}
       <div
         ref={gridRef}
         className="card map-panal relative overflow-visible"
@@ -294,7 +266,7 @@ export default function HiveComb({
         {/* Contenedor del panal - centrado definido en index.css (.mapa-hex-container) */}
         <div className="mapa-hex-container">
           {visibleHives.length === 0 && (
-            <motion.div 
+            <motion.div
               className="text-center py-10"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -335,7 +307,7 @@ export default function HiveComb({
           onClick={() => setVisibleCount((c) => c + pageSize)}
         />
 
-        <motion.p 
+        <motion.p
           className="relative mt-3 text-center font-mono text-[10px] uppercase tracking-[0.2em] text-husk"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}

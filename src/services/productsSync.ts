@@ -1,26 +1,5 @@
-// ============================================================
-// CATÁLOGO DE LA TIENDA EN FIRESTORE (colección `products`)
-// ============================================================
-// POR QUÉ ESTE MÓDULO
-// El catálogo de la tienda se guardaba solo en localStorage, que está aislado
-// por origen. Las imágenes subidas desde el admin en localhost vivían en el
-// localStorage de `localhost` y nunca llegaban al despliegue de producción, que
-// además arrancaba sin catálogo y caía a las semillas (22 productos, 4 con
-// imagen). El resultado era una tienda con placeholders en Vercel.
-//
-// Ahora Firestore es la fuente de verdad del catálogo y localStorage queda como
-// caché de lectura síncrona, igual que el resto de entidades de la app
-// (`firestoreSync`). La tienda es de lectura pública, así que la LECTURA no
-// exige sesión; las reglas (`allow read: if true`) ya lo permiten. La ESCRITURA
-// sí exige admin, y aquí solo se intenta si hay usuario: las reglas la
-// impermeabilizan igual.
-//
-// Este módulo NO importa `productsService` a propósito: `firestoreSync` lo
-// llama durante la hidratación y `productsService` lo llama al guardar, así que
-// importarlo aquí cerraría un ciclo de módulos. Laubertad es: este módulo solo
-// habla con Firestore y devuelve/acepta `StoreProduct[]`; de la caché local se
-// encarga quien lo llama.
-// ============================================================
+
+
 import { collection, deleteDoc, doc, getDocs, serverTimestamp, setDoc, writeBatch } from 'firebase/firestore';
 import { auth, db, isFirebaseAvailable } from '../lib/firebase';
 import type { StoreProduct } from '../types/store';
@@ -28,8 +7,6 @@ import type { StoreProduct } from '../types/store';
 /** Colección de nivel superior. El id del documento es el `id` del producto. */
 export const PRODUCTS_COLLECTION = 'products';
 
-/** Firestore acepta 500 escrituras por batch; el catálogo es pequeño, pero se
-    trocea para que un catálogo grande no reviente el commit. */
 const BATCH_LIMIT = 400;
 
 const canRead = (): boolean => isFirebaseAvailable() && !!db;
@@ -37,14 +14,6 @@ const canRead = (): boolean => isFirebaseAvailable() && !!db;
 /** Hay sesión con la que intentar escribir. Las reglas exigen, además, admin. */
 const canWrite = (): boolean => canRead() && !!auth?.currentUser;
 
-/**
- * Lee el catálogo de Firestore.
- *
- * Devuelve `null` —no `[]`— cuando la colección está vacía: la diferencia
- * importa, porque "vacío" significa "todavía no hay nadie que lo haya sembrado"
- * y la hidratación decide entonces si sube la caché local. Un `[]` se
- * interpretaría como "el catálogo se vació a propósito".
- */
 export async function pullProductsFromFirestore(): Promise<StoreProduct[] | null> {
   if (!canRead()) return null;
   const snap = await getDocs(collection(db!, PRODUCTS_COLLECTION));
@@ -62,9 +31,7 @@ export async function pushProductsToFirestore(products: StoreProduct[]): Promise
     );
     return 0;
   }
-  // Firestore rechaza `undefined` (p. ej. subcategoria/badge opcionales): el
-  // roundtrip JSON los elimina. Sin esto, UN producto con un campo undefined
-  // tumba el batch completo y ningún precio se guarda.
+
   const validos = products
     .filter((p) => p && typeof p.id === 'string' && p.id.length > 0)
     .map((p) => JSON.parse(JSON.stringify(p)) as StoreProduct);
@@ -109,8 +76,6 @@ export async function deleteProductFromFirestore(id: string): Promise<void> {
   await deleteDoc(doc(db!, PRODUCTS_COLLECTION, id));
 }
 
-/** Productos que están en Firestore pero ya no en el catálogo dado (restos de
-    borrados que no llegaron a la nube o de catálogos antiguos). */
 export async function listarHuerfanosFirestore(currentIds: string[]): Promise<{ id: string; nombre: string }[]> {
   if (!canWrite()) return [];
   const snap = await getDocs(collection(db!, PRODUCTS_COLLECTION));
@@ -136,8 +101,6 @@ export async function pruneProductsFromFirestore(currentIds: string[]): Promise<
   return sobrantes.length;
 }
 
-/** URLs de Cloudinary (res.cloudinary.com) o vacías. Filtro defensivo para la
-    migración: no deja subir a Firestore una URL rota o de un host externo. */
 export function esImagenProductoValida(url: unknown): url is string {
   if (typeof url !== 'string') return false;
   const u = url.trim();

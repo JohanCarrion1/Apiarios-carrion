@@ -1,10 +1,4 @@
-// ============================================================
-// BUS GLOBAL DE TOASTS
-// ============================================================
-// Mecanismo ligero para emitir toasts DESDE CUALQUIER punto de la app
-// (listeners, servicios, notificaciones de pedidos) sin acoplar módulos.
-// <GlobalToasts/> se monta una sola vez en App.tsx y se suscribe aquí.
-// ============================================================
+
 
 export type GlobalToastTipo = 'success' | 'error' | 'info' | 'pending';
 

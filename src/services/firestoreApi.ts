@@ -1,21 +1,17 @@
 import { db } from '../lib/firebase';
-import { 
-  collection, 
-  doc, 
-  addDoc, 
-  getDocs, 
-  getDoc, 
-  updateDoc, 
-  deleteDoc, 
-  query, 
+import {
+  collection,
+  doc,
+  addDoc,
+  getDocs,
+  getDoc,
+  updateDoc,
+  deleteDoc,
+  query,
   where,
   orderBy
 } from 'firebase/firestore';
 import type { Hive } from '../types/hive';
-
-// ============================================
-// SERVICIOS DE APIARIOS Y COLMENAS EN FIRESTORE
-// ============================================
 
 // Interfaz para Apiario
 export interface Apiary {
@@ -44,27 +40,20 @@ function getDb() {
   return db;
 }
 
-// ============================================
-// SERVICIOS DE APIARIOS
-// ============================================
-
-/**
- * Crear un nuevo apiario
- */
 export async function createApiary(
-  userId: string, 
-  name: string, 
+  userId: string,
+  name: string,
   location: string,
   coordinates?: { lat: number; lng: number }
 ): Promise<string> {
   console.log('🔍 [FIRESTORE] === INICIO createApiary ===');
   console.log('🔍 [FIRESTORE] Parámetros recibidos:', { userId, name, location, coordinates });
-  
+
   try {
     // Verificar que db esté inicializado
     const database = getDb();
     console.log('✅ [FIRESTORE] Base de datos obtenida:', database ? 'OK' : 'NULL');
-    
+
     // Validar parámetros
     if (!userId) {
       throw new Error('userId es requerido');
@@ -72,7 +61,7 @@ export async function createApiary(
     if (!name || name.trim() === '') {
       throw new Error('name es requerido y no puede estar vacío');
     }
-    
+
     // Construir datos del apiario (asegurarse de que no haya undefined)
     const apiaryData: any = {
       userId: userId,
@@ -101,31 +90,31 @@ export async function createApiary(
       console.log('  - coordinates.lat:', typeof apiaryData.coordinates.lat, apiaryData.coordinates.lat);
       console.log('  - coordinates.lng:', typeof apiaryData.coordinates.lng, apiaryData.coordinates.lng);
     }
-    
+
     console.log('📝 [FIRESTORE] Llamando a addDoc...');
     const startTime = Date.now();
-    
+
     // Crear promesa con timeout de 10 segundos
     const timeoutPromise = new Promise<never>((_, reject) => {
       setTimeout(() => {
         reject(new Error('TIMEOUT: La operación tardó más de 10 segundos. Verifica tu conexión a internet y la configuración de Firebase.'));
       }, 10000);
     });
-    
+
     // Race entre addDoc y timeout
     const docRef = await Promise.race([
       addDoc(collection(database, 'apiarios'), apiaryData),
       timeoutPromise
     ]);
-    
+
     const endTime = Date.now();
     const duration = endTime - startTime;
-    
+
     console.log('✅ [FIRESTORE] Apiario creado exitosamente');
     console.log('✅ [FIRESTORE] ID del documento:', docRef.id);
     console.log('✅ [FIRESTORE] Tiempo de ejecución:', duration, 'ms');
     console.log('🔍 [FIRESTORE] === FIN createApiary (EXITOSO) ===');
-    
+
     return docRef.id;
   } catch (error: any) {
     console.error('❌ [FIRESTORE] === ERROR EN createApiary ===');
@@ -134,50 +123,50 @@ export async function createApiary(
     console.error('❌ [FIRESTORE] Error code:', error.code);
     console.error('❌ [FIRESTORE] Error name:', error.name);
     console.error('❌ [FIRESTORE] Error stack:', error.stack);
-    
+
     // Proporcionar mensajes de error específicos basados en el código de error de Firebase
     if (error.code) {
       switch (error.code) {
         case 'permission-denied':
           console.error('❌ [FIRESTORE] PERMISO DENEGADO - Verifica las reglas de seguridad de Firestore');
           throw new Error('Permiso denegado. Verifica que las reglas de seguridad de Firestore permitan escritura en la colección "apiarios".');
-        
+
         case 'unavailable':
           console.error('❌ [FIRESTORE] SERVICIO NO DISPONIBLE - Posible problema de red o configuración');
           throw new Error('Firestore no está disponible. Verifica tu conexión a internet y la configuración de Firebase.');
-        
+
         case 'invalid-argument':
           console.error('❌ [FIRESTORE] ARGUMENTO INVÁLIDO - Revisa los datos enviados');
           throw new Error(`Datos inválidos: ${error.message}. Verifica que todos los campos tengan valores válidos.`);
-        
+
         case 'not-found':
           console.error('❌ [FIRESTORE] RECURSO NO ENCONTRADO - La colección o documento no existe');
           throw new Error('Recurso no encontrado. Verifica que la colección "apiarios" exista en Firestore.');
-        
+
         case 'already-exists':
           console.error('❌ [FIRESTORE] DOCUMENTO YA EXISTE');
           throw new Error('El documento ya existe.');
-        
+
         case 'resource-exhausted':
           console.error('❌ [FIRESTORE] LÍMITE DE RECURSOS EXCEDIDO - Cuota de Firestore excedida');
           throw new Error('Límite de recursos excedido. Verifica tu plan de Firebase.');
-        
+
         case 'failed-precondition':
           console.error('❌ [FIRESTORE] PRECONDICIÓN FALLIDA - Índice o configuración faltante');
           throw new Error(`Precondición fallida: ${error.message}. Puede que necesites crear un índice en Firestore.`);
-        
+
         case 'aborted':
           console.error('❌ [FIRESTORE] OPERACIÓN ABORTADA');
           throw new Error('La operación fue abortada.');
-        
+
         case 'deadline-exceeded':
           console.error('❌ [FIRESTORE] TIEMPO LÍMITE EXCEDIDO - La operación tardó demasiado');
           throw new Error('Tiempo límite excedido. La operación tardó demasiado en completarse.');
-        
+
         case 'TIMEOUT':
           console.error('❌ [FIRESTORE] TIMEOUT - La operación fue cancelada por timeout');
           throw new Error(error.message || 'La operación tardó demasiado. Verifica tu conexión a internet.');
-        
+
         default:
           console.error('❌ [FIRESTORE] ERROR DESCONOCIDO con código:', error.code);
           throw new Error(`Error de Firestore [${error.code}]: ${error.message || 'Error desconocido'}`);
@@ -190,9 +179,6 @@ export async function createApiary(
   }
 }
 
-/**
- * Obtener todos los apiarios del usuario
- */
 export async function getUserApiaries(userId: string): Promise<Apiary[]> {
   try {
     const database = getDb();
@@ -217,9 +203,6 @@ export async function getUserApiaries(userId: string): Promise<Apiary[]> {
   }
 }
 
-/**
- * Obtener un apiario específico
- */
 export async function getApiary(apiaryId: string): Promise<Apiary | null> {
   try {
     const database = getDb();
@@ -237,9 +220,6 @@ export async function getApiary(apiaryId: string): Promise<Apiary | null> {
   }
 }
 
-/**
- * Actualizar un apiario
- */
 export async function updateApiary(apiaryId: string, updates: Partial<Apiary>): Promise<void> {
   try {
     const database = getDb();
@@ -255,9 +235,6 @@ export async function updateApiary(apiaryId: string, updates: Partial<Apiary>): 
   }
 }
 
-/**
- * Eliminar un apiario
- */
 export async function deleteApiary(apiaryId: string): Promise<void> {
   try {
     const database = getDb();
@@ -270,13 +247,6 @@ export async function deleteApiary(apiaryId: string): Promise<void> {
   }
 }
 
-// ============================================
-// SERVICIOS DE COLMENAS
-// ============================================
-
-/**
- * Crear una nueva colmena en un apiario
- */
 export async function createHive(apiaryId: string, hiveData: Omit<Hive, 'id' | 'createdAt' | 'updatedAt'>): Promise<string> {
   try {
     const database = getDb();
@@ -296,9 +266,6 @@ export async function createHive(apiaryId: string, hiveData: Omit<Hive, 'id' | '
   }
 }
 
-/**
- * Obtener todas las colmenas de un apiario
- */
 export async function getApiaryHives(apiaryId: string): Promise<HiveWithApiary[]> {
   try {
     const database = getDb();
@@ -323,9 +290,6 @@ export async function getApiaryHives(apiaryId: string): Promise<HiveWithApiary[]
   }
 }
 
-/**
- * Obtener una colmena específica
- */
 export async function getHive(hiveId: string): Promise<HiveWithApiary | null> {
   try {
     const database = getDb();
@@ -343,9 +307,6 @@ export async function getHive(hiveId: string): Promise<HiveWithApiary | null> {
   }
 }
 
-/**
- * Actualizar una colmena
- */
 export async function updateHive(hiveId: string, updates: Partial<Hive>): Promise<void> {
   try {
     const database = getDb();
@@ -361,9 +322,6 @@ export async function updateHive(hiveId: string, updates: Partial<Hive>): Promis
   }
 }
 
-/**
- * Eliminar una colmena
- */
 export async function deleteHive(hiveId: string): Promise<void> {
   try {
     const database = getDb();
@@ -376,13 +334,6 @@ export async function deleteHive(hiveId: string): Promise<void> {
   }
 }
 
-// ============================================
-// SERVICIOS DE INSPECCIONES
-// ============================================
-
-/**
- * Crear una nueva inspección
- */
 export async function createInspection(hiveId: string, inspectionData: any): Promise<string> {
   try {
     const database = getDb();
@@ -402,9 +353,6 @@ export async function createInspection(hiveId: string, inspectionData: any): Pro
   }
 }
 
-/**
- * Obtener todas las inspecciones de una colmena
- */
 export async function getHiveInspections(hiveId: string): Promise<any[]> {
   try {
     const database = getDb();
@@ -429,9 +377,6 @@ export async function getHiveInspections(hiveId: string): Promise<any[]> {
   }
 }
 
-/**
- * Actualizar una inspección
- */
 export async function updateInspection(inspectionId: string, updates: any): Promise<void> {
   try {
     const database = getDb();
@@ -447,9 +392,6 @@ export async function updateInspection(inspectionId: string, updates: any): Prom
   }
 }
 
-/**
- * Eliminar una inspección
- */
 export async function deleteInspection(inspectionId: string): Promise<void> {
   try {
     const database = getDb();
@@ -462,13 +404,6 @@ export async function deleteInspection(inspectionId: string): Promise<void> {
   }
 }
 
-// ============================================
-// SERVICIOS DE COSECHAS
-// ============================================
-
-/**
- * Crear una nueva cosecha
- */
 export async function createHarvest(hiveId: string, harvestData: any): Promise<string> {
   try {
     const database = getDb();
@@ -488,9 +423,6 @@ export async function createHarvest(hiveId: string, harvestData: any): Promise<s
   }
 }
 
-/**
- * Obtener todas las cosechas de una colmena
- */
 export async function getHiveHarvests(hiveId: string): Promise<any[]> {
   try {
     const database = getDb();
@@ -515,9 +447,6 @@ export async function getHiveHarvests(hiveId: string): Promise<any[]> {
   }
 }
 
-/**
- * Actualizar una cosecha
- */
 export async function updateHarvest(harvestId: string, updates: any): Promise<void> {
   try {
     const database = getDb();
@@ -533,9 +462,6 @@ export async function updateHarvest(harvestId: string, updates: any): Promise<vo
   }
 }
 
-/**
- * Eliminar una cosecha
- */
 export async function deleteHarvest(harvestId: string): Promise<void> {
   try {
     const database = getDb();
@@ -548,13 +474,6 @@ export async function deleteHarvest(harvestId: string): Promise<void> {
   }
 }
 
-// ============================================
-// SERVICIOS DE TAREAS
-// ============================================
-
-/**
- * Crear una nueva tarea
- */
 export async function createTask(apiaryId: string, taskData: any): Promise<string> {
   try {
     const database = getDb();
@@ -574,9 +493,6 @@ export async function createTask(apiaryId: string, taskData: any): Promise<strin
   }
 }
 
-/**
- * Obtener todas las tareas de un apiario
- */
 export async function getApiaryTasks(apiaryId: string): Promise<any[]> {
   try {
     const database = getDb();
@@ -601,9 +517,6 @@ export async function getApiaryTasks(apiaryId: string): Promise<any[]> {
   }
 }
 
-/**
- * Actualizar una tarea
- */
 export async function updateTask(taskId: string, updates: any): Promise<void> {
   try {
     const database = getDb();
@@ -619,9 +532,6 @@ export async function updateTask(taskId: string, updates: any): Promise<void> {
   }
 }
 
-/**
- * Eliminar una tarea
- */
 export async function deleteTask(taskId: string): Promise<void> {
   try {
     const database = getDb();

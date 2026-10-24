@@ -16,32 +16,19 @@ export default function Login() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isRegistering, setIsRegistering] = useState(false);
-  /* Aviso de consentimiento (solo al CREAR cuenta): al registrarse el
-     usuario acepta las políticas, así que se pide acknowledgement
-     explícito en vez de esconderlo tras un banner que se puede cerrar
-     sin leer. Al iniciar sesión sobre una cuenta ya existente no se
-     bloquea el acceso: exigirlo dejaría fuera a los usuarios
-     existentes cada vez que la política se actualiza. */
+
   const [loading, setLoading] = useState(false);
-  /* Aviso local: el `error` de AuthContext no es escribible desde aquí, y
-     este fallo (no marcar la casilla) no viene de Firebase. */
+
   const [avisoLegal, setAvisoLegal] = useState<string | null>(null);
   const [loadingProvider, setLoadingProvider] = useState<string | null>(null);
 
   // Lista viva de administradores (Firestore config/admins).
   const { status: adminStatus } = useAdminList();
 
-  // En /tienda/admin solo entra el admin: le damos sesión de 7 días y lo
-  // llevamos al panel. Cualquier otro correo es redirigido a /seleccionar
-  // con el aviso "Acceso denegado" (sin cerrarle la sesión de Firebase).
   const onAdminRoute = location.pathname.startsWith('/tienda/admin');
   useEffect(() => {
     if (!user) return;
-    // Esperar el veredicto de Firestore antes de decidir: así un admin recién
-    // agregado no pierde el acceso durante la primera carga de la lista.
-    // Solo la ruta del panel admin necesita el veredicto; el login normal
-    // nunca debe quedarse esperando a Firestore (si config/admins no existe
-    // o la red es lenta, se quedaba pegado en la pantalla de login).
+
     if (onAdminRoute && adminStatus === 'loading') return;
     console.log('🔐 [LOGIN] Login automático tras autenticación');
     if (import.meta.env.DEV) console.log('📧 [LOGIN] Email del usuario:', user.email);
@@ -49,8 +36,7 @@ export default function Login() {
     console.log('✅ [LOGIN] ¿Es admin?', admin, '| estado:', adminStatus);
     console.log('🔐 [LOGIN] Ruta actual:', location.pathname, '| onAdminRoute:', onAdminRoute);
     clearAdminSession();
-    // Login explícito: siempre se aterriza en la pantalla de selección, no en
-    // la última sección (que podía ser el alta de apiario sin datos aún).
+
     clearUltimaVista(user.uid);
     if (onAdminRoute && !admin) {
       // No-admin tocando el panel admin → /seleccionar con aviso de denegado.
@@ -60,8 +46,7 @@ export default function Login() {
       });
       return;
     }
-    // Flujo unificado: TODOS los usuarios (admin o no) pasan por /seleccionar
-    // tras el login. La tarjeta "Cotizaciones" se muestra u oculta según el rol.
+
     console.log('🔐 [LOGIN] Redirigiendo a /seleccionar (flujo unificado)...');
     navigate('/seleccionar', { replace: true });
   }, [user, adminStatus, navigate, onAdminRoute, location.pathname]);
@@ -83,7 +68,7 @@ export default function Login() {
             <p className="text-husk mb-6">
               La aplicación no puede funcionar correctamente porque faltan las variables de entorno de Firebase.
             </p>
-            
+
             <div className="bg-ink/50 border border-line rounded-lg p-6 text-left mb-6">
               <h2 className="font-semibold text-cream mb-3">📋 Pasos para configurar:</h2>
               <ol className="text-husk space-y-2 text-sm">
@@ -93,7 +78,7 @@ export default function Login() {
                 <li>4. Crea un archivo <code className="bg-pane px-2 py-1 rounded text-honey">.env</code> en la raíz del proyecto</li>
                 <li>5. Agrega las siguientes variables:</li>
               </ol>
-              
+
               <div className="bg-pane rounded-lg p-4 mt-4 font-mono text-xs text-cream overflow-x-auto">
                 <div>VITE_FIREBASE_API_KEY=tu-api-key</div>
                 <div>VITE_FIREBASE_AUTH_DOMAIN=tu-proyecto.firebaseapp.com</div>
@@ -102,7 +87,7 @@ export default function Login() {
                 <div>VITE_FIREBASE_MESSAGING_SENDER_ID=123456789</div>
                 <div>VITE_FIREBASE_APP_ID=1:123456789:web:abcdef</div>
               </div>
-              
+
               <p className="text-husk mt-4 text-sm">
                 💡 Consulta la sección «Variables de entorno» del <code className="bg-pane px-2 py-1 rounded text-honey">README.md</code> para más detalles
               </p>
@@ -135,10 +120,10 @@ export default function Login() {
     console.log('🔵 [LOGIN] Viewport:', window.innerWidth, 'x', window.innerHeight);
     if (import.meta.env.DEV) console.log('🔵 [LOGIN] Email:', email);
     console.log('🔵 [LOGIN] Is registering:', isRegistering);
-    
+
     setLoading(true);
     console.log('🔵 [LOGIN] Loading state activado');
-    
+
     try {
       if (isRegistering) {
         console.log('🔵 [LOGIN] Llamando a register()...');
@@ -177,24 +162,16 @@ export default function Login() {
     if (import.meta.env.DEV) console.log('🔐 [LOGIN] Intentando login con X (Twitter)...');
     try {
       await loginWithTwitter();
-      // No hay redirección aquí: la navega el efecto de `user` de más arriba,
-      // que espera el veredicto de admin antes de enviar a /seleccionar.
     } catch (error) {
-      // El mensaje ya está en el estado `error` del contexto, que se pinta en
-      // el banner. Nunca se usa alert() a propósito.
       if (import.meta.env.DEV) console.error('❌ [LOGIN] Error en login con X:', error);
     } finally {
       setLoadingProvider(null);
     }
   };
 
-  // Pantalla de "Acceso denegado": se muestra cuando el correo autenticado
-  // intenta entrar a la tienda/admin sin estar autorizado.
-
   return (
     <div className="relative min-h-[100dvh] overflow-hidden lg:grid lg:grid-cols-[1.1fr_1fr]">
-      {/* Mismo fondo que Control de Colmenas: orbes de miel + panal que brilla, sin abejas,
-          en toda la pantalla (sin paneles que lo corten). */}
+
       <SelectionBackdrop fixed />
       <LivingHive bees={false} />
 
@@ -229,8 +206,6 @@ export default function Login() {
         </motion.div>
       </aside>
 
-      {/* Contenido: en móvil ocupa toda la pantalla sin tarjeta; en tablet
-          es una tarjeta centrada; en PC es el panel derecho a pantalla completa. */}
       <div className="relative z-10 flex min-h-[100dvh] items-center justify-center px-5 py-8 sm:p-8">
       <motion.div
         initial={{ opacity: 0, y: 30 }}

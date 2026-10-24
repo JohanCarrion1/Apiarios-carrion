@@ -1,9 +1,4 @@
-// ============================================================
-// Proxy de tiles satélite Mapbox para VERCEL
-// ============================================================
-// GET /api/map-tiles?z=&x=&y=
-// Estilo: mapbox/satellite-v9 (vista satélite pura)
-// Tiles 256px — compatibles con Leaflet por defecto
+
 
 export const config = {
   maxDuration: 15,
@@ -13,10 +8,6 @@ export const config = {
 const STYLE = 'mapbox/satellite-v9';
 
 export default async function handler(req, res) {
-  // El cliente consume este endpoint en el MISMO origen (Leaflet pide
-  // '/api/map-tiles?z=&x=&y='). No se emite Access-Control-Allow-Origin: '*'
-  // porque no hace falta y permitiría que cualquier web gastara la cuota de Mapbox.
-
   if (req.method === 'OPTIONS') {
     res.status(204).end();
     return;

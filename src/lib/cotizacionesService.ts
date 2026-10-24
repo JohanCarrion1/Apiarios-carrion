@@ -1,10 +1,4 @@
-// ============================================================
-// SERVICIO DE COTIZACIONES (Firestore)
-// ============================================================
-// Colección: `cotizaciones`
-// Documentos: id = "COT-001" (secuencial). Solo admins del panel
-// (lista config/admins) pueden leer/escribir (ver firestore.rules).
-// ============================================================
+
 
 import { useEffect, useState } from 'react';
 import {
@@ -88,17 +82,6 @@ function validarDatos(data: Cotizacion, numero: string): void {
   });
 }
 
-/**
- * Guarda una cotización NUEVA reservando el correlativo de forma atómica.
- *
- * Antes hacía un `setDoc` a pelo sobre el número calculado al abrir el modal:
- * si dos admins abrían el formulario a la vez, ambos veían "COT-005" y el
- * segundo `setDoc` PILVABA en silencio la cotización del primero, sin aviso.
- * Ahora la reserva se hace dentro de una transacción que comprueba que el
- * documento no existe y, si existe, reintenta con el correlativo siguiente.
- * El número realmente usado se devuelve en el resultado, porque puede no ser el
- * que se había calculado al abrir el modal.
- */
 export async function saveCotizacion(input: CotizacionInput): Promise<Cotizacion> {
   if (!db) throw new Error('Firestore no está disponible.');
 
@@ -154,13 +137,6 @@ export async function deleteCotizacion(numero: string): Promise<void> {
   await deleteDoc(doc(db, COTIZACIONES_COLLECTION, numero));
 }
 
-/**
- * Cambia el estado (pendiente/enviada/aprobada) dejando rastro en `historial`.
- *
- * Antes era un `updateDoc` suelto: no quedaba traza de quién cambió qué ni
- * cuándo, y dos admins pulsando a la vez se pisaban. Con la transacción la
- * lectura del historial y su escritura son atómicas.
- */
 export async function updateCotizacionEstado(
   numero: string,
   estado: CotizacionEstado,
@@ -181,8 +157,7 @@ export async function updateCotizacionEstado(
     if (!snap.exists()) throw new Error(`La cotización ${numero} ya no existe.`);
     const data = snap.data() as Partial<Cotizacion>;
     const previo = Array.isArray(data.historial) ? data.historial : [];
-    // Si el documento nació sin bitácora, el primer cambio deja constancia
-    // del estado del que se parte.
+
     const historial: CotizacionHistorialEntry[] =
       previo.length === 0 && data.estado
         ? [{ estado: data.estado, adminEmail: data.adminEmail || '', ts: data.fecha || entrada.ts }]

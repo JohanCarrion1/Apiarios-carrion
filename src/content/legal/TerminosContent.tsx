@@ -5,11 +5,6 @@ import {
   LEGAL_UPDATED_AT as UPDATED_AT,
 } from "./LegalParts";
 
-/**
- * Contenido de TerminosContent: las mismas secciones que se muestran en la ruta pública,
- * sin el `LegalShell` alrededor. Eso permite pintarlo tanto en la página como
- * dentro de la superposición del modal de aceptación.
- */
 export default function TerminosContent() {
   return (
     <>

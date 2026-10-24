@@ -70,21 +70,6 @@ import PagoYapeModal from './PagoYapeModal';
 import PagoMercadoPagoModal from './PagoMercadoPagoModal';
 import { leerRetornoMercadoPago } from '../services/mercadoPago';
 
-/* Las imágenes de producto que quedaban en hosts externos (unsplash,
-   qwenlm.ai, imgur, ladrondemiel.com...) ya no se usan: las de "Material
-   biológico" viven en Cloudinary (carpeta productos) y el resto muestra el
-   placeholder local. productsService limpia las URLs externas al leer el
-   catálogo guardado, así que no hace falta ninguna migración por producto:
-   normalizeProductImageUrl en productsService.getAll/saveAll y en las
-   tarjetas de la tienda se encarga de todo. */
-
-/* ---------------------------------------------------------------------------
-   Configuración de la tienda
-   - NÚMERO de WhatsApp del pedido (código país + número, sin '+')
-   - Email de contacto público.
-   Ambos vienen de variables de entorno (src/config.ts): el código fuente
-   NO contiene emails ni teléfonos hardcodeados.
-   --------------------------------------------------------------------------- */
 const WA_MENSAJE_CONSULTA = 'Hola Apiarios Carrión, quisiera consultar por productos 🍯';
 
 const normalize = (s: string) =>
@@ -116,13 +101,9 @@ const buildOrderMessage = (userEmail: string | null, lines: CartLine[]): string 
   return linesMsg;
 };
 
-/* ============================================================
-   Toasts ligeros de la tienda
-   ============================================================ */
 function StoreToasts({ toasts }: { toasts: Toast[] }) {
   return (
-    // Se queda en bottom-24 también en escritorio: en bottom-5 tapaba
-    // exactamente al botón flotante del carrito (bottom-5 right-4).
+
     <div className="fixed bottom-24 right-4 z-[80] flex w-[min(18rem,calc(100vw-2rem))] flex-col gap-2 sm:right-5">
       <AnimatePresence>
         {toasts.map((t) => (
@@ -146,9 +127,6 @@ function StoreToasts({ toasts }: { toasts: Toast[] }) {
   );
 }
 
-/* ============================================================
-   Tarjeta de producto
-   ============================================================ */
 function ProductCard({
   product,
   onOpen,
@@ -169,8 +147,7 @@ function ProductCard({
     const t = setTimeout(() => setRecienAgregado(false), 1100);
     return () => clearTimeout(t);
   }, [recienAgregado, pulso]);
-  // En la tarjeta el precio no cabe completo: "A consultar" mantiene la
-  // fila corta y el texto íntegro sigue en el modal de detalle.
+
   const precioCard = esPrecioConsultar(product) ? 'A consultar' : precioTexto(product);
   return (
     <motion.div
@@ -214,8 +191,7 @@ function ProductCard({
         )}
       </div>
       <div className="flex flex-1 flex-col p-3 sm:px-3.5 sm:pt-3.5 sm:pb-4">
-        {/* Categoría al inicio del bloque, sola y sin recortes, justo encima
-            del título; el pie queda para precio, medida y "+". */}
+
         <span className="tick-label mb-1 line-clamp-2 shrink-0" title={product.categoria}>
           {product.categoria}
         </span>
@@ -227,8 +203,7 @@ function ProductCard({
             {product.descripcion}
           </p>
         )}
-        {/* Pie compacto: precio + medida a la izquierda y el "+" anclado a la
-            esquina inferior derecha, en una sola fila sin huecos. */}
+
         <div className="mt-auto flex items-end gap-1.5 border-t border-line/60 pt-2.5">
           <span className="flex min-w-0 shrink items-center gap-1.5">
             <span
@@ -308,9 +283,6 @@ function ProductCard({
   );
 }
 
-/* ============================================================
-   Modal de detalle de producto
-   ============================================================ */
 function ProductDetailModal({
   product,
   onClose,
@@ -446,9 +418,6 @@ function ProductDetailModal({
   );
 }
 
-/* ============================================================
-   Carrito (drawer lateral derecho)
-   ============================================================ */
 function CartDrawer({
   open,
   onClose,
@@ -474,8 +443,7 @@ function CartDrawer({
     0
   );
   const count = lines.reduce((sum, l) => sum + l.cantidad, 0);
-  // Un carrito cuyo total es S/ 0 (todo "precio por consultar") no se puede
-  // cobrar por Yape: se ofrece el contacto por WhatsApp en su lugar.
+
   const hayPrecioPorConsultar = lines.some((l) => l.product?.consultarPrecio);
   const puedePagarse = subtotal > 0 && !hayPrecioPorConsultar;
 
@@ -613,10 +581,6 @@ function CartDrawer({
   );
 }
 
-/* ============================================================
-   Landing de marca (hero) + Nuestro oficio + menú + pie flotante
-   ============================================================ */
-
 const OFICIO_CARDS = [
   {
     titulo: 'Genética de altura',
@@ -730,9 +694,7 @@ function PublicBrandHeader({
           <p className="tick-label mt-0.5 sm:hidden">MIEL & NATURAL · HUARAZ</p>
         </div>
       </div>
-      {/* Acciones agrupadas a la derecha: "Volver al inicio" + hamburguesa.
-          Antes el botón era un hijo suelto del justify-between y quedaba
-          flotando en el centro de la barra. */}
+
       <div className="flex flex-shrink-0 items-center gap-2 sm:gap-3">
         <motion.button
           onClick={onVolver}
@@ -797,10 +759,6 @@ function PublicBrandHeader({
   );
 }
 
-/* ============================================================
-   Menú hamburguesa — mini dropdown anclado al botón
-   (marca, links compactos, WhatsApp verde, horario; sin backdrop)
-   ============================================================ */
 type TabId = 'inicio' | 'tienda' | 'oficio' | 'contacto';
 
 const MENU_LINKS: { id: TabId; label: string; icon: string }[] = [
@@ -942,9 +900,6 @@ function FloatingCartButton({ count, onClick }: { count: number; onClick: () => 
   );
 }
 
-/* ============================================================
-   Tienda principal
-   ============================================================ */
 export default function Store() {
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -953,10 +908,6 @@ export default function Store() {
   const isAdminUser = !!user && isEmailAdmin(user?.email);
 
   const [products, setProducts] = useState<StoreProduct[]>(() => {
-    // Fuente única de verdad: productsService.getAll() (misma clave que el
-    // panel admin). Se encarga de migrar el catálogo previo y de sembrar los
-    // 22 productos iniciales si aún no existe nada. NUNCA lanza: si algo falla
-    // se siembran los productos para que la tienda cargue SIN errores.
     try {
       const loaded = productsService.getAll();
       console.log(`🛒 Tienda cargó productos: ${loaded.length}`);
@@ -975,12 +926,9 @@ export default function Store() {
   });
 
   const [query, setQuery] = useState('');
-  // Texto diferido 200 ms para el filtrado del catálogo: el input responde al
-  // instante y el filtro no se re-ejecuta en cada tecla.
+
   const debouncedQuery = useDebouncedValue(query, 200);
-  // Se guarda el ID, no el producto: así el modal de detalle refleja siempre
-  // el catálogo actual (si el admin edita o desactiva el producto mientras está
-  // abierto, antes seguía mostrando y cobrando un snapshot viejo).
+
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const selected = useMemo(
     () => products.find((p) => p.id === selectedId) || null,
@@ -993,9 +941,7 @@ export default function Store() {
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [menuOpen, setMenuOpen] = useState(false);
   const location = useLocation();
-  // Restaurar la sub-vista de la Tienda donde se quedó el usuario
-  // (tienda_ultima_vista). El estado de navegación (location.state) manda
-  // sobre lo guardado, y si no hay nada se entra a la landing 'inicio'.
+
   const urlTab = (location.state as { tab?: TabId } | null)?.tab;
   // useMemo: antes se leía localStorage + JSON.parse en CADA render.
   const savedTiendaView = useMemo(() => loadTiendaUltimaVista(user?.uid), [user?.uid]);
@@ -1004,10 +950,7 @@ export default function Store() {
     !!t && (t === 'inicio' || t === 'tienda' || t === 'oficio' || t === 'contacto');
   const initialTab: TabId = isTab(urlTab) ? urlTab : isTab(savedTab) ? savedTab : 'inicio';
   const [tab, setTab] = useState<TabId>(initialTab);
-  // Restaurar también categoría macro y subcategoría si se quedó en el catálogo.
-  // Se validan contra la taxonomía: un valor guardado de una versión antigua
-  // (p. ej. "Mieles" o "Herramientas", que antes eran categorías) dejaba la
-  // tienda con 0 productos y NINGÚN chip marcado, sin explicación visible.
+
   const [macro, setMacro] = useState<string | null>(() => {
     if (initialTab !== 'tienda') return null;
     const saved = savedTiendaView?.macro;
@@ -1030,11 +973,6 @@ export default function Store() {
   // Si localStorage está lleno (quota) se muestra el botón "Limpiar caché".
   const [storageAlert, setStorageAlert] = useState(false);
 
-  // La tienda debe cargar SIN errores incluso con localStorage lleno:
-  //  - productsService ya limpia los base64 automáticamente (PRODUCTS_QUOTA_EVENT).
-  //  - Como red de seguridad, el botón "Limpiar caché" borra la caché del
-  //    catálogo (claves "_products") y recarga. Antes hacía localStorage.clear(),
-  //    que de paso borraba ajustes, notificaciones y datos de la app.
   useEffect(() => {
     const onQuota = () => setStorageAlert(true);
     window.addEventListener(productsService.PRODUCTS_QUOTA_EVENT, onQuota);
@@ -1050,13 +988,8 @@ export default function Store() {
     window.location.reload();
   };
 
-  // Gestión del scroll al montar /tienda: sin restauración automática del
-  // navegador; la pestaña inicial proviene de tienda_ultima_vista (más abajo).
   useScrollToTopOnMount();
 
-  // Registrar la visita a /tienda en la última ruta unificada de la app (mismo
-  // mecanismo que Control de Colmenas: saveLastView/loadLastView). Se guarda
-  // solo la sección principal, no el modal/categoría/búsqueda dentro de ella.
   useEffect(() => {
     if (user?.uid) {
       saveLastView(LAST_VIEW_STORE, user.uid);
@@ -1066,8 +999,6 @@ export default function Store() {
     }
   }, [user?.uid]);
 
-  // Persistir la sub-vista de la Tienda (pestaña + categoría/subcategoría del
-  // catálogo) para restaurarla al volver a /tienda.
   useEffect(() => {
     const uid = user?.uid;
     if (!uid) return;
@@ -1090,18 +1021,10 @@ export default function Store() {
 
   useScrollLock(!!selected || detailExiting || cartOpen || pagoAbierto);
 
-  // Persistir carrito (por usuario). El catálogo lo persiste productsService
-  // (fuente única de verdad), que además notifica 'products-changed'.
   useEffect(() => {
     saveStoreCart(cart, userId);
   }, [cart, userId]);
 
-  // Sincronización EN VIVO del catálogo con el panel admin:
-  //   - 'products-changed': CustomEvent lanzado por productsService tras cada
-  //     guardado desde el admin (misma pestaña / SPA).
-  //   - 'products-updated': evento legado del catálogo (compatibilidad).
-  //   - 'storage': cambio de la clave apiarios_carrion_products_v1 en OTRA
-  //     pestaña. Sin recargar la página.
   useEffect(() => {
     const applyProducts = (next: StoreProduct[]) => {
       setProducts((prev) => {
@@ -1149,9 +1072,6 @@ export default function Store() {
     };
   }, []);
 
-  // El catálogo vive en Firestore (lectura pública): se trae al abrir la tienda
-  // y cada vez que la pestaña vuelve a estar visible, para que los precios que
-  // cambió el admin se vean sin recargar y también para visitantes sin sesión.
   useEffect(() => {
     let last = 0;
     const refresh = () => {
@@ -1192,10 +1112,7 @@ export default function Store() {
 
   const filtered = useMemo(() => {
     const q = normalize(debouncedQuery.trim());
-    // La categoría y la subcategoría activas se aplican SIEMPRE, también con
-    // texto en el buscador: antes el `return` de la búsqueda iba antes de los
-    // filtros, así que buscar "miel" con "Herramientas" marcado mostraba
-    // productos de las tres macros y el mensaje de "sin resultados" mentía.
+
     const result = products.filter((p) => {
       if (!p.activo) return false;
       if (macro && p.categoria !== macro) return false;
@@ -1212,9 +1129,6 @@ export default function Store() {
     return sortProducts(result);
   }, [products, debouncedQuery, macro, sub]);
 
-  // Conteos de los chips: reflejan búsqueda + subcategoría (no el filtro de
-  // macro, obviously), para que el número de una tarjeta coincida con las
-  // tarjetas que se ven al pulsarla.
   const macroCounts = useMemo(() => {
     const q = normalize(debouncedQuery.trim());
     return STORE_MACROS.map((m) => ({
@@ -1236,11 +1150,6 @@ export default function Store() {
     }));
   }, [products, debouncedQuery, sub]);
 
-  // Subcategorías que existen de verdad en el catálogo. La taxonomía declara
-  // "Libros y Manuales", pero la semilla no trae ningún producto de esa
-  // subcategoría: el chip se pintaba y siempre devolvía "sin resultados", que
-  // parece un fallo de la tienda. Se listan solo las que tienen productos
-  // activos, conservando el orden de la taxonomía.
   const subsVisibles = (macroNombre: string): string[] => {
     const declaradas = subcategoriasDe(macroNombre);
     const conProductos = new Set(
@@ -1259,12 +1168,6 @@ export default function Store() {
     [cart, products]
   );
 
-  // Revalida el carrito cuando cambia el catálogo o el usuario. Si el
-  // administrador desactiva o borra un producto que ya estaba en el carrito,
-  // sus líneas se eliminaban de la vista pero `cartCount` seguía sumando el
-  // carrito crudo: el badge marcaba "(3)" sobre un carrito vacío y, como el
-  // botón "Vaciar carrito" solo se pinta con líneas, no había forma de
-  // limpiarlo desde la UI.
   useEffect(() => {
     setCart((prev) => {
       const siguiente = prev.filter((c) => {
@@ -1285,10 +1188,7 @@ export default function Store() {
   const addToCart = (p: StoreProduct, qty: number) => {
     const available = esMaterialBiologico(p) ? qty : Math.min(qty, p.stock);
     if (available <= 0) return;
-    // Decide sobre el estado actual (no dentro del updater, que puede no
-    // ejecutarse hasta después): si el producto ya estaba en el tope de
-    // stock la cantidad no cambia, y antes se emitía igual el toast
-    // "Agregado al carrito" aunque el contador no se moviera.
+
     const existente = cart.find((c) => c.productId === p.id);
     const cap = esMaterialBiologico(p) ? Number.MAX_SAFE_INTEGER : p.stock;
     const cantidadFinal = existente ? Math.min(cap, existente.cantidad + available) : available;
@@ -1300,10 +1200,7 @@ export default function Store() {
       }
       return [...prev, { productId: p.id, cantidad: available }];
     });
-    // Solo cerrar el modal de detalle (con su animación de salida) si estaba
-    // abierto. Si se agregó desde el catálogo, selected ya es null y activar
-    // detailExiting congelaría el scroll: onExitComplete nunca se dispararía
-    // porque no hay animación que completar.
+
     if (selected) {
       setSelectedId(null);
       setDetailExiting(true);
@@ -1396,8 +1293,7 @@ export default function Store() {
 
   const handlePagarYape = () => {
     if (cartLines.length === 0) return;
-    // Todo el carrito a "precio por consultar": el total sería S/ 0 y el
-    // cliente terminaría transfiriendo 0 soles. Se deriva a WhatsApp.
+
     const total = cartLines.reduce(
       (sum, l) => sum + (l.product && !l.product.consultarPrecio ? (l.product.precio || 0) * l.cantidad : 0),
       0
@@ -1410,8 +1306,6 @@ export default function Store() {
     setPagoAbierto(true);
   };
 
-  // URL de WhatsApp alternativa (mismo mensaje que antes, por si el cliente
-  // prefiere el canal clásico en lugar de Yape).
   const whatsappUrl = useMemo(
     () =>
       cartLines.length > 0
@@ -1422,9 +1316,6 @@ export default function Store() {
     [cartLines, user?.email]
   );
 
-  // Enlace de WhatsApp del modal de Yape: al pulsar "O pide por WhatsApp" el
-  // pedido quedaba en el aire (nadie llamaba a orderByWhatsApp), así que nunca
-  // llegaba al panel del administrador. Se registra antes de abrir WhatsApp.
   const handleWhatsappPedido = () => {
     orderByWhatsApp();
   };
@@ -1435,9 +1326,7 @@ export default function Store() {
     } catch {
       /* ignore */
     }
-    // Volver a la selección de sección manualmente: persistir /seleccionar
-    // como última vista para que, al cerrar la app ahí, se restaure la
-    // pantalla de elección (no /dashboard) sin loop de auto-redirección.
+
     saveUltimaVista('/seleccionar', user?.uid);
     navigate('/seleccionar');
   };
@@ -1817,8 +1706,7 @@ href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(WA_MENSAJE_CON
 
         {/* Botones de macro-categorías + buscador + sub-chips */}
         <div className="mb-6 space-y-3">
-          {/* 3 chips de macro-categoría (Título → Subtítulo → Chips → Buscador → Sub-chips).
-              Indicador deslizante: mismo componente que los filtros del Dashboard. */}
+
           <AnimatedTabs
             className="flex flex-row items-center justify-start gap-2 overflow-x-auto scrollbar-hide"
             ariaLabel="Categorías de la tienda"
@@ -2045,8 +1933,6 @@ href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(WA_MENSAJE_CON
         </AnimatePresence>
       </div>
 
-      {/* Botón flotante "Carrito" — SOLO en la vista de catálogo (tab "tienda"),
-          nunca en la landing (inicio), "Nuestro oficio" ni "Contacto". */}
       <AnimatePresence>
         {tab === 'tienda' && (
           <FloatingCartButton count={cartCount} onClick={() => setCartOpen(true)} />
@@ -2109,8 +1995,6 @@ href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(WA_MENSAJE_CON
         initialNombre={user?.displayName || undefined}
         onWhatsapp={handleWhatsappPedido}
         onCompletado={(numero) => {
-          // Sin toast propio: clearCart() ya avisa, y emitir los dos a la vez
-          // mostraba "Carrito vaciado" junto a "¡Pedido enviado!".
           clearCart(true);
           pushToast('¡Pedido enviado!', `${numero} quedó pendiente de pago`);
         }}

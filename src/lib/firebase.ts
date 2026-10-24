@@ -53,11 +53,7 @@ if (checkFirebaseConfig()) {
     if (import.meta.env.DEV) console.log('✅ [FIREBASE] Inicializando Firebase...');
     app = initializeApp(firebaseConfig);
     auth = getAuth(app);
-    // Caché persistente (IndexedDB): las escrituras hechas sin conexión o con
-    // la app en segundo plano quedan encoladas y se envían al volver, en lugar
-    // de perderse al recargar. El gestor multi-pestaña evita que dos pestañas
-    // peleen por la misma caché. Si el navegador no la admite (modo privado,
-    // IndexedDB bloqueado) se cae a la caché en memoria de siempre.
+
     try {
       db = initializeFirestore(app, {
         localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
@@ -111,22 +107,11 @@ export const translateFirebaseError = (errorCode: string): string => {
   return `Error de autenticación. Intenta de nuevo${errorCode ? ` (${errorCode})` : ''}`;
 };
 
-/** La clave de API de Firebase que lleva esta versión de la app ya no es válida
- *  (se rotó o se borró). Una app instalada (PWA) sigue usando la versión vieja
- *  guardada hasta que se actualiza. */
 const isApiKeyError = (code: string): boolean =>
   /api-key|app-not-authorized/.test(code || '');
 const API_KEY_MESSAGE =
   'La app instalada usa una versión vieja con una clave de Firebase que ya no es válida. Ciérrala del todo y ábrela 2 veces para que se actualice; si sigue igual, desinstálala y vuelve a instalarla';
 
-/**
- * Mensajes de error específicos del botón de X (Twitter).
- *
- * Van aparte de `translateFirebaseError` a propósito: ese traductor es
- * compartido con el login por correo y con Google, y sus textos ya están
- * ajustados a esos flujos. Mezclarlos cambiaría mensajes de pantallas que
- * no toca este trabajo.
- */
 export const translateTwitterError = (errorCode: string): string => {
   const twitterErrorMap: Record<string, string> = {
     'auth/popup-closed-by-user': 'Inicio de sesión cancelado.',

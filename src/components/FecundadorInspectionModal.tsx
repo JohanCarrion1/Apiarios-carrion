@@ -56,12 +56,6 @@ export default function FecundadorInspectionModal({
   const [submitting, setSubmitting] = useState(false);
   const photoUploaderRef = useRef<InspectionPhotoUploaderHandle>(null);
 
-  // ¿Contenido montado? El cierre se anima dentro de React y el contenido se
-  // desmonta SIEMPRE tras EXIT_MS. No se depende de que AnimatePresence
-  // complete el `exit`: si el tween de framer no llega a terminar (tab en
-  // segundo plano, rAF interrumpido, reduced-motion…), el overlay `fixed` con
-  // `touch-none` se quedaría montado a pantalla completa bloqueando el scroll
-  // del móvil — el bug reportado en el modal de inspección de baby nucs.
   const [showContent, setShowContent] = useState(false);
   const [closing, setClosing] = useState(false);
   const lastFecRef = useRef(fecundador);
@@ -76,8 +70,7 @@ export default function FecundadorInspectionModal({
       setShowContent(true);
       return;
     }
-    // Solo se programa la salida si hubo contenido: en el montaje inicial con
-    // `open=false` no hace falta ni cerrar ni montar nada.
+
     if (!hadContentRef.current) return;
     setClosing(true);
     const t = setTimeout(() => {
@@ -88,8 +81,6 @@ export default function FecundadorInspectionModal({
     return () => clearTimeout(t);
   }, [open, fecundador]);
 
-  // Mientras el contenido se desmonta (exit) el padre ya propaga `fecundador`
-  // a null: se conserva el último valor para que la salida sea fluida.
   const fecMostrar = fecundador ?? lastFecRef.current;
 
   useScrollLock(open);
@@ -131,8 +122,6 @@ export default function FecundadorInspectionModal({
       uploadedPhotos = res;
     }
 
-    // La fecha elegida se guarda a las 12:00 para que el historial la
-    // ordene bien y `parseISO` la formatee sin saltos de día por zona horaria.
     const fechaISO = new Date(`${fecha}T12:00:00`).toISOString();
 
     onSubmit({

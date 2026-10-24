@@ -13,8 +13,7 @@ interface AddHiveModalProps {
   existingCodes: string[];
   /** Ubicaciones ya usadas en este apiario (para elegirlas con un toque). */
   existingLocations?: string[];
-  /** Tipos de colmena que maneja el apiario (se eligen al crearlo). Con uno solo no se
-   *  pregunta nada; con varios se elige entre ellos; sin dato (apiarios antiguos) se ofrece la lista completa. */
+
   apiaryHiveTypes?: string[];
   entityType?: EntityType;
   onClose: () => void;
@@ -47,10 +46,6 @@ function Chips({ opciones, valor, onChange }: { opciones: string[]; valor: strin
   );
 }
 
-/** Capa a pantalla completa que deja de capturar toques en cuanto empieza su salida.
- *  (Un hijo que sale de AnimatePresence conserva sus props viejas, por eso se usa
- *  useIsPresent y no la prop `open`.) Así, aunque la animación de salida se
- *  atasque, la pantalla no queda «congelada». */
 function Capa({ className, onClick, children }: { className: string; onClick?: () => void; children?: React.ReactNode }) {
   const presente = useIsPresent();
   return (
@@ -87,7 +82,7 @@ export default function AddHiveModal({ open, hive, existingCodes, existingLocati
         return match ? parseInt(match[1]) : 0;
       })
       .filter(n => n > 0);
-    
+
     const maxNum = numbers.length > 0 ? Math.max(...numbers) : 0;
     const nextNum = maxNum + 1;
     return `${prefix}${nextNum.toString().padStart(2, '0')}`;
@@ -148,9 +143,6 @@ export default function AddHiveModal({ open, hive, existingCodes, existingLocati
       return;
     }
 
-    // La reina ya NO se captura aquí: se registra desde la ficha de la colmena
-    // ("Registrar reina"). Al editar no se envían campos de reina, así que lo ya
-    // registrado se conserva; solo se sincroniza hasQueen con el estado «sin reina».
     const queenSync: Partial<Hive> = {};
     if (!hive) queenSync.hasQueen = status !== 'sin_reina';
     else if (status === 'sin_reina') queenSync.hasQueen = false;
@@ -306,8 +298,6 @@ export default function AddHiveModal({ open, hive, existingCodes, existingLocati
                     />
                   </div>
 
-                  {/* Tipo de caja: solo se pregunta si el apiario maneja varios tipos (o es un
-                      apiario antiguo sin tipo). Con un único tipo ya lo fijó el apiario. */}
                   {tiposApiario.length !== 1 && (
                     <div>
                       <label className="block text-xs font-mono uppercase tracking-widest text-husk mb-2">Tipo de caja</label>

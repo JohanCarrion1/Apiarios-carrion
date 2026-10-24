@@ -1,16 +1,4 @@
-/**
- * Piezas compartidas por los documentos legales.
- *
- * Antes cada página (privacidad, cookies, terminos) definía su propia copia de
- * `Section`, `ContactEmail` y `CookieTable`. Eso obligaba a duplicar el estilo
- * y, sobre todo, impedía reutilizar el contenido dentro del modal de
- * aceptación: al vivir dentro de `<LegalShell>`, no había forma de pintarlo en
- * una superposición sin arrastrar también el shell.
- *
- * Ahora el CONTENIDO vive en `src/content/legal/*` (componentes sin shell) y
- * estas piezas son las únicas que conocen el estilo. Las páginas de ruta las
- * envuelven en `LegalShell`; el modal de términos las pinta directamente.
- */
+
 import type { ReactNode } from "react";
 import { LEGAL_CONTACT_EMAIL } from "../../config";
 
@@ -35,11 +23,6 @@ export function LegalSection({
   );
 }
 
-/**
- * Correo del responsable del tratamiento, enlazado si está configurado.
- * Si `VITE_LEGAL_CONTACT_EMAIL` no está definido cae a un texto genérico en
- * lugar de dejar un hueco o inventar una dirección.
- */
 export function LegalContactEmail() {
   return LEGAL_CONTACT_EMAIL ? (
     <a
@@ -68,12 +51,6 @@ export function LegalCrossLink({
   );
 }
 
-/**
- * Tabla de tecnologías de navegador.
- *
- * El scroll horizontal va en un contenedor interior porque, con cinco columnas,
- * en móvil la tabla se aplastaría hasta ser ilegible si no pudiera desplazarse.
- */
 export function LegalTable({
   rows,
 }: {

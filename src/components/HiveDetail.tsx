@@ -53,14 +53,14 @@ function daysAgo(date: string): string {
   return `hace ${d} días`;
 }
 
-export default function HiveDetail({ 
-  hive, 
-  inspections, 
-  totalHives, 
+export default function HiveDetail({
+  hive,
+  inspections,
+  totalHives,
   onClose,
-  onInspect, 
-  onEdit, 
-  onDelete, 
+  onInspect,
+  onEdit,
+  onDelete,
   onShowToast,
   onDuplicate,
   onExport,
@@ -123,7 +123,7 @@ export default function HiveDetail({
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [showConvertModal, showMoveModal, isConverting, isMoving]);
-  
+
   const color = STATUS_COLORS[hive.status];
   const statusLabel = hive.status === 'sin_reina' ? 'SIN REINA' : hive.status.toUpperCase();
   const nucleus = isNucleus(hive);
@@ -162,11 +162,11 @@ export default function HiveDetail({
 
   const handleConfirmDelete = async () => {
     setIsDeleting(true);
-    
+
     try {
       // Simular pequeño delay para mostrar loading state
       await new Promise(resolve => setTimeout(resolve, 300));
-      
+
       onDelete(hive.id);
       onShowToast(`${entityLabel} ${hive.code} eliminada correctamente`, 'success');
       setShowDeleteModal(false);
@@ -262,7 +262,7 @@ export default function HiveDetail({
                 </button>
               )}
               <div className="flex items-center gap-1.5 flex-wrap justify-end">
-                <span 
+                <span
                   className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider"
                   style={{ color, background: color + "20", border: `2px solid ${color}` }}
                 >
@@ -307,8 +307,6 @@ export default function HiveDetail({
             </motion.button>
           </div>
 
-          {/* En PC el contenido se reparte en dos columnas: izquierda ficha + equipamiento,
-              derecha ubicación, notas, historial y acciones. En móvil sigue apilado. */}
           <div className="space-y-3 lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-4 lg:space-y-0">
           <div className="space-y-3 lg:space-y-4 lg:rounded-xl lg:border lg:border-line lg:bg-pane2/80 lg:p-4">
           {/* Ficha técnica (datos de la última inspección) */}

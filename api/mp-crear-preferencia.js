@@ -1,8 +1,4 @@
-// POST /api/mp-crear-preferencia  { pedido: "PED-001" }  + Authorization: Bearer <ID token>
-// GET  /api/mp-crear-preferencia  → { configurado: boolean } (para mostrar u ocultar el botón)
-//
-// El navegador NO decide precios: el servidor lee el pedido del cliente, vuelve a
-// calcular el total con el catálogo y solo entonces crea el cobro en Mercado Pago.
+
 
 import {
   mpConfigurado, siteUrl, leerJson, uidDelToken, leerPedido, itemsDesdeCatalogo, crearPreferencia,

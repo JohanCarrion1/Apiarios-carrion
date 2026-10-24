@@ -1,14 +1,4 @@
-// ============================================================
-// FINANZAS — libro de caja digital (para todos los usuarios)
-// ============================================================
-//
-// - Dos cifras grandes: Ingresos totales (verde) y Egresos totales (rojo) del
-//   año elegido, más el balance.
-// - Gráfico de barras que compara ingresos y egresos mes a mes. Tocar un mes
-//   filtra la lista de movimientos de ese mes.
-// - "Registrar gasto" y "Registrar ingreso" abren un formulario rápido.
-// - Los pedidos de la tienda marcados como "Pagado" crean su ingreso solos
-//   (ver `registrarEstadoPedido` en services/finanzas.ts).
+
 
 import { memo, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -63,8 +53,6 @@ const fmtFecha = (iso: string): string => {
   return `${String(d).padStart(2, '0')} ${MESES_CORTOS[m - 1]} ${y}`;
 };
 
-// Iconos a nivel de módulo: referencia estable para que el `memo` de <Kpi>
-// pueda saltarse re-renders (un JSX inline sería un objeto nuevo cada vez).
 const ICONO_INGRESO = <ArrowUpCircle className="h-3.5 w-3.5 text-sage" />;
 const ICONO_EGRESO = <ArrowDownCircle className="h-3.5 w-3.5 text-coral" />;
 
@@ -276,8 +264,6 @@ function FormularioMovimiento({
 
 // ---------- Gráfico de barras ingresos vs egresos por mes ----------
 
-// memo: el padre re-renderiza en cada tecla/filtro; estos solo dependen de
-// props memoizadas, así que se saltan el re-render cuando nada cambió.
 const GraficoMensual = memo(function GraficoMensual({
   puntos,
   mesActivo,
@@ -470,12 +456,8 @@ export default function Finanzas() {
   const [categoria, setCategoria] = useState('todas');
   const [orden, setOrden] = useState<'recientes' | 'antiguos' | 'mayor'>('recientes');
 
-  // La caja de búsqueda sigue reactiva en el momento; solo el filtrado usa el
-  // valor diferido (misma convención que HivesSection/Store/Fecundadores).
   const textoBusq = useDebouncedValue(texto, 150);
 
-  // Recarga si Firestore entrega datos nuevos (otro dispositivo, un pedido
-  // marcado como pagado, la hidratación inicial…).
   useEffect(() => {
     if (!uid) return;
     setMovs(loadFinanzas(uid));
@@ -503,9 +485,6 @@ export default function Finanzas() {
     setABorrar(null);
   };
 
-  // Duplica un movimiento como nuevo — con la fecha de hoy y sin el vínculo al
-  // pedido de origen (para que la automatización "pedido pagado" siga siendo
-  // idempotente). Es la forma rápida de repetir un gasto o ingreso recurrente.
   const duplicar = (m: Movimiento) => {
     guardar(
       crearMovimiento({

@@ -1,5 +1,4 @@
-// Modal para imprimir QR por lotes (hoja A4, 3×3 etiquetas por hoja)
-// Estilo y composición idénticos a QrUnidadModal (mismo canvas).
+
 
 import { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';

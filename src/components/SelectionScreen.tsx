@@ -30,45 +30,20 @@ import {
   useProfile,
 } from "../services/profileService";
 
-/* Nota: esta pantalla ya no enlaza los documentos legales. La única vía de
-   consulta es el modal de aceptación que se superpone en el primer login (ver
-   TermsModal) y las rutas públicas /privacidad, /cookies y /terminos, que se
-   abren sin sesión y conservan su "← Volver". El bloque que las mostraba aquí
-   era redundante y se eliminó. */
 export default function SelectionScreen() {
   const navigate = useNavigate();
   const location = useLocation();
   const { user, logout } = useAuth();
 
-  // El navegador NO reinicia el scroll al cambiar de ruta en una SPA, así que
-  // llegar aquí desde el dashboard (o cualquier página larga) mantenía la
-  // posición anterior: la pantalla de selección aparecía desplazada y a media
-  // altura. Es el mismo hook que ya usan Tienda, Catálogo y Pedidos.
   useScrollToTopOnMount();
 
-  // Rol del usuario: las tarjetas "Cotizaciones", "Catálogo" y "Pedidos"
-  // solo aparecen para admins.
-  // isEmailAdmin une la lista viva de Firestore (config/admins) con la
-  // semilla de VITE_ADMIN_EMAILS.
   const isAdmin = isEmailAdmin(user?.email);
 
-  // Pedidos pendientes (solo admins): badge rojo con el conteo en vivo.
-  //
-  // Este badge era la razón de que /seleccionar fuera la pantalla más lenta
-  // de la app: montaba `usePedidos()` sin condiciones, es decir un onSnapshot
-  // de la colección de pedidos ANTES de que la pantalla pintara nada, y para
-  // un cliente normal además consultaba la colección filtrada sin necesidad
-  // (el badge solo le importa a un admin). Ahora:
-  //   - solo se suscribe si la cuenta es admin;
-  //   - y la suscripción se abre un frame DESPUÉS del primer pintado, con
-  //     `requestIdleCallback`, para que el número rellene el hueco sin
-  //     retrasar el menú.
   const [contarPedidos, setContarPedidos] = useState(false);
   useEffect(() => {
     if (!isAdmin) return;
     const abrir = () => setContarPedidos(true);
-    // requestIdleCallback no está en todos los navegadores (Safari no lo
-    // implementa); el setTimeout es el respaldo.
+
     const ric = (
       window as unknown as {
         requestIdleCallback?: (
@@ -94,52 +69,25 @@ export default function SelectionScreen() {
     ? pedidosAdm.filter((p) => p.estado === "pendiente_pago").length
     : 0;
 
-  // Aviso "Acceso denegado": llega por navigation state cuando un no-admin
-  // intenta entrar a /tienda/admin o /admin/cotizaciones y es redirigido aquí.
   const deniedMessage = (location.state as { accessDenied?: string } | null)
     ?.accessDenied;
   const [deniedVisible, setDeniedVisible] = useState(!!deniedMessage);
 
-  // ---------- Overlay de términos + selección ----------
-  //
-  // El modal se decide con la caché local ANTES del primer render (lectura
-  // síncrona): si el usuario ya aceptó en este dispositivo, el overlay no llega
-  // a pintarse nunca. Ese es el caso común de un usuario recurrente.
-  //
-  // `revisando` cubre el caso inverso, el que sí necesita ayuda: usuario nuevo
-  // en este dispositivo (caché vacía, así que el modal se abriría) que ya
-  // aceptó en otro. Sin ese gate vería el overlay aparecer y cerrarse solo un
-  // segundo después, cuando Firestore confirma la aceptación.
   const uid = user?.uid;
-  // El modal de términos es un overlay sobre la selección, no una pantalla
-  // intermedia: la pantalla de módulos se monta siempre detrás. Así el usuario
-  // ve a dónde va a entrar mientras acepta, en vez de un formulario que
-  // oculta el destino.
+
   const [modalTerminos, setModalTerminos] = useState(
     () => !(uid && hasAcceptedTermsCached(uid)),
   );
   const [revisando, setRevisando] = useState(true);
 
-  /* ¿Está el modal de aceptación en pantalla ahora mismo?
-   *
-   * Se calcula una vez y se usa en DOS sitios: para montar el overlay y para
-   * ocultar el botón "Cerrar sesión". Derivar la condición en ambos lugares por
-   * separado era una trampa: en cuanto una de las dos copias se desincroniza,
-   * aparece un botón flotando sobre el modal o un overlay sin poder salir. */
   const modalAbierto = !revisando && modalTerminos;
 
-  /* Marca que el modal ya se mostró. Sirve solo para el retardo de entrada del
-     botón: la primera vez aparece escalonado con la pantalla (0.45 s), pero si
-     reaparece después de aceptar no tiene que esperar, porque la pantalla de
-     selección ya está visible y retrasarlo se percibe como un fallo. */
   const [modalMostrado, setModalMostrado] = useState(false);
   useEffect(() => {
     if (modalAbierto) setModalMostrado(true);
   }, [modalAbierto]);
   const [guardando, setGuardando] = useState(false);
 
-  // El perfil en vivo trae `termsAcceptedAt` (lo escribe ensureUserProfile y
-  // este mismo modal), así que es la fuente de verdad cuando hay Firestore.
   const { profile, status: profileStatus } = useProfile(uid);
 
   useEffect(() => {
@@ -148,8 +96,7 @@ export default function SelectionScreen() {
       return;
     }
     let vivo = true;
-    // Firestore manda: si el doc dice que aceptó, la caché local se refresca
-    // (dentro de syncTermsFromFirestore) y el overlay se cierra.
+
     syncTermsFromFirestore(uid).then(({ accepted, version }) => {
       if (!vivo) return;
       setRevisando(false);
@@ -160,9 +107,6 @@ export default function SelectionScreen() {
     };
   }, [uid]);
 
-  // El perfil en vivo confirma la aceptación sin necesidad de esperar al
-  // syncTermsFromFirestore, así que el overlay se cierra antes si viene de
-  // ahí. Ambas fuentes convergen en el mismo cierre idempotente.
   useEffect(() => {
     if (profileStatus === "offline") return;
     if (isTermsAccepted(profile)) setModalTerminos(false);
@@ -175,14 +119,10 @@ export default function SelectionScreen() {
     if (!uid || guardando) return;
     setGuardando(true);
     try {
-      // La caché local se escribe dentro de saveTermsAccepted ANTES de la
-      // red: si Firestore falla el usuario avanza igualmente y no le vuelve a
-      // saltar el overlay al recargar.
       await saveTermsAccepted(uid, user?.email || undefined);
     } finally {
       setGuardando(false);
-      // El modal se cierra en `finally`: si Firestore falló, la caché local
-      // ya tiene la aceptación y el usuario no debe quedarse bloqueado.
+
       setModalTerminos(false);
     }
   };
@@ -206,14 +146,6 @@ export default function SelectionScreen() {
     return null;
   };
 
-  // Al cargar /seleccionar se CONSERVA '/seleccionar' como última vista y NO se
-  // auto-redirige. Antes, si había otra última vista guardada, pulsar
-  // "Volver a inicio" (o abrir /seleccionar directamente) expulsaba al usuario
-  // de la pantalla sin dejarle elegir: el efecto se ejecutaba después de que el
-  // handler ya guardase '/seleccionar', y el destino final acababa siendo la
-  // sección anterior. La reanudación automática ya la hace HomeRedirect en '/',
-  // que es el start_url de la PWA; aquí solo se normaliza el estado guardado y,
-  // si quedó apuntando a una ruta que ya no existe, se limpia.
   useEffect(() => {
     if (!user) return;
     const last = loadUltimaVista(user.uid);
@@ -294,18 +226,6 @@ export default function SelectionScreen() {
     navigate("/admin/pedidos");
   };
 
-  // ---------- Cerrar sesión ----------
-  //
-  // Mismo flujo que el menú del dashboard: el botón de la esquina NO cierra
-  // sesión directamente, abre primero un modal de confirmación. Al confirmar,
-  // se llama al `logout()` del AuthContext (que internamente hace signOut y
-  // limpia las preferencias de última vista) — la misma lógica, sin duplicarla
-  // ni tocar la autenticación.
-  //
-  // La redirección a /login tampoco se fuerza: cuando `user` pasa a null,
-  // ProtectedRoute detecta que no hay sesión y redirige por su cuenta.
-  //
-  // `cerrando` bloquea un segundo envío mientras signOut viaja a Firebase.
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const [cerrando, setCerrando] = useState(false);
 
@@ -339,38 +259,12 @@ export default function SelectionScreen() {
   };
 
   return (
-    /* Altura MÍNIMA del viewport, nunca fija: el elemento crece con el
-       contenido y el scroll lo lleva el DOCUMENTO. Por eso aquí NO va
-       `overflow-y-auto` —no sería más que un scroller que no llega a existir
-       porque la caja no tiene altura limitada—, y por eso tampoco va
-       `items-center`: al crecer el contenedor, el centrado vertical lo resuelve
-       el hijo con `m-auto`, que se colapsa a 0 cuando el contenido no cabe y
-       deja el tope siempre alcanzable. `overflow-x-hidden` es solo para el eje
-       horizontal. */
+
     <div className="relative flex min-h-dvh w-full justify-center overflow-x-hidden bg-ink">
       {/* Fondo rediseñado: luz de miel, panal con desvanecido y abejas vivas */}
       <SelectionBackdrop fixed />
       <LivingHive />
 
-      {/* Cerrar sesión — esquina superior derecha.
-          Absolutely posicionado respecto a la pantalla completa (no al bloque
-          centrado) para que caiga en la esquina de verdad. En móvil el logo
-          horizontal queda centrado y ocupa casi todo el ancho, así que el
-          texto se oculta por debajo de `sm` y solo se ve el ícono; el
-          `aria-label` mantiene el nombre accesible en todos los tamaños. El
-          ícono es el mismo del menú del dashboard y los colores siguen la
-          paleta ámbar/dorado sobre fondo oscuro.
-
-          Solo existe cuando NO hay modal de aceptación abierto: se renderiza
-          condicionalmente en vez de esconderse con `opacity-0` para que no
-          quede en el árbol de accesibilidad ni sea alcanzable con el teclado
-          detrás del overlay. `AnimatePresence` conserva el `exit`, de modo que
-          se desvanece al abrirse el modal en lugar de desaparecer de golpe.
-
-          El retardo de entrada es condicional: la primera vez se escalona con
-          la pantalla (0.45 s), pero si reaparece tras aceptar entra ya, porque
-          la pantalla de selección ya está visible y esperar se lee como un
-          fallo. */}
       <AnimatePresence>
         {modalAbierto ? null : (
           <motion.button
@@ -408,11 +302,6 @@ export default function SelectionScreen() {
         )}
       </AnimatePresence>
 
-      {/* Selección de módulos. `m-auto` (no `mx-auto`) es el que centra en
-          vertical sin sacrificar el scroll: con el bloque centrado desde el
-          padre, el scroll se quedaba sin tope superior. `py-10` deja aire
-          para que no se pegue a los bordes en pantallas cortas, y `max-w-4xl`
-          lo mantiene centrado en desktop. */}
       <div className="relative z-10 m-auto flex w-full max-w-6xl items-center justify-center px-4 py-10 sm:py-14">
         <div className="w-full">
           {/* Header */}
@@ -817,15 +706,6 @@ export default function SelectionScreen() {
         </div>
       </div>
 
-      {/* Overlay de términos. Va DESPUÉS de la selección en el DOM y con
-          `z-50`, así que tapa las cards. `AnimatePresence` es imprescindible:
-          sin él, el `exit` del modal no se ejecuta y el overlay desaparecería
-          de golpe al cambiar `modalTerminos` a false, sin la animación de fade
-          que pide el diseño.
-
-          Mientras este overlay está abierto, el botón "Cerrar sesión" NO se
-          monta (ver más arriba): la pantalla queda limpia y sin controles
-          sueltos detrás del modal. */}
       <AnimatePresence>
         {modalAbierto && (
           <TermsModal
@@ -837,11 +717,6 @@ export default function SelectionScreen() {
         )}
       </AnimatePresence>
 
-      {/* Modal de confirmación de cierre de sesión.
-          Réplica exacta del que usa el menú del dashboard (ResponsiveHeader):
-          mismo backdrop, mismas clases de la card, mismos botones y mismas
-          animaciones. No se extrae a un componente compartido precisamente
-          para no tocar el modal del dashboard, que ya funciona. */}
       <AnimatePresence>
         {showLogoutConfirm && (
           <motion.div

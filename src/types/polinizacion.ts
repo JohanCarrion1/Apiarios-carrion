@@ -1,6 +1,4 @@
-// ============================================================
-// Tipos de contratos de polinización (alquiler de colmenas)
-// ============================================================
+
 
 /** Estado de vida de un contrato de polinización. */
 export type PolinizacionEstado = 'pendiente' | 'activo' | 'completado' | 'cancelado';

@@ -1,13 +1,4 @@
-// ============================================================
-// SERVICIO DE PEDIDOS — pago con Yape (Firestore + Storage)
-// ============================================================
-// Colección: `pedidos`
-// Documentos: id = "PED-001" (secuencial). Cualquier usuario autenticado
-// puede crear un pedido (pagará un comprobante por Yape); solo los admins
-// un admin de la tienda (lista config/admins) y el
-// propio cliente (clienteUid) pueden leerlo/actualizarlo (firestore.rules).
-// Los comprobantes se suben a Firebase Storage: `comprobantes/{id}/{ts}.jpg`
-// ============================================================
+
 
 import { useEffect, useState } from 'react';
 import {
@@ -31,8 +22,6 @@ import { PEDIDO_ESTADOS, type MetodoPago, type Pedido, type PedidoCliente, type 
 
 export const PEDIDOS_COLLECTION = 'pedidos';
 
-/** Parte numérica de un número de pedido (PED-007 → 7). Devuelve 0 si el
- *  formato no es el esperado, para que la ordenación nunca devuelva NaN. */
 export const numeroPedido = (numero: string): number => {
   const m = /^PED-(\d+)$/.exec(numero || '');
   return m ? Number(m[1]) : 0;
@@ -65,9 +54,6 @@ async function getDocsAll(): Promise<QuerySnapshot> {
   return getDocs(collection(db!, PEDIDOS_COLLECTION));
 }
 
-/** Lee el número más alto ya usado. Solo un admin de la tienda puede leer la
- *  colección completa (firestore.rules), así que un cliente normal recibe
- *  `null` en lugar de un error: en ese caso se usa el número por tiempo. */
 async function maxPedidoNumero(): Promise<number | null> {
   try {
     const snap = await getDocsAll();
@@ -78,24 +64,15 @@ async function maxPedidoNumero(): Promise<number | null> {
     });
     return max;
   } catch (error) {
-    // permission-denied (cliente normal) u offline: no es un error fatal,
-    // se degrada al número por tiempo (ver nextPedidoNumero).
     console.warn('[PEDIDOS] No se pudo leer la colección para numerar:', error);
     return null;
   }
 }
 
-/** Genera un número libre único a partir del reloj. Se usa cuando el cliente
- *  no puede leer la colección (las reglas solo lo permiten a admins), de modo
- *  que el flujo de pedido nunca quede bloqueado por un permission-denied.
- *  El resultado sigue cumpliendo /^PED-\d+$/ para el panel y la ordenación. */
 function numeroPorTiempo(): string {
   return `PED-${String(Date.now()).slice(-9)}`;
 }
 
-/** Hace el id secuencial PED-001... PED-NNN calculado sobre los docs existentes.
- *  Si el usuario no puede leer la colección, devuelve un número único basado en
- *  el reloj para que el cliente siempre pueda registrar su pedido. */
 export async function nextPedidoNumero(): Promise<string> {
   if (!db) return numeroPorTiempo();
 
@@ -108,8 +85,7 @@ export async function nextPedidoNumero(): Promise<string> {
 export async function subirComprobante(file: File, pedidoNumero: string): Promise<ComprobantePago> {
   if (!storage) throw new Error('Firebase Storage no está disponible.');
   const ts = Date.now();
-  // La extensión sigue al mime real: antes todo se guardaba como ".jpg"
-  // aunque el comprobante fuera PNG o WebP.
+
   const ext = file.type === 'image/png' ? 'png' : file.type === 'image/webp' ? 'webp' : 'jpg';
   const path = `comprobantes/${pedidoNumero}/${ts}.${ext}`;
   const storageRef = ref(storage, path);
@@ -162,9 +138,6 @@ function validarDatos(data: Pedido): void {
   }
 }
 
-/** Normaliza los textos del pedido: quita etiquetas HTML y recorta longitudes
- *  antes de persistir. React ya escapa al renderizar, pero esto evita que llegue
- *  HTML a Firestore y a los PDFs/avisos que consumen estos datos. */
 function limpiarPedido(input: NuevoPedidoInput): NuevoPedidoInput {
   return {
     ...input,
@@ -182,11 +155,6 @@ function limpiarPedido(input: NuevoPedidoInput): NuevoPedidoInput {
   };
 }
 
-/** Crea el pedido (Yape o Mercado Pago) en Firestore con estado 'pendiente_pago'. Si se pasa
- *  numeroFijo (ya reservado para la subida del comprobante), se usa ese;
- *  si no, se calcula uno secuencial. La escritura va dentro de una
- *  transacción que falla si el id ya existe, para que dos pedidos simultáneos
- *  nunca se pisen entre sí. */
 export async function crearPedido(input: NuevoPedidoInput, numeroFijo?: string): Promise<Pedido> {
   if (!db) throw new Error('Firestore no está disponible.');
   const limpio = limpiarPedido(input);
@@ -210,8 +178,7 @@ export async function crearPedido(input: NuevoPedidoInput, numeroFijo?: string):
   validarDatos(data);
 
   const pedidoRef = doc(db, PEDIDOS_COLLECTION, numero);
-  // Reintenta con otro número si el elegido ya estaba ocupado (dos clientes
-  // simultáneos pueden calcular el mismo siguiente número).
+
   const intentos = [numero];
   for (let i = 0; i < 3; i++) intentos.push(numeroPorTiempo());
 
@@ -253,10 +220,6 @@ export interface ActualizarPedidoOpts {
   actor: string;
 }
 
-/** Cambia el estado del pedido y registra el evento en el historial.
- *  Todo dentro de una transacción: así el historial nunca se pisa (antes un
- *  fallo de lectura lo reiniciaba a un solo elemento) ni se pierde un cambio
- *  si dos admins actúan a la vez. */
 export async function actualizarEstadoPedido(numero: string, opts: ActualizarPedidoOpts): Promise<void> {
   if (!db) throw new Error('Firestore no está disponible.');
   const ref = doc(db, PEDIDOS_COLLECTION, numero);
@@ -271,11 +234,6 @@ export async function actualizarEstadoPedido(numero: string, opts: ActualizarPed
     const historial: { estado: PedidoEstado; descripcion?: string; at: string; actor: string }[] =
       Array.isArray(cur?.historial) ? cur!.historial! : [];
 
-    // ── Inventario ──────────────────────────────────────────────────────
-    // El stock baja UNA sola vez, cuando el pedido pasa a pagado/completado,
-    // y se devuelve si luego se rechaza o vuelve a pendiente. `stockMovimientos`
-    // guarda lo realmente descontado para que la devolución sea exacta e
-    // idempotente (nunca descuenta dos veces aunque cambie pagado → completado).
     const movPrevios: StockMovimiento[] = Array.isArray(cur?.stockMovimientos) ? cur!.stockMovimientos! : [];
     const descontar = (opts.estado === 'pagado' || opts.estado === 'completado') && movPrevios.length === 0;
     const devolver = (opts.estado === 'rechazado' || opts.estado === 'pendiente_pago') && movPrevios.length > 0;
@@ -329,8 +287,6 @@ export async function actualizarEstadoPedido(numero: string, opts: ActualizarPed
     } as Partial<Pedido>);
   });
 
-  // Refleja el nuevo stock en el catálogo local del admin (la tienda lo lee de ahí
-  // y, si no, su próxima subida pisaría el valor de Firestore con uno viejo).
   const ids = Object.keys(stockFinal);
   if (ids.length > 0) {
     try {
@@ -342,22 +298,10 @@ export async function actualizarEstadoPedido(numero: string, opts: ActualizarPed
   }
 }
 
-/** Opciones de `usePedidos`.
- *  - `enabled: false` NO abre ninguna suscripción en tiempo real. Sirve para
- *    superficies que solo quieren el badge de "pedidos pendientes" y que no
- *    deben pagar el coste de un onSnapshot solo para pintar un número. */
 export interface UsePedidosOpts {
   enabled?: boolean;
 }
 
-/** Hook con listener en tiempo real:
- *  - admin → todos los pedidos que las reglas permitan;
- *  - cliente → solo sus propios pedidos (clienteUid).
- *
- *  Con `enabled: false` el hook devuelve la lista vacía y `loading: false`
- *  sin abrir listener: la pantalla de selección lo usa para pintar el badge
- *  diferido, y antes esto montaba un onSnapshot de la colección completa en
- *  CADA página de la app (incluida /seleccionar y /login). */
 export function usePedidos(opts: UsePedidosOpts = {}): {
   pedidos: Pedido[];
   loading: boolean;
@@ -383,17 +327,10 @@ export function usePedidos(opts: UsePedidosOpts = {}): {
       return;
     }
 
-    // Limpia la lista del usuario anterior antes de suscribirse: sin esto el
-    // nuevo usuario ve un instante los pedidos de la sesión previa y el
-    // notifier sella su línea base con datos ajenos.
     setPedidos([]);
     setError(null);
     setLoading(true);
 
-    // El query usará SIEMPRE un filtro que el lector pueda satisfacer por las
-    // reglas (evita "query no satisfiable"):
-    //   - admin → sin filtro (las reglas leen todos los pedidos)
-    //   - cliente → clienteUid
     const base = collection(db, PEDIDOS_COLLECTION);
     const q = isAdmin ? base : query(base, where('clienteUid', '==', user.uid));
 
@@ -404,13 +341,8 @@ export function usePedidos(opts: UsePedidosOpts = {}): {
         snap.forEach((d) => {
           const data = d.data() as Partial<Pedido>;
           if (data && data.numero && Array.isArray(data.productos) && data.clienteUid) {
-            // Descarta estados desconocidos: si no, la fila no pertenece a
-            // ninguna pestaña y la etiqueta sale "undefined".
             if (!PEDIDO_ESTADOS.includes(data.estado as PedidoEstado)) return;
-            // Normaliza campos opcionales que la vista de detalle lee sin
-            // guarding: un pedido creado antes de que existieran (o escrito a
-            // mano desde la consola) llegan sin historial y sin motivoRechazo,
-            // y `[...pedido.historial]` reventaba la vista completa del panel.
+
             list.push({
               ...(data as Pedido),
               historial: Array.isArray(data.historial) ? data.historial : [],

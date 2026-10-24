@@ -4,20 +4,6 @@ import AppLogo from '../components/AppLogo';
 import LivingHive from '../components/LivingHive';
 import { SelectionBackdrop } from '../components/StoreFx';
 
-// ============================================================
-// Estructura común de las páginas legales (privacidad, cookies,
-// términos). Fondo oscuro, tarjetas ámbar/marrón y un único
-// botón "← Volver" arriba a la derecha.
-//
-// Cada documento es independiente: no hay navegación cruzada entre ellos.
-// Antes había una fila de pills (Privacidad / Cookies / Términos) que se
-// quitó porque convertía la consulta de un documento en una cadena de
-// páginas y, además, rompía el retroceso: cada pill añadía una entrada al
-// historial, así que "← Volver" acababa en otro documento en lugar de
-// volver al post-login.
-//
-// ============================================================
-
 export default function LegalShell({
   title,
   badge,
@@ -31,24 +17,8 @@ export default function LegalShell({
 }) {
   const navigate = useNavigate();
 
-  /* Destino de emergencia. El post-login es el único sitio desde el que se
-     llega aquí durante la aceptación de términos, así que el fallback apunta
-     ahí y NUNCA a /tienda: mandar a la tienda sacaría al usuario del flujo a
-     mitad de los checkboxes. */
   const FALLBACK = '/seleccionar';
 
-  /* El documento se abre en la MISMA pestaña (el enlace del modal ya no lleva
-     `target="_blank"`), de modo que aquí sí hay una entrada de historial
-     anterior y `navigate(-1)` es fiable: devuelve a /seleccionar con el modal
-     abierto y los checkboxes tal como quedaron.
-
-     Antes el enlace abría una pestaña nueva, y ahí `navigate(-1)` no tenía a
-     dónde volver (historial de longitud 1) y `window.close()` dependía de que
-     el navegador concediera el cierre. Por eso el botón se quedaba sin hacer
-     nada útil.
-
-     El fallback cubre el único caso en que no hay historial: que el usuario
-     entre directo por URL oPulse el botón del navegador al llegar. */
   const handleVolver = () => {
     if (window.history.length > 1) {
       navigate(-1);

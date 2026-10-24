@@ -1,10 +1,4 @@
-// ============================================================
-// SECCIÓN DE POLINIZACIÓN (lista de contratos + CRUD + modales)
-// ============================================================
-// Componente autónomo: recibe `userId`, las colmenas del apiario actual
-// (para nombres + bloqueo por ocupación) y un callback de toast.
-// Gestiona sus propios modales (form / detalle) y usa el servicio
-// polinizacionService (listener en tiempo real + CRUD + estado).
+
 
 import { useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -233,9 +227,6 @@ export default function PolinizacionSection({ userId, hives = [], onShowToast }:
           setCurrent(null);
         }}
         onSave={async (input) => {
-          // El listado se refresca solo por onSnapshot, asi que aqui solo hace
-          // falta cerrar el modal. Si la escritura falla se avisa y se mantiene
-          // abierto para no perder lo que el usuario escribio.
           try {
             await guardar(input, current?.id);
             setFormOpen(false);

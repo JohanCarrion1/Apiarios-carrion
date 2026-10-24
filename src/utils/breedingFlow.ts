@@ -1,14 +1,5 @@
 import type { BreedingLot, BreedingStatus, EtapaRegistro } from '../types/breeding';
 
-/**
- * Flujo guiado de un lote de cría. El estado NO se cambia a mano: avanza solo al
- * REGISTRAR cada etapa con su conteo real (cuántas celdas/reinas llegaron) y su fecha.
- *
- *   enRealeras ──aceptación (celdas aceptadas)──▶ enjauladas ──▶ nacidas ──▶ fecundando ──▶ aceptadas
- *
- * La aceptación de celdas (día 2-3 del injerto) se registra dentro de `enRealeras` y
- * no cambia el estado; las demás etapas sí.
- */
 export type PasoId = 'aceptacion' | 'enjauladas' | 'nacidas' | 'fecundando' | 'aceptadas';
 
 export interface Paso {

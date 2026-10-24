@@ -1,9 +1,4 @@
-// ============================================================
-// TESTS DE REGLAS DE STORAGE
-// ============================================================
-// Los comprobantes de Yape son lo más delicado: los sube el cliente en su
-// propio flujo de pago, así que las reglas son la única barrera contra subir
-// archivos arbitrarios o gigantes.
+
 
 import { test, before, after, describe } from 'node:test';
 import { assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
@@ -15,11 +10,7 @@ const USUARIO = { uid: 'uid-a', email: 'ana@correo.com' };
 
 before(async () => {
   entorno = await crearEntorno();
-  // Calentamiento: el emulador de Storage no aplica storage.rules hasta la
-  // PRIMERA petición del proceso. Sin esto, el primer assert (el jpeg de más
-  // abajo) recibe storage/unauthorized de forma determinista aunque las reglas
-  // sean correctas. Un PUT descartable fuerza la carga del ruleset; si falla,
-  // es justo el intento que sirve de calentamiento.
+
   try {
     await entorno
       .authenticatedContext(USUARIO.uid, { email: USUARIO.email })
@@ -44,14 +35,6 @@ const png = () => archivo(2048, 'image/png');
 const webp = () => archivo(2048, 'image/webp');
 const deDosMBMasUno = () => archivo(2 * 1024 * 1024 + 1, 'image/jpeg');
 
-/**
- * Referencia dentro del bucket del contexto indicado.
- *
- * OJO: la forma que funciona con rules-unit-testing es `ctx.storage(bucket)
- * .ref(path)`. Las variantes del espacio de nombres (`firebase.storage()
- * .ref(ctx.storage(...), path)`) revientan con "childPath.split is not a
- * function" en esta versión del SDK.
- */
 function refDe(contexto, ruta) {
   return contexto.storage(BUCKET).ref(ruta);
 }

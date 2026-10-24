@@ -98,9 +98,6 @@ export default function FecundadoresSection({
 
   useScrollLock(!!promoteId || !!deleteId);
 
-  // Al escanear el QR de un fecundador (o abrir un enlace suyo) se despliega su
-  // ficha. Se limpia el foco enseguida para que volver a escanear el mismo QR
-  // vuelva a abrir el panel.
   useEffect(() => {
     if (!focusFecundadorId) return;
     if (!fecundadores.some((f) => f.id === focusFecundadorId)) return;
@@ -109,14 +106,6 @@ export default function FecundadoresSection({
     onFocusFecundadorConsumed?.();
   }, [focusFecundadorId, fecundadores, cancelClosing, onFocusFecundadorConsumed]);
 
-  // Columnas por fila, igual que los media queries de `.map-panal` en index.css:
-  //   móvil            < 768px  -> 6/5
-  //   tablet/escritorio >= 768px -> 9/8
-  //   escritorio ancho  >= 1280px -> 11/10
-  // Las filas impares llevan siempre una celda menos: eso es lo que produce el
-  // desplazamiento de media celda del panal. Cada tramo debe coincidir EXACTO
-  // con su media query de CSS.
-  // Columnas según el ancho REAL del recuadro (ver lib/useHexGrid).
   const { ref: gridRef, cols } = useHexGrid<HTMLDivElement>();
 
   const active = useMemo(() => fecundadores.filter(f => f.estado === 'activo'), [fecundadores]);
@@ -126,8 +115,6 @@ export default function FecundadoresSection({
   );
   const enPuestaCount = active.filter(f => f.queenState === 'en_puesta').length;
 
-  // El texto del buscador se difiere 200 ms (input inmediato, filtrado
-  // diferido) para no recalcular ni reiniciar la página en cada tecla.
   const debouncedSearch = useDebouncedValue(searchQuery, 200);
 
   // Búsqueda "Buscar fecundador..." (filtra por código, nombre, ubicación o estado)
@@ -162,10 +149,6 @@ export default function FecundadoresSection({
 
   const nextNucleoCode = getNextNucleoCode(nuclei);
 
-  // Paginación de render: igual que en el panal de colmenas/núcleos, solo se
-  // montan las primeras `visibleCount` celdas. `visibleFecundadores` (lista
-  // completa filtrada) sigue contando para los chips y el encabezado. Se
-  // reinicia al primer bloque cuando cambia búsqueda, filtro o lista.
   const PAGE_SIZE = 50;
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   useEffect(() => {
@@ -300,8 +283,6 @@ export default function FecundadoresSection({
     onShowToast?.('Fotos actualizadas', fec.code);
   };
 
-  // Analiza las fotos de una inspección de fecundador; guarda el resultado en la entrada
-  // del historial (base de datos) y notifica si hay hallazgos graves.
   const analizarInspeccion = async (fec: Fecundador, entradaId: string, draft: FecundadorInspectionDraft) => {
     const sujeto = `Fecundador ${fec.code}`;
     const contexto = [
@@ -328,10 +309,6 @@ export default function FecundadoresSection({
     setInspectingId(fec.id);
   };
 
-  // Guarda la inspección DEL FORMULARIO (no se guarda nada hasta que el usuario
-  // pulsa "Guardar inspección"). Añade la entrada al historial del baby nuc,
-  // actualiza el estado de la reina si cambió y, si se marcó, abre la
-  // confirmación de promoción a núcleo.
   const handleSaveInspection = (draft: FecundadorInspectionDraft) => {
     const fec = fecundadores.find(f => f.id === inspectingId);
     if (!fec) return;
@@ -375,8 +352,6 @@ export default function FecundadoresSection({
     // Toast DESPUÉS de guardar.
     onShowToast?.('Inspección registrada', `${fec.code} · ${FECUNDADOR_STATE_LABELS[draft.queenState]}`);
 
-    // Si se pidió promover (reina en puesta + activo), abrir la confirmación
-    // existente para crear el núcleo.
     if (draft.promover && draft.queenState === 'en_puesta' && fec.estado === 'activo') {
       setPromoteId(fec.id);
     }

@@ -1,35 +1,5 @@
-// ============================================================
-// BOOTSTRAP DE ADMINISTRADORES (config/admins en Firestore)
-// ============================================================
-// Crea o actualiza el documento `config/admins` en Firestore con la
-// semilla de administradores de VITE_ADMIN_EMAILS (.env).
-//
-// Uso:
-//   GOOGLE_APPLICATION_CREDENTIALS=./service-account.json \
-//     npm run bootstrap:admins
-//
-// El script SÍ puede correr sin la variable: si no está definida, busca
-// `./service-account.json` en la raíz del proyecto.
-//
-// NOTA sobre la inicialización: con firebase-admin v14 el import por defecto
-// (`import admin from 'firebase-admin'`) ya NO expone `admin.credential`
-// (undefined), y por eso el `applicationDefault()` anterior reventaba con
-// "Cannot read properties of undefined". Este script usa el API modular:
-//   import { cert } from 'firebase-admin/app'
-// y lee el JSON del service account de forma explícita (fs + JSON.parse).
-//
-// Alternativa: crear el documento a mano en la consola de Firebase con un
-// documento `config/admins` = { emails: [...], ownerEmail: "correo@del_dueno",
-// updatedAt: <timestamp>, updatedBy: "<uid>" }. Desde el cliente NO se puede
-// crear: firestore.rules tiene `allow create: if false` a propósito, para que
-// no exista ninguna cuenta privilegiada ni correo hardcodeado en el repositorio.
-//
-// `ownerEmail` es la CUENTA PROPIETARIA (la predeterminada). Las reglas de
-// seguridad solo permiten escribir esta lista desde esa cuenta, así que este
-// script es el único sitio donde se puede fijar o corregir. Si el documento ya
-// existe sin ese campo, el script lo rellena: sin él, nadie podría administrar
-// admins hasta que se ejecutara.
-// ============================================================
+
+
 import { readFileSync, existsSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { initializeApp, cert, deleteApp } from 'firebase-admin/app';
@@ -71,9 +41,6 @@ if (seed.length === 0) {
   err('VITE_ADMIN_EMAILS está vacío o no se encontró en .env.');
 }
 
-// La cuenta propietaria. Las reglas de firestore.rules comparan el correo
-// autenticado contra `config/admins.ownerEmail`, así que el valor de aquí es
-// el que decide QUIÉN puede agregar o quitar administradores.
 const owner = parseEmails(env.VITE_OWNER_EMAILS)[0] || seed[0];
 if (!seed.includes(owner)) {
   err(
@@ -87,11 +54,6 @@ if (!projectId) {
   err('Falta FIREBASE_PROJECT_ID (o VITE_FIREBASE_PROJECT_ID en .env).');
 }
 
-// ---------------------------------------------------------------
-// Service account: se lee SIEMPRE de un archivo JSON local (nada de
-// `applicationDefault()`). La ruta la decide GOOGLE_APPLICATION_CREDENTIALS
-// si existe; si no, `service-account.json` en la raíz del proyecto.
-// ---------------------------------------------------------------
 const serviceAccountPath = resolve(
   rootDir,
   process.env.GOOGLE_APPLICATION_CREDENTIALS || 'service-account.json'
@@ -148,8 +110,7 @@ if (!snap.exists) {
 } else {
   const current = parseEmails((snap.get('emails') || []).join(','));
   const next = parseEmails([...new Set([...current, ...seed])].join(','));
-  // El propietario siempre está en la lista: sin él, la app se quedaría sin
-  // quien pueda administrar la lista en el futuro.
+
   if (!next.includes(owner)) next.push(owner);
   next.sort((a, b) => a.localeCompare(b));
 
@@ -157,13 +118,6 @@ if (!snap.exists) {
   const added = next.filter((e) => !current.includes(e));
   if (next.join() !== current.join()) patch.emails = next;
 
-  // Backfill / corrección del propietario.
-  // - Si falta `ownerEmail` (documento creado antes de este campo), se rellena
-  //   con la cuenta de .env. Es obligatorio: las reglas lo leen.
-  // - Si ya existe pero NO coincide con .env, se corrige SOLO si el documento no
-  //   nombra a nadie (primer despliegue). Si ya hay un propietario
-  //   establecido, se respeta el que hay y se avisa, porque cambiarlo en
-  //   caliente dejaría sin acceso a la cuenta anterior.
   const currentOwner = snap.get('ownerEmail');
   if (currentOwner !== owner) {
     if (currentOwner) {

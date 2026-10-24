@@ -1,25 +1,4 @@
-/**
- * TESTS DEL BLOQUEO DE SCROLL (`src/hooks/scrollLockCore.ts`).
- *
- * Por qué existen: este es el mecanismo que puede dejar el documento con
- * `overflow: hidden` pegado, es decir el "scroll no funciona" que se reporta
- * en pantallas que scrollean por el documento como /seleccionar. No se puede
- * reproducir fácilmente en navegador (hace falta una interacción real con dos
- * overlays a la vez y orden de desmontaje concreto), así que aquí se simula
- * exactamente ese escenario contra el código real.
- *
- * El caso crítico es "dos bloqueos solapados": con la versión antigua, que
- * guardaba los estilos previos POR INSTANCIA, cada lock archivaba como
- * "prev" el estado que el otro ya había alterado ('hidden' en vez de ''), y
- * según el orden de los cleanups el documento quedaba bloqueado para siempre.
- *
- * Cómo se ejecuta:  npm run test:scroll
- *
- * No hace falta jsdom ni navegador: el core solo toca `document`, `window` y
- * variables de módulo, así que se le inyecta un DOM de mentira. El módulo se
- * compila con esbuild y se importa con una URL distinta por test para que
- * cada test empiece con el contador de bloqueos a cero.
- */
+
 
 import { describe, test, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
@@ -44,11 +23,6 @@ async function cargarCore() {
   return import('data:text/javascript,' + encodeURIComponent(fuente));
 }
 
-/**
- * Estilos inline con el comportamiento del DOM real: leer una propiedad no
- * fijada devuelve `''`, no `undefined`. Sin esto los tests de "quedó limpio"
- * fallarían por la diferencia entre `''` y `undefined` y no probarían nada.
- */
 function estiloDom() {
   return new Proxy(
     {},
@@ -62,10 +36,6 @@ function estiloDom() {
   );
 }
 
-/**
- * DOM de mentira. `clientWidth` es el ancho del viewport SIN barra de scroll
- * y `innerWidth` el total: la diferencia es el gutter que el core compensa.
- */
 function instalarDom({ scrollY = 0, innerWidth = 1000, clientWidth = 1000 } = {}) {
   const html = { style: estiloDom(), clientWidth };
   const body = { style: estiloDom() };
@@ -198,9 +168,6 @@ describe('scrollLockCore', () => {
     assert.equal(core.scrollLocksActivos(), 0, 'jamás debe quedar en negativo');
     assert.equal(dom.html.style.overflow, '');
 
-    // Si el contador hubiera quedado en -1, este segundo bloqueo creería que
-    // ya había uno activo y NO capturaría el estado previo: nunca se
-    // restauraría. Por eso el test sigue comprobando un ciclo completo.
     const otro = core.adquirirScrollLock();
     assert.equal(dom.html.style.overflow, 'hidden');
     otro();
@@ -211,8 +178,7 @@ describe('scrollLockCore', () => {
   test('nunca se registra un bloqueo sin liberación si el caller no la usa', async () => {
     const core = await cargarCore();
     instalarDom();
-    // Un effect que se desmonta sin ejecutar cleanup no debería ser posible,
-    // pero si lo fuera el contador se quedaría alto y el barrido nunca actuaría.
+
     core.adquirirScrollLock();
     assert.equal(core.scrollLocksActivos(), 1);
   });

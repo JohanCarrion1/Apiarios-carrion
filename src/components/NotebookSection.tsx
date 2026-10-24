@@ -84,10 +84,6 @@ const INSPECTION_TEMPLATES = [
   },
 ];
 
-// Funciones REALES de almacenamiento. Escriben en `cuadernoInspections`
-// (entidad propia, por apiario), que sí sube a Firestore: antes usaban
-// `inspections` SIN apiario y el sync la descartaba, así que todo lo que se
-// registraba en este cuaderno se perdía al cambiar de navegador.
 const saveInspection = (inspection: Inspection, suffix: string) => {
   const inspections: Inspection[] = loadCuadernoInspections(suffix);
   inspections.push(inspection);
@@ -100,7 +96,7 @@ const getInspections = (suffix: string): Inspection[] => {
 
 const updateInspection = (id: string, updates: Partial<Inspection>, suffix: string) => {
   const inspections = getInspections(suffix);
-  const updated = inspections.map(i => 
+  const updated = inspections.map(i =>
     i.id === id ? { ...i, ...updates, updatedAt: new Date().toISOString() } : i
   );
   saveCuadernoInspections(updated, suffix);
@@ -117,7 +113,7 @@ const deleteInspection = (id: string, suffix: string) => {
 // Validación REAL
 const validateInspection = (data: Partial<Inspection>) => {
   const errors: string[] = [];
-  
+
   if (!data.hiveId) errors.push('Seleccione una colmena');
   if (!data.date) errors.push('Ingrese fecha');
   if (data.varroaLevel !== undefined && (data.varroaLevel < 0 || data.varroaLevel > 100)) {
@@ -126,7 +122,7 @@ const validateInspection = (data: Partial<Inspection>) => {
   if (data.temperature !== undefined && (data.temperature < -10 || data.temperature > 50)) {
     errors.push('Temperatura debe estar entre -10°C y 50°C');
   }
-  
+
   return { isValid: errors.length === 0, errors };
 };
 
@@ -155,10 +151,6 @@ export default function NotebookSection({ hives, cuadernoEntries = [], storageSu
 
   // Cargar datos REALES al montar
   useEffect(() => {
-    // Migración no destructiva: lo que este cuaderno guardaba antes en la
-    // clave 'inspections' SIN apiario (y que por tanto nunca subía a
-    // Firestore) se copia aquí, a la entidad propia con sufijo. La clave
-    // vieja queda intacta y se reutiliza por id para no duplicar nada.
     const legacy = loadInspections();
     if (legacy.length > 0) {
       const actuales = loadCuadernoInspections(storageSuffix);
@@ -194,7 +186,7 @@ export default function NotebookSection({ hives, cuadernoEntries = [], storageSu
   // Alertas REALES
   const alerts = useMemo(() => {
     const alertList: string[] = [];
-    
+
     const highVarroa = inspections.filter(i => i.varroaLevel > 5);
     if (highVarroa.length > 0) {
       alertList.push(`⚠️ ${highVarroa.length} inspecciones con varroa > 5% - Tratamiento necesario`);
@@ -204,7 +196,7 @@ export default function NotebookSection({ hives, cuadernoEntries = [], storageSu
       const hiveInspections = inspections
         .filter(i => i.hiveId === hive.id)
         .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-      
+
       if (hiveInspections.length >= 2 && !hiveInspections[0].queenSeen && !hiveInspections[1].queenSeen) {
         alertList.push(`⚠️ ${hive.code}: Reina no vista en últimas 2 inspecciones`);
       }
@@ -246,7 +238,7 @@ export default function NotebookSection({ hives, cuadernoEntries = [], storageSu
 
   // Ordenamiento REAL
   const sortedInspections = useMemo(() => {
-    return [...filteredInspections].sort((a, b) => 
+    return [...filteredInspections].sort((a, b) =>
       new Date(b.date).getTime() - new Date(a.date).getTime()
     );
   }, [filteredInspections]);
@@ -282,7 +274,7 @@ export default function NotebookSection({ hives, cuadernoEntries = [], storageSu
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     } as Inspection;
-    
+
     saveInspection(inspection, storageSuffix);
     setInspections([inspection, ...inspections]);
   };

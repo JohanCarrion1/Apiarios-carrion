@@ -23,10 +23,7 @@ export default function BreedingForm({ hives, nuclei, onClose, onCreate }: Breed
   const [tipo, setTipo] = useState<BreedingType>('Traslarve');
   const [coloniaDonante, setColoniaDonante] = useState<string>('');
   const [coloniasReceptoras, setColoniasReceptoras] = useState<string[]>([]);
-  // Arranca vacio a proposito: el 20 solo aparece en el placeholder y se
-  // aplica como fallback al guardar. `''` es el unico valor no numerico
-  // posible, asi que el input queda de verdad en blanco, sin el '0' forzado
-  // que aparecia con un number puro al re-renderizar.
+
   const [cantidadPortacupulas, setCantidadPortacupulas] = useState<number | ''>('');
   const [fechaInicio, setFechaInicio] = useState<string>(toDateStr(new Date()));
   const [fechaEnjauladoEstimada, setFechaEnjauladoEstimada] = useState<string>(toDateStr(addDays(new Date(), 10)));
@@ -70,8 +67,6 @@ export default function BreedingForm({ hives, nuclei, onClose, onCreate }: Breed
   };
 
   const handleSubmit = () => {
-    // Fallback de guardado: si la caja quedo vacia se crea el lote con 20,
-    // el valor recomendado. El placeholder y el texto de ayuda lo comunican.
     const cantidad = cantidadPortacupulas === '' ? 20 : cantidadPortacupulas;
 
     const errs: string[] = [];
@@ -122,8 +117,7 @@ export default function BreedingForm({ hives, nuclei, onClose, onCreate }: Breed
         className="relative w-full max-w-md flex flex-col bg-[#1a140d] rounded-2xl shadow-2xl overflow-hidden max-h-[80dvh] md:max-h-[85vh] touch-auto"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Cabecera fija: `flex-none` impide que la flexbox la aplaste y el
-            `border-b` la separa del formulario. */}
+
         <div className="flex-none p-5 border-b border-yellow-900/30 flex justify-between items-center bg-[#1a140d]">
           <h3 className="font-display text-2xl font-bold text-cream">Nuevo Lote de Cría</h3>
           <button onClick={onClose} className="w-10 h-10 rounded-full bg-ink/50 hover:bg-ink/70 flex items-center justify-center">
@@ -131,11 +125,6 @@ export default function BreedingForm({ hives, nuclei, onClose, onCreate }: Breed
           </button>
         </div>
 
-        {/* Cuerpo scrolleable. El `min-h-0` es imprescindible: sin el, este
-            hijo flex no baja de su altura de contenido y el `overflow-y-auto`
-            se ignora, estirando la tarjeta mas alla de su max-h.
-            `touch-auto` rehabilita el gesto de scroll dentro del backdrop
-            `touch-none`. */}
         <div className="flex-1 min-h-0 overflow-y-auto p-5 touch-auto">
 
         {errors.length > 0 && (
@@ -238,10 +227,7 @@ export default function BreedingForm({ hives, nuclei, onClose, onCreate }: Breed
                   setCantidadPortacupulas('');
                   return;
                 }
-                // Number() normaliza y elimina los ceros a la izquierda:
-                // '020' -> 20. Con type="number" el navegador ya entrega una
-                // cadena numerica valida o '', pero el guard de NaN impide que
-                // un 'NaN' llegue a renderizarse dentro del input.
+
                 const n = Number(raw);
                 setCantidadPortacupulas(Number.isNaN(n) ? '' : n);
               }}

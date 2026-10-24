@@ -1,30 +1,4 @@
-// ============================================================
-// PÁGINA "ASISTENTE APÍCOLA IA" — chat conversacional libre
-// ============================================================
-// Chat estilo Claude/ChatGPT. El usuario escribe libremente (o usa chips de
-// acceso rápido) y puede adjuntar hasta 3 imágenes: nuevas (cámara/galería, en
-// base64) o fotos de inspecciones existentes (URLs de Cloudinary, sin
-// reconvertir).
-//
-// Contexto automático: si el mensaje menciona una colmena/núcleo/fecundador
-// (p. ej. "C-99", "colmena 5"), se buscan sus datos y se pasan a la IA; si no,
-// responde con conocimiento general de apicultura.
-//
-// Historial: cada usuario guarda varias conversaciones. El historial vive en
-// la capa única de almacenamiento (`panal_v1_user_${uid}_conversacionesIA`) y
-// se sincroniza con Firestore como campo del documento `userData/{uid}`, así
-// que viaja entre dispositivos y entra en las copias de seguridad y en
-// "Borrar todos mis datos". El menú hamburguesa del chat permite cambiar de
-// conversación; cada una se limita a 50 mensajes. Se admiten claves heredadas
-// (`ia_conversaciones_${userId}` y `ia_chat_${userId}`), que se migran la
-// primera vez.
-//
-// Límite: cada mensaje enviado cuenta como 1 de las 5 consultas gratuitas
-// diarias (src/services/aiUsage.ts). Los ADMINISTRADORES no tienen límite.
-//
-// UI: el componente soporta modo PANTALLA COMPLETA (`fullscreen`), coordinado
-// con el dashboard (App.tsx oculta su header/footer en ese modo) y botón
-// "Salir" que navega de vuelta al panel principal.
+
 
 import { ASISTENTE_NOMBRE } from '../utils/asistente';
 import {
@@ -210,14 +184,6 @@ function normalizarEstado(parsed: Partial<EstadoChat> | null): EstadoChat | null
   return { conversaciones: lista.slice(0, MAX_CONVERSACIONES), activaId };
 }
 
-/**
- * Carga el historial de conversaciones.
- *
- * Fuente principal: la entidad unificada (`conversacionesIA`), que se hidrata
- * desde Firestore y entra en las copias de seguridad y en "Borrar todos mis
- * datos". Si aún no existe, migra las claves heredadas sin versión (el
- * historial múltiple `ia_conversaciones_` y el chat único `ia_chat_`).
- */
 function cargarEstado(userId: string): EstadoChat {
   if (userId) {
     try {
@@ -364,15 +330,10 @@ export default function AsistenteIA({
 
   useScrollLock(modalFotos || fullscreen);
 
-  // Persistencia del historial: se guarda en la entidad unificada, que además
-  // replica a Firestore (multi-dispositivo), entra en las copias de seguridad y
-  // en "Borrar todos mis datos".
   useEffect(() => {
     if (!userId) return;
     saveConversacionesIA(estado, userId);
-    // Migración completada: eliminar las claves heredadas sin versión para que
-    // no queden fuera del borrado ni de las copias de seguridad. Solo se hace
-    // una vez, y únicamente si el guardado unificado llegó a escribir.
+
     try {
       if (loadConversacionesIA<EstadoChat | null>(null, userId)) {
         window.localStorage.removeItem(convKey(userId));
@@ -396,12 +357,6 @@ export default function AsistenteIA({
     return () => window.removeEventListener('keydown', onKey);
   }, [historialAbierto]);
 
-  // Auto-scroll al último mensaje cuando llega una respuesta nueva o al
-  // alternar el modo pantalla completa.
-  // Al abrir el chat, cambiar de conversación o cuando llega un bloque grande de
-  // mensajes (hidratación), el salto al final es INSTANTÁNEO y antes de pintar:
-  // así el chat aparece ya en el último mensaje, sin verlo "bajar" desde arriba.
-  // Solo una respuesta nueva suelta se desplaza con animación suave.
   const convPrevRef = useRef<string | null>(null);
   const largoPrevRef = useRef(0);
   useLayoutEffect(() => {
@@ -447,9 +402,6 @@ export default function AsistenteIA({
     };
   }, [modalFotos, userId]);
 
-  // Unidades (colmena / núcleo / fecundador) que tienen fotos, ordenadas por código.
-  // Con muchas colmenas el selector no es una lista infinita de fotos: se busca o
-  // se elige una unidad y solo entonces se ven sus fotos.
   const unidadesFotos = useMemo(() => {
     const map = new Map<string, { id: string; nombre: string; tipo: InspectionPhotoItem['unidadTipo']; fotos: InspectionPhotoItem[]; ultima: string }>();
     for (const foto of fotosInspeccion) {
@@ -513,9 +465,7 @@ export default function AsistenteIA({
     try {
       const url = await procesarArchivo(file);
       agregarAdjunto({ url, esUrl: false, origen, subiendo: true });
-      // Misma ruta que las fotos de inspecciones: se sube a Cloudinary y el
-      // chat guarda la URL, así la foto se ve en cualquier dispositivo.
-      // `url` (reducida, en base64) sigue siendo lo que se envía a la IA.
+
       uploadImage(file, 'asistente-ia')
         .then((urlNube) =>
           setAdjuntos((prev) =>
@@ -662,9 +612,6 @@ export default function AsistenteIA({
     setEnviando(true);
     let imagenesAdjuntas = adjuntosEnvio.slice();
 
-    // «Analiza las últimas 2 inspecciones de las colmenas 490 y 550»: si el mensaje
-    // nombra unidades y pide mirar fotos/inspecciones, se adjuntan solas las fotos
-    // de sus últimas N inspecciones (sin buscar nada a mano, sirve con miles de colmenas).
     let notaFotos = '';
     if (imagenesAdjuntas.length === 0 && pideAnalizarFotos(texto)) {
       const unidades = detectarUnidadesEnMensaje(texto, hives, nuclei, fecundadores).slice(0, 8);
@@ -825,10 +772,6 @@ export default function AsistenteIA({
     }
   };
 
-  // Modo normal: el asistente ocupa TODA la pantalla bajo la barra superior
-  // (sin tarjeta ni márgenes, como una app de chat). Su alto se mide desde donde
-  // empieza hasta el borde inferior visible, así el compositor queda pegado abajo
-  // aunque cambie la barra del navegador o aparezca el teclado.
   const inlineRef = useRef<HTMLDivElement>(null);
   const [inlineH, setInlineH] = useState<number | null>(null);
   useEffect(() => {
@@ -856,8 +799,6 @@ export default function AsistenteIA({
   const chat = (
     <>
 
-      {/* Menú de conversaciones: botón flotante arriba a la izquierda, sin barra
-          que tape los mensajes. */}
       <button
         type="button"
         onClick={() => setHistorialAbierto((v) => !v)}
@@ -926,7 +867,6 @@ export default function AsistenteIA({
         }}
         textareaRef={textareaRef}
       />
-
 
       {/* Aviso previo: se acepta una sola vez antes de poder chatear. */}
       {!avisoAceptado && (

@@ -1,12 +1,4 @@
-// ============================================================
-// Mercado Pago (Checkout Pro) — cliente
-// ============================================================
-// El navegador NUNCA ve credenciales ni decide precios:
-//   1. crea el pedido en Firestore (método 'mercadopago', pendiente de pago),
-//   2. pide a /api/mp-crear-preferencia el enlace de pago (el servidor recalcula
-//      el total con el catálogo), y
-//   3. redirige a Mercado Pago. Al volver, la tienda lee ?mp=...&pedido=...
-// El estado "pagado" lo confirma el webhook (/api/mp-webhook) o un administrador.
+
 
 import { auth } from '../lib/firebase';
 

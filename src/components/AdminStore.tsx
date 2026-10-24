@@ -58,10 +58,6 @@ import {
   isAdminOwner,
 } from '../lib/adminAccess';
 
-/* ============================================================
-   Panel de administración de la tienda — /tienda/admin
-   ============================================================ */
-
 type AdmTab = 'productos' | 'ajustes';
 
 const TABS: { id: AdmTab; label: string; icon: typeof Package }[] = [
@@ -482,9 +478,6 @@ function AdminsManager({ onToast }: { onToast: (title: string, desc?: string) =>
   const myEmail = (user?.email || '').toLowerCase();
   const actor = user ? { uid: user.uid, email: user.email } : null;
 
-  // Dos niveles de permiso. Solo la cuenta predeterminada (ownerEmail)
-  // administra la lista; un admin añadido únicamente accede al panel.
-  // OJO: esto es lo que se MUESTRA. El veto real está en firestore.rules.
   const iAmOwner = isAdminOwner(myEmail);
   const owner = (ownerEmail || '').toLowerCase();
 
@@ -545,9 +538,7 @@ function AdminsManager({ onToast }: { onToast: (title: string, desc?: string) =>
           const active = myEmail === mail;
           const isOwner = mail === owner;
           const busy = busyEmail === a;
-          // El botón solo aparece en la fila de la cuenta predeterminada
-          // (activo + propietario). Antes se mostraba en todas, y por eso la
-          // cuenta predeterminada tenía un "-" para borrarse a sí misma.
+
           const canRemoveThis = iAmOwner && !isOwner;
           return (
             <li
@@ -601,7 +592,6 @@ function AdminsManager({ onToast }: { onToast: (title: string, desc?: string) =>
             'Tu cuenta ya no está en la lista de administradores. Los cambios de acceso se aplicaron desde otro panel.'}
         </p>
       )}
-
 
       {iAmOwner ? (
         <div className="flex gap-2">
@@ -662,21 +652,13 @@ function SettingsTab({
   );
 }
 
-/* ============================================================
-   Panel principal
-   ============================================================ */
 export default function AdminStore() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
 
-  // Al entrar en /tienda/admin la vista arranca en su título y filtros, no
-  // scrolleada dentro de la tabla de productos. Mismo criterio que Tienda,
-  // Catálogo, Pedidos y Cotizaciones.
   useScrollToTopOnMount();
 
   const [products, setProducts] = useState<StoreProduct[]>(() => {
-    // Fuente única de verdad: productsService.getAll(). NUNCA lanza: si algo
-    // falla se usa la semilla para que el panel cargue SIN errores.
     try {
       return productsService.getAll();
     } catch (error) {
@@ -699,8 +681,6 @@ export default function AdminStore() {
     setTimeout(() => setToasts((prev) => prev.filter((x) => x.id !== t.id)), 3000);
   };
 
-  // Para el ajuste rápido de stock: reemplaza el toast anterior en vez de
-  // apilar y spam de "+1/+1/+1".
   const pushStockToast = (title: string) => {
     setToasts((prev) => {
       const prevId = lastStockToastId.current;
@@ -715,15 +695,10 @@ export default function AdminStore() {
     });
   };
 
-  // Almacenamiento del catálogo global: cada mutación persiste a través de
-  // productsService (fuente única de verdad) que dispara 'products-changed'.
-  // Almacenamiento de pedidos global
   useEffect(() => {
     saveAdminOrders(orders);
   }, [orders]);
 
-  // Aviso visible cuando el guardado NO llegó a la nube (antes solo salía en
-  // la consola y el precio "volvía" al viejo al recargar).
   useEffect(() => {
     const onSync = (e: Event) => {
       const d = (e as CustomEvent<{ ok: boolean; message?: string }>).detail;
@@ -733,8 +708,6 @@ export default function AdminStore() {
     return () => window.removeEventListener(productsService.PRODUCTS_SYNC_EVENT, onSync);
   }, []);
 
-  // Si productsService tuvo que limpiar imágenes base64 (localStorage lleno o
-  // >4MB), avisar al admin para que sepa que se usaron imágenes por defecto.
   useEffect(() => {
     const onQuota = () =>
       pushToast('Imágenes muy pesadas', 'Se usaron imágenes por defecto (caché liberada)');
@@ -742,13 +715,6 @@ export default function AdminStore() {
     return () => window.removeEventListener(productsService.PRODUCTS_QUOTA_EVENT, onQuota);
   }, []);
 
-  // Guardia de acceso exclusivo (revalida en cada visita/recarga y en cada
-  // cambio de la lista de admins en Firestore):
-  //  - Usuario Firebase NO admin → denegar y cerrar su sesión.
-  //  - Usuario Firebase admin sin/vigencia caducada → se renueva la sesión.
-  //  - Durante la carga inicial de Firestore no se niega (evita cerrar la
-  //    sesión a un admin recién agregado antes de que se confirme su acceso).
-  //  - Estado 'offline' (permission-denied) → el correo ya no es admin.
   const { emails: adminEmails, status: adminStatus } = useAdminList();
   useEffect(() => {
     if (!user) return;
@@ -756,8 +722,6 @@ export default function AdminStore() {
     const myEmail = (user.email || '').toLowerCase();
     const isAdmin = isEmailAdmin(myEmail);
     if (!isAdmin) {
-      // Multiusuario: el no-admin nunca entra al panel, se le redirige a
-      // /seleccionar con aviso de acceso denegado.
       clearAdminSession();
       navigate('/seleccionar', {
         replace: true,
@@ -777,8 +741,6 @@ export default function AdminStore() {
     [products, orders]
   );
 
-  // Log de debugging: cuenta de productos, imagen del producto editado y
-  // tamaño del catálogo. Advierte con toast si supera 4MB (Base64 pesado).
   const logCatalogSave = (next: StoreProduct[]) => {
     console.log(`💾 Guardando productos: ${next.length}`);
     const sizeMB = productsService.getProductsStorageSizeMB(next);
@@ -811,9 +773,6 @@ export default function AdminStore() {
       pushToast('Almacenamiento lleno', 'Usa imágenes más pequeñas');
     }
 
-    // El estado SIEMPRE refleja lo que quedó persistido (si la cuota de
-    // storage limpió una imagen base64, la tarjeta muestra la versión real,
-    // no un fantasma que desaparece al recargar).
     if (guardado) {
       setProducts((prev) =>
         isNew
@@ -841,8 +800,7 @@ export default function AdminStore() {
       const { catalogo, nube } = productsService.deleteProductSync(id);
       setProducts(catalogo);
       pushToast('Producto eliminado', target?.nombre || '');
-      // El borrado solo es real cuando también salió de Firestore: si no, el
-      // producto reaparece en el próximo arranque. Se avisa si no llegó.
+
       void nube.then((ok) => {
         if (!ok) {
           pushToast('Se quitó aquí, pero NO de la nube', 'Revisa tu conexión/sesión y usa "Limpiar nube".');
@@ -866,8 +824,6 @@ export default function AdminStore() {
     pushStockToast(delta > 0 ? 'Stock +1' : 'Stock −1');
   };
 
-  // Escritura directa del stock desde el control editable (evita guardar si
-  // el valor no cambió, para no encadenar toasts ni writes innecesarios).
   const handleStockSet = (id: string, value: number) => {
     const target = products.find((p) => p.id === id);
     if (!target || esMaterialBiologico(target)) return;
@@ -905,9 +861,6 @@ export default function AdminStore() {
     alert(`Productos: ${total} — Tamaño: ${sizeMB.toFixed(2)} MB — Con imagen: ${withImg} — Sin imagen: ${withoutImg}`);
   };
 
-  // Limpia de Firestore los productos que ya no están en el catálogo (restos de
-  // borrados que no llegaron a la nube o de catálogos antiguos). Muestra los
-  // nombres antes de borrar: nada se elimina sin confirmación.
   const handleLimpiarNube = async () => {
     try {
       const sync = await import('../services/productsSync');

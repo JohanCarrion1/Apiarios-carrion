@@ -1,11 +1,4 @@
-// ============================================================
-// QR de colmenas, núcleos y fecundadores: el QR lleva un enlace a la unidad
-// ============================================================
-//
-// El QR NO guarda datos de la colmena: solo apunta a ella (`?u=<id>&c=<código>`
-// para colmenas/núcleos y `?f=<id>&c=<código>` para fecundadores). Al escanearlo,
-// la app busca esa unidad en los datos del usuario (los mismos que se
-// sincronizan con Firestore), así la ficha siempre está al día.
+
 
 import type { Hive } from '../types/hive';
 
@@ -29,8 +22,6 @@ export function enlaceUnidad(hive: Pick<Hive, 'id' | 'code'>, origen?: string): 
   return `${base}/dashboard?u=${encodeURIComponent(hive.id)}&c=${encodeURIComponent(hive.code)}`;
 }
 
-/** Enlace de un fecundador (baby nuc). Usa el parámetro `f` para no confundirlo
- *  con las colmenas/núcleos (`u`), que son tipos de entidad distintos. */
 export function enlaceFecundador(fecundador: QrEntidad, origen?: string): string {
   const base = origen ?? (typeof window !== 'undefined' ? window.location.origin : '');
   return `${base}/dashboard?f=${encodeURIComponent(fecundador.id)}&c=${encodeURIComponent(fecundador.code)}`;
@@ -66,8 +57,6 @@ export function parsearQR(texto: string): { id?: string; code?: string; fecundad
 
 const norm = (s: string) => s.trim().toUpperCase();
 
-/** Busca en las colmenas, núcleos y fecundadores del usuario; primero por id,
- *  luego por código. Los fecundadores son opcionales para no romper usos previos. */
 export function resolverUnidad(
   texto: string,
   hives: Hive[],

@@ -1,10 +1,4 @@
-// ============================================================
-// SECCIÓN DE CAJAS TRAMPA (lista + CRUD + renovación + capturas)
-// ============================================================
-// Componente autónomo: recibe `userId` y el apiario activo, gestiona sus
-// propios modales (formulario, captura y mapa) y usa el listener en tiempo real
-// de `trapBoxService`. La promoción a núcleo se delega en el dashboard mediante
-// el callback opcional `onPromoteToNucleus`.
+
 
 import { useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';

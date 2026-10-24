@@ -1,17 +1,5 @@
 import type { StoreProduct } from '../types/store';
 
-/* ---------------------------------------------------------------------------
-   Catálogo semilla de la Tienda de Apiarios Carrión.
-
-   Imágenes: las que existen están en Cloudinary (`productos/`) o son locales en
-   public/. imageUrl: '' significa "sin imagen" → la tarjeta muestra el
-   placeholder local (degradado + emoji de la categoría). NUNCA una URL
-   externa de terceros.
-
-   El vendedor puede editar/crear/eliminar desde la gestión de productos y SUS
-   cambios se respetan (se persisten por usuario).
-   --------------------------------------------------------------------------- */
-
 export const STORE_SEED_PRODUCTS: StoreProduct[] = [
   /* -------------------- Productos naturales · Mieles -------------------- */
   {

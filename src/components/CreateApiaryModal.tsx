@@ -294,9 +294,6 @@ export default function CreateApiaryModal({
         <SelectionBackdrop fixed />
         <LivingHive bees={false} />
 
-        {/* El scroll lo hace la raíz (anclada al viewport); este bloque solo
-            centra la tarjeta. El botón "Crear apiario" va en el flujo normal,
-            al final del formulario. */}
         <div className="relative z-10 flex min-h-full items-center justify-center px-4 pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
           <motion.div
             initial={{ opacity: 0, y: 30 }}

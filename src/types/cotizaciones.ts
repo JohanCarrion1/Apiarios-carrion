@@ -1,6 +1,4 @@
-// ============================================================
-// Tipos de cotizaciones de la tienda (POS exclusivo de admins)
-// ============================================================
+
 
 /** Estado de vida de una cotización. */
 export type CotizacionEstado = 'pendiente' | 'enviada' | 'aprobada';

@@ -1,16 +1,5 @@
-// ============================================================
-// Persistencia de la última vista (PERSISTENCIA-ULTIMA-VISTA)
-// ============================================================
-//
-// 1) ultima_vista (+ timestamp): el destino elegido desde la pantalla
-//    de selección (/seleccionar): '/tienda' o '/dashboard[/<apiario>]'.
-//    Se guarda con marca de tiempo y caduca a los 7 días.
-// 2) tienda_ultima_vista: sub-vista dentro de la Tienda (pestaña y, si
-//    estaba en el catálogo, categoría macro y subcategoría).
-// 3) dashboard_ultima_vista: sección del dashboard abierta la última vez.
-//
-// Todas las claves son versionadas y por usuario, igual que el resto de
-// datos de la app (panal_v1_user_${uid}_...).
+
+
 import { getUserKey, getCurrentUserId } from './storage';
 
 export const LAST_VIEW_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000; // 7 días
@@ -42,10 +31,6 @@ export const saveUltimaVista = (vista: string, userId?: string): void => {
   }
 };
 
-/**
- * Lee la última vista si existe y no ha expirado (>7 días). Si expiró,
- * la elimina y devuelve null (la pantalla /seleccionar se muestra normal).
- */
 export const loadUltimaVista = (userId?: string): UltimaVista | null => {
   const uid = userId || getCurrentUserId();
   try {

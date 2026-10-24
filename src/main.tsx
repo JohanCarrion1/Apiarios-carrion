@@ -5,17 +5,10 @@ import App from "./App.tsx";
 import { runMigrations } from "./utils/storage";
 import { runCacheRefresh } from "./utils/pwa";
 
-// Migración automática de claves legado a claves versionadas antes de
-// arrancar la app. NUNCA borra la clave vieja (queda como respaldo).
 runMigrations();
 
-// Refresco de caché versionado: una vez por versión publicada descarta el
-// shell antiguo de la PWA instalada (caches + service worker).
 runCacheRefresh();
 
-// Pantalla en blanco tras un deploy: el HTML/SW viejo pide un archivo (chunk) que
-// ya no existe en el servidor. Vite lanza `vite:preloadError`; se limpia la caché
-// de la PWA y se recarga UNA vez (marca en sessionStorage para no entrar en bucle).
 window.addEventListener('vite:preloadError', (event) => {
   try {
     if (sessionStorage.getItem('ac_chunk_reload') === '1') return;
@@ -82,9 +75,9 @@ class ErrorBoundary extends React.Component<
               <p style={{ color: '#f4552b', marginBottom: '0.5rem', fontWeight: 'bold' }}>
                 Error:
               </p>
-              <pre style={{ 
-                color: '#f3e9d4', 
-                fontSize: '0.875rem', 
+              <pre style={{
+                color: '#f3e9d4',
+                fontSize: '0.875rem',
                 overflow: 'auto',
                 margin: 0
               }}>

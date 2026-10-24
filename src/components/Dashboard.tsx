@@ -74,14 +74,14 @@ function Card({ children, className = "", delay = 0 }: { children: React.ReactNo
   );
 }
 
-export default function Dashboard({ 
-  hives, 
-  tasks, 
-  inspections, 
+export default function Dashboard({
+  hives,
+  tasks,
+  inspections,
   harvests = [],
-  onNavigate, 
-  onAddHive, 
-  onAddInspection, 
+  onNavigate,
+  onAddHive,
+  onAddInspection,
   onAddTask,
   weather,
   weatherLoading = false,
@@ -109,11 +109,6 @@ export default function Dashboard({
   const [showApiarySelector, setShowApiarySelector] = useState(false);
   const [isTransitioning, setIsTransitioning] = useState(false);
 
-  // En una SPA el scroll no se reinicia solo al cambiar de ruta: se heredaba la
-  // posición de la pantalla anterior, así que se podía entrar al panel a media
-  // altura. Se resetea al MONTAR, no en cada render, porque cambiar de sección o
-  // de apiario no remonta el componente (no lleva `key`) y ahí el usuario sí
-  // espera conservar su posición.
   useScrollToTopOnMount();
 
   useScrollLock(showSummary);
@@ -126,34 +121,33 @@ export default function Dashboard({
       setTimeout(() => setIsTransitioning(false), 100);
     }, 200);
   };
-  
-  
+
   // Calcular estadísticas
   const totalHives = hives.length;
   const healthyHives = hives.filter(h => h.status === 'saludable').length;
   const healthPercentage = totalHives > 0 ? Math.round((healthyHives / totalHives) * 100) : 0;
   const healthAnim = useCountUp(healthPercentage, inView);
-  
+
   // Producción del mes (calculada desde harvests reales)
   const now = new Date();
   const currentMonth = now.getMonth();
   const currentYear = now.getFullYear();
-  
+
   const monthlyProduction = useMemo(() => {
     const monthHarvests = harvests.filter(h => {
       const harvestDate = new Date(h.date);
-      return harvestDate.getMonth() === currentMonth && 
+      return harvestDate.getMonth() === currentMonth &&
              harvestDate.getFullYear() === currentYear;
     });
-    
+
     const total = monthHarvests.reduce((sum, h) => sum + (h.honeyKg || 0), 0);
     return total;
   }, [harvests, currentMonth, currentYear]);
-  
+
   // Inspecciones esta semana
   const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
   const inspectionsThisWeek = inspections.filter(i => new Date(i.date) >= weekAgo).length;
-  
+
   // Próxima cosecha programada (tarea o cosecha futura)
   const nextHarvestDate = useMemo(() => {
     const now2 = new Date();
@@ -171,7 +165,7 @@ export default function Dashboard({
 
     return null;
   }, [harvests, tasks]);
-  
+
   // Alertas importantes
   const alerts = hives
     .filter(h => h.status === 'alerta' || h.status === 'sin_reina')
@@ -179,13 +173,13 @@ export default function Dashboard({
       const daysSinceInspection = Math.floor((now.getTime() - new Date(h.updatedAt).getTime()) / (1000 * 60 * 60 * 24));
       return {
         hive: h,
-        message: h.status === 'sin_reina' 
+        message: h.status === 'sin_reina'
           ? `Sin reina detectada hace ${daysSinceInspection} días`
           : `Nivel de varroa alto`,
         severity: h.status === 'sin_reina' ? 'warning' : 'danger'
       };
     });
-  
+
   // Actividad reciente - Construir desde datos reales del usuario
   const recentActivity = useMemo(() => {
     const activities: Array<{
@@ -244,7 +238,7 @@ export default function Dashboard({
       .sort((a, b) => b.date.getTime() - a.date.getTime())
       .slice(0, 8);
   }, [hives, inspections, harvests, tasks]);
-  
+
   // Próximas tareas (próximos 7 días)
   const upcomingTasks = tasks
     .filter(t => !t.completed && t.dueDate)
@@ -255,7 +249,7 @@ export default function Dashboard({
     })
     .sort((a, b) => new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime())
     .slice(0, 5);
-  
+
   // Datos para mini gráfico de producción (últimos 6 meses reales hacia atrás)
   const MONTH_SHORT_ES = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
   const nowRef = new Date();
@@ -276,12 +270,12 @@ export default function Dashboard({
     };
   });
   const hasHarvestData = harvests.length > 0;
-  
+
   const formatTimeAgo = (date: Date): string => {
     const diff = now.getTime() - date.getTime();
     const days = Math.floor(diff / (1000 * 60 * 60 * 24));
     const hours = Math.floor(diff / (1000 * 60 * 60));
-    
+
     if (days === 0) {
       if (hours === 0) return 'Hace menos de 1 hora';
       if (hours === 1) return 'Hace 1 hora';
@@ -290,12 +284,12 @@ export default function Dashboard({
     if (days === 1) return 'Ayer';
     return `Hace ${days} días`;
   };
-  
+
   const formatDueDate = (dateStr: string): string => {
     const date = new Date(dateStr);
     const diff = date.getTime() - now.getTime();
     const days = Math.floor(diff / (1000 * 60 * 60 * 24));
-    
+
     if (days === 0) return 'Hoy';
     if (days === 1) return 'Mañana';
     return `En ${days} días`;
@@ -310,14 +304,14 @@ export default function Dashboard({
     if (hours < 24) return `actualizado hace ${hours} h`;
     return `actualizado hace ${Math.floor(hours / 24)} d`;
   };
-  
+
   return (
     <div
       className={`transition-all duration-200 ease-in-out ${
         isTransitioning ? 'opacity-0 scale-98' : 'opacity-100 scale-100'
       }`}
     >
-    <motion.div 
+    <motion.div
       ref={ref}
       className="space-y-6"
       initial={{ opacity: 0 }}
@@ -335,7 +329,7 @@ export default function Dashboard({
               <p className="text-husk text-sm mt-1">{apiaryLocation}</p>
             )}
           </div>
-          
+
           {/* Selector de apiarios con ícono de tres líneas */}
           <div className="relative">
             <motion.button
@@ -594,7 +588,7 @@ export default function Dashboard({
             <div className="text-4xl">🐝</div>
           </div>
         </Card>
-        
+
         <Card delay={0.1} className="col-span-1">
           <div className="flex items-start justify-between">
             <div>
@@ -605,7 +599,7 @@ export default function Dashboard({
             <div className="text-4xl">🍯</div>
           </div>
         </Card>
-        
+
         <Card delay={0.2} className="col-span-1">
           <div className="flex items-start justify-between">
             <div>
@@ -616,7 +610,7 @@ export default function Dashboard({
             <div className="text-4xl">📝</div>
           </div>
         </Card>
-        
+
         <Card delay={0.3} className="col-span-1">
           <div className="flex items-start justify-between">
             <div>
@@ -639,7 +633,7 @@ export default function Dashboard({
           </div>
         </Card>
       </div>
-      
+
       {/* Fuerza técnica del apiario */}
       <ApiaryStrengthCard hives={hives} inspections={inspections} />
 
@@ -695,7 +689,7 @@ export default function Dashboard({
             </div>
           </motion.button>
         )}
-        
+
         {alerts.length === 0 ? (
           <div className="text-center py-8">
             <div className="text-5xl mb-3">✅</div>
@@ -784,13 +778,13 @@ export default function Dashboard({
           </div>
         </Card>
       )}
-      
+
       {/* Grid de 2 columnas para las siguientes secciones */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* 3. ACTIVIDAD RECIENTE */}
         <Card delay={0.6}>
           <h3 className="font-display text-xl font-bold text-cream mb-4">Actividad Reciente</h3>
-          
+
           {recentActivity.length === 0 ? (
             <div className="text-center py-8">
               <div className="text-5xl mb-3">📭</div>
@@ -817,7 +811,7 @@ export default function Dashboard({
             </div>
           )}
         </Card>
-        
+
         {/* 4. PRÓXIMAS TAREAS */}
         <Card delay={0.7}>
           <div className="flex items-center justify-between mb-4">
@@ -829,7 +823,7 @@ export default function Dashboard({
               Ver todas →
             </button>
           </div>
-          
+
           {upcomingTasks.length === 0 ? (
             <div className="text-center py-8">
               <div className="text-5xl mb-3">📋</div>
@@ -859,7 +853,7 @@ export default function Dashboard({
           )}
         </Card>
       </div>
-      
+
       {/* 4b. PRÓXIMOS RECORDATORIOS */}
       <Card delay={0.85}>
         <RemindersWidget
@@ -868,7 +862,7 @@ export default function Dashboard({
           onNavigate={() => onNavigate('calendario')}
         />
       </Card>
-      
+
       {/* 5. ACCESOS RÁPIDOS */}
       <Card delay={0.9}>
         <h3 className="font-display text-xl font-bold text-cream mb-4">Accesos Rápidos</h3>
@@ -882,7 +876,7 @@ export default function Dashboard({
             <div className="text-4xl mb-2">➕</div>
             <p className="text-sm font-semibold text-cream">Nueva Colmena</p>
           </motion.button>
-          
+
           <motion.button
             onClick={onAddInspection}
             className="p-6 rounded-xl bg-honey/10 border-2 border-honey/30 hover:bg-honey/20 hover:border-honey/50 transition-all text-center"
@@ -892,7 +886,7 @@ export default function Dashboard({
             <div className="text-4xl mb-2">📝</div>
             <p className="text-sm font-semibold text-cream">Registrar Inspección</p>
           </motion.button>
-          
+
           <motion.button
             onClick={() => onNavigate('produccion')}
             className="p-6 rounded-xl bg-honey/10 border-2 border-honey/30 hover:bg-honey/20 hover:border-honey/50 transition-all text-center"
@@ -902,7 +896,7 @@ export default function Dashboard({
             <div className="text-4xl mb-2">🍯</div>
             <p className="text-sm font-semibold text-cream">Registrar Cosecha</p>
           </motion.button>
-          
+
           <motion.button
             onClick={onAddTask}
             className="p-6 rounded-xl bg-honey/10 border-2 border-honey/30 hover:bg-honey/20 hover:border-honey/50 transition-all text-center"
@@ -914,7 +908,7 @@ export default function Dashboard({
           </motion.button>
         </div>
       </Card>
-      
+
       {/* Grid de 2 columnas para gráfico y clima */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* 6. MINI GRÁFICO DE PRODUCCIÓN */}
@@ -930,9 +924,9 @@ export default function Dashboard({
             <div className="h-48">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={productionData}>
-                  <XAxis 
-                    dataKey="label" 
-                    stroke="#b19a68" 
+                  <XAxis
+                    dataKey="label"
+                    stroke="#b19a68"
                     style={{ fontSize: '11px' }}
                     interval={0}
                     angle={-30}
@@ -940,7 +934,7 @@ export default function Dashboard({
                     height={50}
                   />
                   <YAxis stroke="#b19a68" style={{ fontSize: '12px' }} allowDecimals={false} />
-                  <Tooltip 
+                  <Tooltip
                     content={({ active, payload }) => {
                       if (!active || !payload || payload.length === 0) return null;
                       const data = payload[0]?.payload as any;
@@ -967,7 +961,7 @@ export default function Dashboard({
             </div>
           )}
         </Card>
-        
+
         {/* 7. CLIMA DEL APIARIO */}
         <Card delay={1.1}>
           <div className="flex items-center justify-between mb-4">
@@ -985,7 +979,7 @@ export default function Dashboard({
               </span>
             )}
           </div>
-          
+
           {weatherLoading && !weather ? (
             <div className="flex flex-col items-center justify-center py-10 gap-3">
               <div className="w-8 h-8 border-4 border-honey/20 border-t-honey rounded-full animate-spin" />
@@ -1037,7 +1031,7 @@ export default function Dashboard({
                    weather.condition.toLowerCase().includes('lluvia') ? '🌧️' : '⛅'}
                 </div>
               </div>
-              
+
               <div className="pt-4 border-t border-line">
                 <div className="flex items-center gap-2">
                   <span className="text-2xl">💧</span>
@@ -1047,7 +1041,7 @@ export default function Dashboard({
                   </div>
                 </div>
               </div>
-              
+
               {weather.wind !== undefined && (
                 <div className="pt-4 border-t border-line">
                   <div className="flex items-center gap-2">
@@ -1071,19 +1065,19 @@ export default function Dashboard({
           )}
         </Card>
       </div>
-      
+
       {/* 8. ESTADO DEL COLMENAR (mantener el original) */}
       <Card delay={1.2}>
         <motion.p className="tick-label" initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 1.3 }}>
           Estado General del Colmenar
         </motion.p>
-        
+
         <motion.div className="mt-3 flex items-end gap-3" initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 1.4, type: "spring", stiffness: 200 }}>
           <span className="font-display text-6xl font-black leading-none text-cream sm:text-7xl">{healthAnim}</span>
           <span className="font-display text-3xl font-bold text-honey">%</span>
           <span className="pb-1.5 text-sm text-husk">de colmenas en forma</span>
         </motion.div>
-        
+
         <motion.div className="mt-5 flex h-3 overflow-hidden rounded-full border border-line bg-ink" initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ delay: 1.5, duration: 0.8 }} style={{ transformOrigin: 'left' }}>
           {STATUS_ORDER.map((s, index) => {
             const count = hives.filter(h => h.status === s).length;
@@ -1100,7 +1094,7 @@ export default function Dashboard({
             );
           })}
         </motion.div>
-        
+
         <motion.div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-4" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.7 }}>
           {STATUS_ORDER.map((s, index) => {
             const count = hives.filter(h => h.status === s).length;

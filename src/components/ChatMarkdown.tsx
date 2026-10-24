@@ -1,9 +1,5 @@
-// Renderizador mínimo de Markdown para las respuestas del asistente.
-// Sin dependencias y sin innerHTML: todo se construye como nodos de React, así
-// que el texto del modelo nunca se interpreta como HTML.
-// Soporta: títulos (#), **negrita**, *cursiva*, `código`, listas con viñetas o
-// numeradas (con sangría), citas (>), separadores (---), bloques ``` y
-// enlaces [texto](https://…).
+
+
 import { Fragment, type ReactNode } from 'react';
 
 const INLINE_RE =

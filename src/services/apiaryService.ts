@@ -1,8 +1,5 @@
-// ============================================
-// SERVICIOS DE APIARIOS Y COLMENAS EN LOCALSTORAGE
-// ============================================
-// Toda lectura/escritura pasa por la capa central de almacenamiento
-// versionada (utils/storage.ts) con backups rotativos y migración.
+
+
 import type { PhotoData } from './photos';
 import type { Apiary, ApiaryCoordinates, HiveType } from '../types/apiary';
 export type { Apiary, ApiaryCoordinates, HiveType } from '../types/apiary';
@@ -37,23 +34,12 @@ export interface HiveWithApiary {
   updatedAt: string;
 }
 
-// ============================================
-// FUNCIONES AUXILIARES
-// ============================================
-
 const generateId = (): string => {
   return `apiary_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
 };
 
 const getSuffix = (userId: string, apiaryId: string): string => `_${userId}_${apiaryId}`;
 
-// ============================================
-// SERVICIOS DE APIARIOS
-// ============================================
-
-/**
- * Crear un nuevo apiario
- */
 export async function createApiary(
   userId: string,
   name: string,
@@ -65,7 +51,7 @@ export async function createApiary(
   address?: string,
 ): Promise<string> {
   console.log('🔍 [LOCALSTORAGE] === INICIO createApiary ===');
-  
+
   try {
     if (!userId) {
       throw new Error('userId es requerido');
@@ -73,7 +59,7 @@ export async function createApiary(
     if (!name || name.trim() === '') {
       throw new Error('name es requerido y no puede estar vacío');
     }
-    
+
     const apiaryData: Apiary = {
       id: generateId(),
       userId: userId,
@@ -82,8 +68,6 @@ export async function createApiary(
       updatedAt: new Date().toISOString(),
     };
 
-    // Solo se incluye `location` si hay texto real: si el usuario no da
-    // ubicación, el documento de Firestore no lleva el campo.
     if (location && location.trim()) {
       apiaryData.location = location.trim();
     }
@@ -121,7 +105,7 @@ export async function createApiary(
 
     console.log('✅ [LOCALSTORAGE] Apiario creado exitosamente');
     console.log('✅ [LOCALSTORAGE] ID del apiario:', apiaryData.id);
-    
+
     return apiaryData.id;
   } catch (error: any) {
     console.error('❌ [LOCALSTORAGE] Error al crear apiario:', error?.message || error);
@@ -129,9 +113,6 @@ export async function createApiary(
   }
 }
 
-/**
- * Obtener todos los apiarios del usuario
- */
 export async function getUserApiaries(userId: string): Promise<Apiary[]> {
   try {
     const apiaries = loadApiaries(userId);
@@ -143,9 +124,6 @@ export async function getUserApiaries(userId: string): Promise<Apiary[]> {
   }
 }
 
-/**
- * Obtener un apiario específico
- */
 export async function getApiary(userId: string, apiaryId: string): Promise<Apiary | null> {
   try {
     const apiaries = await getUserApiaries(userId);
@@ -156,9 +134,6 @@ export async function getApiary(userId: string, apiaryId: string): Promise<Apiar
   }
 }
 
-/**
- * Actualizar un apiario
- */
 export async function updateApiary(userId: string, apiaryId: string, updates: Partial<Apiary>): Promise<void> {
   try {
     const apiaries = loadApiaries(userId);
@@ -179,9 +154,6 @@ export async function updateApiary(userId: string, apiaryId: string, updates: Pa
   }
 }
 
-/**
- * Eliminar un apiario
- */
 export async function deleteApiary(userId: string, apiaryId: string): Promise<void> {
   try {
     const apiaries = loadApiaries(userId);
@@ -198,13 +170,6 @@ export async function deleteApiary(userId: string, apiaryId: string): Promise<vo
   }
 }
 
-// ============================================
-// SERVICIOS DE COLMENAS
-// ============================================
-
-/**
- * Crear una nueva colmena en un apiario
- */
 export async function createHive(
   userId: string,
   apiaryId: string,
@@ -233,9 +198,6 @@ export async function createHive(
   }
 }
 
-/**
- * Obtener todas las colmenas de un apiario
- */
 export async function getApiaryHives(userId: string, apiaryId: string): Promise<HiveWithApiary[]> {
   try {
     const suffix = getSuffix(userId, apiaryId);
@@ -248,9 +210,6 @@ export async function getApiaryHives(userId: string, apiaryId: string): Promise<
   }
 }
 
-/**
- * Obtener una colmena específica
- */
 export async function getHive(userId: string, apiaryId: string, hiveId: string): Promise<HiveWithApiary | null> {
   try {
     const hives = await getApiaryHives(userId, apiaryId);
@@ -261,9 +220,6 @@ export async function getHive(userId: string, apiaryId: string, hiveId: string):
   }
 }
 
-/**
- * Actualizar una colmena
- */
 export async function updateHive(userId: string, apiaryId: string, hiveId: string, updates: Partial<HiveWithApiary>): Promise<void> {
   try {
     const suffix = getSuffix(userId, apiaryId);
@@ -285,9 +241,6 @@ export async function updateHive(userId: string, apiaryId: string, hiveId: strin
   }
 }
 
-/**
- * Eliminar una colmena
- */
 export async function deleteHive(userId: string, apiaryId: string, hiveId: string): Promise<void> {
   try {
     const suffix = getSuffix(userId, apiaryId);
@@ -301,13 +254,6 @@ export async function deleteHive(userId: string, apiaryId: string, hiveId: strin
   }
 }
 
-// ============================================
-// SERVICIOS DE INSPECCIONES
-// ============================================
-
-/**
- * Crear una nueva inspección
- */
 export async function createInspection(userId: string, apiaryId: string, inspectionData: any): Promise<string> {
   try {
     const inspectionId = `inspection_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
@@ -322,7 +268,7 @@ export async function createInspection(userId: string, apiaryId: string, inspect
     const existingInspections = loadInspections(suffix);
     existingInspections.push(newInspection);
     saveInspections(existingInspections, suffix);
-    
+
     console.log('✅ [LOCALSTORAGE] Inspección creada:', inspectionId);
     return inspectionId;
   } catch (error: any) {
@@ -331,9 +277,6 @@ export async function createInspection(userId: string, apiaryId: string, inspect
   }
 }
 
-/**
- * Obtener todas las inspecciones de un apiario
- */
 export async function getApiaryInspections(userId: string, apiaryId: string): Promise<any[]> {
   try {
     const suffix = getSuffix(userId, apiaryId);
@@ -346,9 +289,6 @@ export async function getApiaryInspections(userId: string, apiaryId: string): Pr
   }
 }
 
-/**
- * Actualizar una inspección
- */
 export async function updateInspection(userId: string, apiaryId: string, inspectionId: string, updates: any): Promise<void> {
   try {
     const suffix = getSuffix(userId, apiaryId);
@@ -370,9 +310,6 @@ export async function updateInspection(userId: string, apiaryId: string, inspect
   }
 }
 
-/**
- * Eliminar una inspección
- */
 export async function deleteInspection(userId: string, apiaryId: string, inspectionId: string): Promise<void> {
   try {
     const suffix = getSuffix(userId, apiaryId);
@@ -386,13 +323,6 @@ export async function deleteInspection(userId: string, apiaryId: string, inspect
   }
 }
 
-// ============================================
-// SERVICIOS DE COSECHAS
-// ============================================
-
-/**
- * Crear una nueva cosecha
- */
 export async function createHarvest(userId: string, apiaryId: string, harvestData: any): Promise<string> {
   try {
     const harvestId = `harvest_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
@@ -416,9 +346,6 @@ export async function createHarvest(userId: string, apiaryId: string, harvestDat
   }
 }
 
-/**
- * Obtener todas las cosechas de un apiario
- */
 export async function getApiaryHarvests(userId: string, apiaryId: string): Promise<any[]> {
   try {
     const suffix = getSuffix(userId, apiaryId);
@@ -431,9 +358,6 @@ export async function getApiaryHarvests(userId: string, apiaryId: string): Promi
   }
 }
 
-/**
- * Actualizar una cosecha
- */
 export async function updateHarvest(userId: string, apiaryId: string, harvestId: string, updates: any): Promise<void> {
   try {
     const suffix = getSuffix(userId, apiaryId);
@@ -455,9 +379,6 @@ export async function updateHarvest(userId: string, apiaryId: string, harvestId:
   }
 }
 
-/**
- * Eliminar una cosecha
- */
 export async function deleteHarvest(userId: string, apiaryId: string, harvestId: string): Promise<void> {
   try {
     const suffix = getSuffix(userId, apiaryId);
@@ -471,13 +392,6 @@ export async function deleteHarvest(userId: string, apiaryId: string, harvestId:
   }
 }
 
-// ============================================
-// SERVICIOS DE TAREAS
-// ============================================
-
-/**
- * Crear una nueva tarea
- */
 export async function createTask(userId: string, apiaryId: string, taskData: any): Promise<string> {
   try {
     const taskId = `task_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
@@ -501,9 +415,6 @@ export async function createTask(userId: string, apiaryId: string, taskData: any
   }
 }
 
-/**
- * Obtener todas las tareas de un apiario
- */
 export async function getApiaryTasks(userId: string, apiaryId: string): Promise<any[]> {
   try {
     const suffix = getSuffix(userId, apiaryId);
@@ -516,9 +427,6 @@ export async function getApiaryTasks(userId: string, apiaryId: string): Promise<
   }
 }
 
-/**
- * Actualizar una tarea
- */
 export async function updateTask(userId: string, apiaryId: string, taskId: string, updates: any): Promise<void> {
   try {
     const suffix = getSuffix(userId, apiaryId);
@@ -540,9 +448,6 @@ export async function updateTask(userId: string, apiaryId: string, taskId: strin
   }
 }
 
-/**
- * Eliminar una tarea
- */
 export async function deleteTask(userId: string, apiaryId: string, taskId: string): Promise<void> {
   try {
     const suffix = getSuffix(userId, apiaryId);

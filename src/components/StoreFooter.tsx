@@ -1,11 +1,6 @@
 import { Link } from 'react-router-dom';
 import { CONTACT_EMAIL } from '../config';
 
-// ============================================================
-// Footer de la tienda: enlaces legales + copyright + contacto.
-// Estilo: fondo oscuro, texto gris, enlaces ámbar al hover.
-// ============================================================
-
 const LEGAL_LINKS = [
   { to: '/privacidad', label: 'Política de Privacidad' },
   { to: '/cookies', label: 'Política de Cookies' },

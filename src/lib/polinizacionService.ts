@@ -1,11 +1,4 @@
-// ============================================================
-// SERVICIO DE POLINIZACIÓN (Firestore)
-// ============================================================
-// Colección: `polinizacion`
-// Documentos: id = "POL-001" (secuencial por usuario). Cada usuario
-// lee/escribe sus propios contratos (userId coincide con auth.uid;
-// ver firestore.rules). Los admins pueden supervisar.
-// ============================================================
+
 
 import { sinUndefined } from './firestoreSafe';
 import { useEffect, useState } from 'react';
@@ -103,9 +96,6 @@ export async function savePolinizacion(
   if (id) {
     await updateDoc(ref, { ...sinUndefined(data), id: finalId, updatedAt: serverTimestamp() });
   } else {
-    // `id` se guarda DENTRO del documento, no solo como clave. El listener lo
-    // necesita para materializar el contrato; sin este campo el documento se
-    // escribia bien pero quedaba invisible en la lista.
     await setDoc(ref, { id: finalId, ...sinUndefined(data), createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
   }
   return { id: finalId, ...data, saved: true };
@@ -152,10 +142,7 @@ export function usePolinizacion(
         const list: ContratoPolinizacion[] = [];
         snap.forEach((d) => {
           const data = d.data() as Partial<ContratoPolinizacion>;
-          // El id canonico es el identificador del documento. Los contratos
-          // creados antes de que `id` se guardara dentro del documento no lo
-          // tienen en sus campos, asi que se usa d.id como fuente de verdad y
-          // el campo `id` queda solo como respaldo.
+
           const id = d.id || data.id;
           if (!id || !data.cliente || typeof data.cliente.nombre !== 'string') return;
           list.push({ ...(data as ContratoPolinizacion), id, saved: true });

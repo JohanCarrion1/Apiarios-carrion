@@ -1,29 +1,5 @@
-// ============================================================
-// CAPA ÚNICA DE ALMACENAMIENTO (Blindaje de persistencia)
-// ============================================================
-//
-// REGLA DE ORO: ninguna actualización de código puede borrar,
-// sobrescribir ni dejar inaccesibles los datos del usuario.
-//
-// Claves ESTABLES y versionadas con prefijo de usuario:
-//   panal_v1_user_${userId}_hives
-//   panal_v1_user_${userId}_nuclei
-//   panal_v1_user_${userId}_inspections
-//   panal_v1_user_${userId}_breeding
-//   panal_v1_user_${userId}_inventory
-//   panal_v1_user_${userId}_harvests
-//   panal_v1_user_${userId}_tasks
-//   panal_v1_user_${userId}_queens
-//   panal_v1_user_${userId}_settings
-// Para datos por apiario se añade el sufijo: ..._hives_${apiaryId}
-//
-// PROHIBIDO usar claves sin prefijo de usuario o sin versión.
-// PROHIBIDO localStorage.removeItem sobre datos de usuario, salvo
-// clearUserData() ("Borrar todos mis datos" en Ajustes).
-//
-// Backups rotativos ANTES de cada escritura (3 versiones fechadas).
-// Si al cargar el JSON está corrupto se restaura desde el backup.
-// ============================================================
+
+
 import { auth } from '../lib/firebase';
 import { ADMIN_EMAILS } from '../config';
 import { sortByEntityCode } from './entityCode';
@@ -32,33 +8,10 @@ export const STORAGE_VERSION = 'panal_v1';
 
 const isDev = typeof import.meta !== 'undefined' && import.meta.env?.DEV === true;
 
-// Claves ya leídas en esta sesión (si una clave no se ha leído aún y se
-// intenta sobrescribir con un array vacío, se bloquea la escritura para
-// evitar que un useEffect de montaje borre datos existentes).
 const sessionReadKeys = new Set<string>();
 
-// Hidratación en curso (Firestore → caché local).
-//
-// Mientras la hidratación está volcando, una clave que todavía no existe en
-// local NO significa "el usuario lo borró": significa "aún no ha llegado del
-// servidor". Sin este flag, un arranque con caché parcial montaría la app,
-// escribiría `[]` en esas claves y la guardia anti-borrado no la salvaría
-// porque `existing` sería `undefined` → se subiría una vaciación falsa a
-// Firestore y se pisaría el dato bueno del servidor.
-//
-// Con el flag activo esas escrituras vacías de claves aún no leídas se
-// bloquean hasta que la hidratación termine. Después, una vaciación real
-// (el usuario borró todo) vuelve a permitirse con normalidad.
 let hydrationInProgress = false;
 
-// Claves que la app escribió MIENTRAS la hidratación estaba en curso.
-//
-// Servir para que `hydrateEntity` no pise con su instantánea (leída del
-// servidor antes de que el usuario tocara nada) un valor que el usuario acaba
-// de cambiar en los pocos segundos que tarda en bajar todo. El dato del
-// usuario ya está en localStorage y —si la escritura no llevaba `sync: false`—
-// también en Firestore, así que sobrescribirlo con lo leído haría que el
-// cambio desapareciera de la pantalla nada más aplicarse.
 const writesDuringHydration = new Set<string>();
 
 export const setHydrationInProgress = (value: boolean): void => {
@@ -66,28 +19,11 @@ export const setHydrationInProgress = (value: boolean): void => {
   if (!value) writesDuringHydration.clear();
 };
 
-/**
- * ¿Se escribió esta clave desde que empezó la hidratación actual?
- *
- * Acepta el mismo `DataOpts` que `saveData`; la clave se resuelve con
- * `entityKey`, así que da igual si quien escribió usó el sufijo heredado
- * (`_uid_apiaryId`) o el par `userId + apiaryId`.
- */
 export const wasWrittenDuringHydration = (key: string, opts: DataOpts = {}): boolean =>
   writesDuringHydration.has(
     entityKey(key, { userId: opts.userId, apiaryId: opts.apiaryId, suffix: opts.suffix })
   );
 
-// ------------------------------------------------------------
-// TTL de la caché de hidratación (evita re-leer Firestore sin necesidad)
-// ------------------------------------------------------------
-// Marca de tiempo de la última hidratación COMPLETA de un usuario. Si la
-// caché local se hidrató hace menos de `HYDRATION_TTL_MS`, `hydrateUserData`
-// se salta la consulta a Firestore y sirve lo que ya hay en localStorage. En
-// picos de tráfico (10k usuarios concurrentes) esto elimina una avalancha de
-// lecturas repetidas al recargar/entrar varias veces en pocos minutos: la
-// ventana de 5 min acota lo desactualizado que puede quedar un cambio hecho en
-// otro dispositivo, y `rehydrateUserData` (sincronizar ahora) siempre fuerza.
 export const HYDRATION_TTL_MS = 5 * 60 * 1000;
 
 const hydrationStampKey = (userId: string): string =>
@@ -113,10 +49,6 @@ export const saveHydratedAt = (userId: string, ts: number = Date.now()): void =>
     /* sin espacio: el TTL simplemente no aplica */
   }
 };
-
-// ------------------------------------------------------------
-// Utilidades
-// ------------------------------------------------------------
 
 export const getCurrentUserId = (): string => {
   if (auth && auth.currentUser) {
@@ -162,21 +94,11 @@ const stampToLabel = (stamp: string): string => {
   return time ? `${date} ${time}` : date;
 };
 
-// ------------------------------------------------------------
-// Construcción de claves versionadas
-// ------------------------------------------------------------
-
 export const getUserKey = (key: string, userId?: string): string => {
   const uid = userId || getCurrentUserId();
   return `${STORAGE_VERSION}_user_${uid}_${key}`;
 };
 
-/**
- * Construye la clave versionada para una entidad.
- * @param entity  nombre de entidad (hives, nuclei, inspections, breeding, ...)
- * @param scope   sufijo: puede ser '_uid_apiaryId', '_apiaryId' o ''
- * @param userId  uid del usuario (por defecto el actual)
- */
 export const buildEntityKey = (entity: string, scope = '', userId?: string): string => {
   const uid = userId || getCurrentUserId();
   let scoped = scope || '';
@@ -202,10 +124,6 @@ export const entityKey = (entity: string, opts: EntityKeyOpts = {}): string => {
   const scope = opts.apiaryId ? `_${opts.apiaryId}` : (opts.suffix || '');
   return buildEntityKey(entity, scope, uid);
 };
-
-// ------------------------------------------------------------
-// Backups rotativos (3 versiones fechadas)
-// ------------------------------------------------------------
 
 const backupPrefixFor = (storageKey: string): string => {
   const marker = '_user_';
@@ -268,10 +186,6 @@ const latestValidBackup = (
   return null;
 };
 
-// ------------------------------------------------------------
-// Evento para avisar con toast de una restauración desde backup
-// ------------------------------------------------------------
-
 export const DATA_RESTORED_EVENT = 'panal:data-restored';
 
 export interface DataRestoredInfo {
@@ -298,15 +212,6 @@ export const onDataRestored = (listener: (info: DataRestoredInfo) => void): (() 
   window.addEventListener(DATA_RESTORED_EVENT, handler);
   return () => window.removeEventListener(DATA_RESTORED_EVENT, handler);
 };
-
-// ------------------------------------------------------------
-// PUENTE DE SINCRONIZACIÓN CON FIRESTORE
-// ------------------------------------------------------------
-// La capa única de almacenamiento (localStorage) sigue siendo la caché de
-// lectura síncrona de TODA la app, pero cuando hay sesión activa una entidad
-// autorizada (Firestore como fuente de verdad) se replica vía un handler
-// registrado por `firestoreSync`. Si no hay handler (sesión anónima / offline)
-// la app funciona exactamente igual que antes.
 
 /** Entidades de datos del apicultor que se replican a Firestore. */
 export const SYNC_ENTITIES = new Set([
@@ -380,10 +285,6 @@ const notifySync = (
   const { userId, apiaryId } = deriveSyncScope(key, opts);
   if (userId === 'anonymous') return;
   try {
-    // El handler puede devolver una promesa (escritura real en Firestore). Sin
-    // capturarla, un setDoc rechazado se convertía en promesa no manejada y el
-    // fallo quedaba invisible: la UI mostraba el estado nuevo y al recargar
-    // volvía el anterior.
     const result = syncHandler({ entity: key, userId, apiaryId, items, removed });
     if (result && typeof (result as Promise<void>).catch === 'function') {
       (result as Promise<void>).catch((error) => {
@@ -394,10 +295,6 @@ const notifySync = (
     console.error('[STORAGE] Error notificando sincronización:', error);
   }
 };
-
-// ------------------------------------------------------------
-// NÚCLEO: loadData / saveData (TODO pasa por aquí)
-// ------------------------------------------------------------
 
 const readFromKey = <T>(storageKey: string, fallback: T, entity: string): T => {
   const raw = localStorage.getItem(storageKey);
@@ -436,17 +333,10 @@ export interface DataOpts {
   userId?: string;
   apiaryId?: string;
   force?: boolean;
-  /**
-   * false → guarda en localStorage pero NO notifica a Firestore. Se usa
-   * durante la hidratación (remoto → local) y antes de que termine, para no
-   * reescribir el servidor con el estado local viejo de esta sesión.
-   */
+
   sync?: boolean;
 }
 
-/**
- * Lee datos versionados de una entidad del usuario actual.
- */
 export const loadData = <T>(key: string, fallback: T, opts: DataOpts = {}): T => {
   const storageKey = entityKey(key, {
     userId: opts.userId,
@@ -459,15 +349,6 @@ export const loadData = <T>(key: string, fallback: T, opts: DataOpts = {}): T =>
 const writeToKey = <T>(storageKey: string, data: T, entity: string, force = false): boolean => {
   const newRaw = JSON.stringify(data);
 
-  // Guardia anti-borrado: si esta clave NO se ha leído aún en esta sesión y
-  // ya existe contenido no vacío, NO permitir escribir un valor vacío
-  // (protege contra useEffects de inicialización que reinician con []).
-  //
-  // Segundo caso: mientras la hidratación sigue en curso, una clave que ni
-  // siquiera existe en local también se considera protegida. Es el hueco que
-  // deja el primer caso (`existing === undefined` lo deja pasar): la app puede
-  // montar con caché parcial y vaciar claves que Firestore todavía no ha
-  // entregado.
   if (!force && !sessionReadKeys.has(storageKey)) {
     const existingRaw = localStorage.getItem(storageKey);
     const existing = safeParse(existingRaw);
@@ -484,15 +365,8 @@ const writeToKey = <T>(storageKey: string, data: T, entity: string, force = fals
     }
   }
 
-  // Sin cambios → no se reescribe ni se notifica a Firestore. Sin este corte,
-  // cada arranque la hidratación (remoto → local) y los efectos de montaje
-  // re-suben una docena de documentos con exactamente el mismo contenido:
-  // tráfico y cuota gratuitos, y cada escritura redundante es una oportunidad
-  // más de pisar por accidente los datos de otro dispositivo.
   const previousRaw = localStorage.getItem(storageKey);
   if (previousRaw === newRaw) {
-    // Se marca como leída: el contenido ya está ahí y conocido, y así la
-    // guardia anti-borrado no bloqueará después una vaciación legítima.
     sessionReadKeys.add(storageKey);
     if (isDev) {
       console.log(`[STORAGE] skip ${entity}: sin cambios`);
@@ -508,8 +382,7 @@ const writeToKey = <T>(storageKey: string, data: T, entity: string, force = fals
   try {
     localStorage.setItem(storageKey, newRaw);
     sessionReadKeys.add(storageKey);
-    // Escritura real durante la hidratación → `hydrateEntity` no debe pisarla
-    // con su instantánea anterior.
+
     if (hydrationInProgress) writesDuringHydration.add(storageKey);
     if (isDev) {
       console.log(`[STORAGE] save ${entity}${storageKey.includes(`_backup_`) ? '' : ''}: ${countRecords(data)} registros`);
@@ -523,10 +396,6 @@ const writeToKey = <T>(storageKey: string, data: T, entity: string, force = fals
   }
 };
 
-/**
- * Guarda datos versionados de una entidad del usuario actual (con backup
- * rotativo de la versión anterior).
- */
 export const saveData = <T>(key: string, data: T, opts: DataOpts = {}): void => {
   const storageKey = entityKey(key, {
     userId: opts.userId,
@@ -538,10 +407,6 @@ export const saveData = <T>(key: string, data: T, opts: DataOpts = {}): void => 
     notifySync(key, Array.isArray(data) ? data : [data], opts);
   }
 };
-
-// ------------------------------------------------------------
-// API heredada (mantiene compatibilidad con el resto de la app)
-// ------------------------------------------------------------
 
 export const saveToStorage = <T>(key: string, data: T, suffix: string = ''): void =>
   saveData(key, data, { suffix });
@@ -563,13 +428,6 @@ export const removeFromStorage = (key: string, suffix: string = ''): void => {
   notifySync(key, [], { suffix }, true);
 };
 
-// ------------------------------------------------------------
-// Entidades de datos (wrappers sobre loadData/saveData)
-// ------------------------------------------------------------
-
-// Colmenas (por apiario). El load ordena por código numérico (C-2 antes que
-// C-10) para que el honeycomb salga en orden secuencial y no por orden de
-// inserción, que se desordena al transferir o recargar.
 export const saveHives = (hives: any[], suffix: string = '') => saveData('hives', hives, { suffix });
 export const loadHives = (suffix: string = ''): any[] =>
   sortByEntityCode(loadData('hives', [] as any[], { suffix }));
@@ -582,10 +440,7 @@ export const loadNuclei = (suffix: string = ''): any[] =>
 // Inspecciones (por apiario)
 export const saveInspections = (inspections: any[], suffix: string = '') => saveData('inspections', inspections, { suffix });
 export const loadInspections = (suffix: string = '') => loadData('inspections', [] as any[], { suffix });
-/* Diario de campo de la pestaña Cuaderno (por apiario). Entidad PROPIA: el
-   esquema del Cuaderno (hora, temperatura, comportamiento, observaciones…)
-   no es el de 'inspections' (parte de colmena: cría, miel, varroa…), así que
-   no comparten clave ni esquema. */
+
 export const saveCuadernoInspections = (inspections: any[], suffix: string = '') => saveData('cuadernoInspections', inspections, { suffix });
 export const loadCuadernoInspections = (suffix: string = '') => loadData('cuadernoInspections', [] as any[], { suffix });
 
@@ -619,17 +474,9 @@ export const saveTreatments = (treatments: any[], userId: string, apiaryId: stri
 export const loadTreatments = (userId: string, apiaryId: string): any[] =>
   loadData('treatments', [] as any[], { userId, apiaryId });
 
-// Entidades del calendario que se migraron de "por usuario" a "por apiario".
-// Antes vivían en una clave sin apiario (`..._events`) y por eso nunca se
-// sincronizaron con Firestore. La migración COPIA (no mueve) los datos
-// heredados al ámbito del apiario activo, y es no destructiva: si el destino ya
-// existe, no se toca. Así nada se borra al registrar.
 const LEGACY_CALENDAR_ENTITIES = ['events', 'recurringTasks', 'flowering', 'eventTemplates'] as const;
 
 export const migrateLegacyCalendarScope = (userId: string, apiaryId: string): void => {
-  // Marcador por usuario: la migración corre UNA sola vez. Sin esto, la clave
-  // legacy seguiría poblada y al cambiar de apiario el calendario se copiaría
-  // también al apiario nuevo, duplicando eventos.
   const markerKey = `${STORAGE_VERSION}_user_${userId}_calendarMigrated`;
   if (localStorage.getItem(markerKey) === '1') return;
 
@@ -669,8 +516,6 @@ export const migrateLegacyCalendarScope = (userId: string, apiaryId: string): vo
 export const saveReminders = (reminders: any[]) => saveData('reminders', reminders);
 export const loadReminders = () => loadData('reminders', [] as any[]);
 
-// Notificaciones (por usuario). Tope de 50: la campanita es una cola de
-// avisos, no un histórico, y así el documento de userData nunca engorda.
 export const saveNotifications = (notifications: any[]) => saveData('notifications', notifications.slice(0, 50));
 export const loadNotifications = () => loadData('notifications', [] as any[]);
 
@@ -692,10 +537,6 @@ export const loadAnnualGoal = () => loadData('annualGoal', 100 as number);
 export const saveBasePrice = (price: number) => saveData('basePrice', price);
 export const loadBasePrice = () => loadData('basePrice', 25 as number);
 
-// Historial del Asistente IA (por usuario). Es un OBJETO único
-// (`{ conversaciones, activaId }`), no un array: se sincroniza como campo del
-// documento userData/{uid} y —al usar la clave versionada estándar— entra
-// automáticamente en las copias de seguridad y en "Borrar todos mis datos".
 export const saveConversacionesIA = (estado: unknown, userId?: string): void =>
   saveData('conversacionesIA', estado, { userId });
 export const loadConversacionesIA = <T>(fallback: T, userId?: string): T =>
@@ -711,8 +552,6 @@ export const saveWeatherCache = (cache: any, userId?: string) =>
 export const loadWeatherCache = (userId?: string): any =>
   loadData('weatherCache', null, { userId: userId || getCurrentUserId() });
 
-// Tienda — catálogo y carrito (por usuario)
-// Claves: panal_v1_user_${userId}_products y panal_v1_user_${userId}_cart
 export const loadStoreProducts = (userId?: string): any[] =>
   loadData('products', [] as any[], { userId: userId || getCurrentUserId() });
 export const saveStoreProducts = (products: any[], userId?: string): void =>
@@ -723,87 +562,51 @@ export const loadStoreCart = (userId?: string): any[] =>
 export const saveStoreCart = (cart: any[], userId?: string): void =>
   saveData('cart', cart, { userId: userId || getCurrentUserId() });
 
-// Flag de migración: primer plano de la reina fecundada. Se marca una sola
-// vez por usuario para reemplazar la imagen vieja del catálogo guardado.
 export const loadReinaCloseMigrated = (userId?: string): boolean =>
   loadData('reinaCloseMigrated', false as boolean, { userId: userId || getCurrentUserId() });
 export const saveReinaCloseMigrated = (userId?: string): void =>
   saveData('reinaCloseMigrated', true, { userId: userId || getCurrentUserId() });
 
-// Flag de migración (v9): imagen real del "Núcleo 4 bastidores" (colmena de
-// 4 marcos con abejas visibles). Se marca una sola vez por usuario para
-// reemplazar la imagen vieja del catálogo guardado.
 export const loadNucleo4ImageMigrated = (userId?: string): boolean =>
   loadData('nucleo4ImageMigrated', false as boolean, { userId: userId || getCurrentUserId() });
 export const saveNucleo4ImageMigrated = (userId?: string): void =>
   saveData('nucleo4ImageMigrated', true, { userId: userId || getCurrentUserId() });
 
-// Flag de migración (v10): imágenes Unsplash de los 13 productos de la
-// categoría "Herramientas para apicultura" (hojas de cera, jaulas, ahumador,
-// etc.). Se marca una sola vez por usuario para reemplazar las imágenes
-// genéricas guardadas del catálogo por las URLs asignadas en el semilla.
 export const loadToolImagesMigrated = (userId?: string): boolean =>
   loadData('toolImagesMigrated', false as boolean, { userId: userId || getCurrentUserId() });
 export const saveToolImagesMigrated = (userId?: string): void =>
   saveData('toolImagesMigrated', true, { userId: userId || getCurrentUserId() });
 
-// Flag de migración (v11): imagen real de "Miel en panal" (panal dorado con
-// miel, desde Adobe Stock). Se marca una sola vez por usuario para reemplazar
-// la imagen genérica guardada del catálogo por la nueva.
 export const loadMielPanalImageMigrated = (userId?: string): boolean =>
   loadData('mielPanalImageMigrated', false as boolean, { userId: userId || getCurrentUserId() });
 export const saveMielPanalImageMigrated = (userId?: string): void =>
   saveData('mielPanalImageMigrated', true, { userId: userId || getCurrentUserId() });
 
-// Flag de migración (v12): imagen real de "Miel en panal" con URL directa de
-// Brave Search (panal dorado con miel). Se marca una sola vez por usuario para
-// reemplazar la imagen anterior guardada del catálogo por la nueva.
 export const loadMielPanalBraveMigrated = (userId?: string): boolean =>
   loadData('mielPanalBraveMigrated', false as boolean, { userId: userId || getCurrentUserId() });
 export const saveMielPanalBraveMigrated = (userId?: string): void =>
   saveData('mielPanalBraveMigrated', true, { userId: userId || getCurrentUserId() });
 
-// Flag de migración (v13): imagen real de "Miel en panal" con URL directa de
-// ladrondemiel.com (panal de miel cortado). Se marca una sola vez por usuario
-// para reemplazar la imagen anterior guardada del catálogo por la nueva.
 export const loadMielPanalDirectMigrated = (userId?: string): boolean =>
   loadData('mielPanalDirectMigrated', false as boolean, { userId: userId || getCurrentUserId() });
 export const saveMielPanalDirectMigrated = (userId?: string): void =>
   saveData('mielPanalDirectMigrated', true, { userId: userId || getCurrentUserId() });
 
-// Flag de migración (v14): imagen real de "Miel en panal" con URL de
-// Cloudinary (panal de miel cortado). Se marca una sola vez por usuario para
-// reemplazar la imagen anterior guardada del catálogo por la nueva.
 export const loadMielPanalCloudinaryMigrated = (userId?: string): boolean =>
   loadData('mielPanalCloudinaryMigrated', false as boolean, { userId: userId || getCurrentUserId() });
 export const saveMielPanalCloudinaryMigrated = (userId?: string): void =>
   saveData('mielPanalCloudinaryMigrated', true, { userId: userId || getCurrentUserId() });
 
-// Flag de migración (v15): imagen real de "Miel en panal" con URL directa de
-// Imgur (panal de miel). Se marca una sola vez por usuario para reemplazar la
-// imagen anterior guardada del catálogo por la nueva.
 export const loadMielPanalImgurMigrated = (userId?: string): boolean =>
   loadData('mielPanalImgurMigrated', false as boolean, { userId: userId || getCurrentUserId() });
 export const saveMielPanalImgurMigrated = (userId?: string): void =>
   saveData('mielPanalImgurMigrated', true, { userId: userId || getCurrentUserId() });
 
-/* ---------------------------------------------------------------------------
-   Catálogo GLOBAL de administración (fuente única del panel /tienda/admin).
-   Es el catálogo que ve la tienda pública: cuando existe, la tienda lee de
-   aquí y las ediciones del admin aparecen de inmediato. Consta de:
-   - panal_v1_admin_products   (catálogo)
-   - panal_v1_finalCatalog_migrated  (migración one-shot del catálogo previo)
-   --------------------------------------------------------------------------- */
 export const PRODUCTS_STORAGE_KEY = 'panal_v1_admin_products';
 export const ADMIN_PRODUCTS_KEY = PRODUCTS_STORAGE_KEY;
 export const ADMIN_ORDERS_KEY = 'panal_v1_admin_orders';
 const ADMIN_FINAL_CATALOG_FLAG = 'panal_v1_finalCatalog_migrated';
 
-/**
- * Evento lanzado tras guardar el catálogo en el panel admin. La tienda
- * pública /tienda lo escucha para refrescar sus productos al instante
- * (sin recargar, incluso en otra pestaña mediante el evento 'storage').
- */
 export const PRODUCTS_UPDATED_EVENT = 'products-updated';
 
 const notifyProductsUpdated = (products: any[]): void => {
@@ -883,12 +686,6 @@ export const saveAdminOrders = (orders: any[]): void => {
   }
 };
 
-/**
- * Migración one-shot: lleva el catálogo persistido previo del vendedor
- * (panal_v1_user_*_products) al catálogo admin global. Así el panel arranca
- * con los productos reales de la tienda y la tienda pública pasa a leer el
- * catálogo global. No se ejecuta si ya se migró o si ya existe catálogo global.
- */
 export const migrateCatalogToAdmin = (): void => {
   try {
     if (localStorage.getItem(ADMIN_FINAL_CATALOG_FLAG) === '1') return;
@@ -949,11 +746,6 @@ export const saveActiveApiaryId = (apiaryId: string | null, userId?: string): vo
 // Alias compatibles con el flujo actual (navegación)
 export const saveLastActiveApiarioId = saveActiveApiaryId;
 
-// Último apiario activo (clave documentada en FLUJO-INICIO.md):
-//   panal_v1_user_${userId}_lastActiveApiaryId
-// Se actualiza cada vez que el usuario entra/cambia de apiario. Si la
-// clave es corrupta o está vacía, se resuelve desde el apiario activo
-// legado y, en último término, al primer apiario de la lista.
 export const getLastActiveApiaryKey = (userId: string): string =>
   `${STORAGE_VERSION}_user_${userId}_lastActiveApiaryId`;
 
@@ -982,15 +774,6 @@ export const saveLastActiveApiaryId = (apiaryId: string | null, userId?: string)
   }
 };
 
-// Ruta de la última sección visitada (por usuario), unificada para TODA la app:
-//   panal_v1_user_${userId}_lastView
-// Guarda el id de la sección del dashboard (p. ej. 'colmenas', 'tareas') o el
-// destino de la tienda (LAST_VIEW_STORE → '/tienda'). Se escribe en el MISMO
-// handler de navegación cada vez que el usuario cambia de sección/tab (sin
-// debounce). Se lee al montar el dashboard tras resolver la sesión activa para
-// abrir en la última sección guardada, y en HomeRedirect para decidir entre
-// /tienda o /dashboard al entrar a la app. NO se borra al cerrar sesión (al
-// reingresar el usuario retoma donde quedó).
 export const LAST_VIEW_STORE = 'tienda';
 export const getLastViewKey = (userId: string): string =>
   `${STORAGE_VERSION}_user_${userId}_lastView`;
@@ -1056,8 +839,6 @@ export const loadBreedingLots = (userId: string, apiaryId: string): any[] =>
 export const saveBreedingLots = (lots: any[], userId: string, apiaryId: string): void =>
   saveData('breeding', lots, { userId, apiaryId });
 
-// Fecundadores / baby nucs (por usuario y apiario)
-// Clave: panal_v1_user_${userId}_fecundadores_${apiaryId}
 export const getFecundadoresKey = (userId: string, apiaryId: string): string =>
   entityKey('fecundadores', { userId, apiaryId });
 export const loadFecundadores = (userId: string, apiaryId: string): any[] =>
@@ -1099,10 +880,6 @@ export const saveInventory = (items: any[], userId: string): void =>
 // Historial de transferencias (por usuario)
 export const getTransferHistoryKey = (userId: string): string =>
   entityKey('transferHistory', { userId });
-
-// ------------------------------------------------------------
-// MIGRACIÓN AUTOMÁTICA
-// ------------------------------------------------------------
 
 const LEGACY_ENTITY_MAP: Record<string, string> = {
   hives: 'hives',
@@ -1240,11 +1017,6 @@ const parseLegacyKey = (
   return null;
 };
 
-/**
- * Migra claves heredadas (sin versión) a las claves versionadas
- * panal_v1_user_${userId}_${entity}. NUNCA borra la clave vieja
- * (queda como respaldo). Solo copia si la nueva está vacía.
- */
 export const runMigrations = (userId?: string): void => {
   const fallbackUserId = userId || getCurrentUserId();
   console.log('🔄 [MIGRATION] Iniciando migración de claves legado → versionadas...');
@@ -1301,10 +1073,6 @@ export const migrateOldData = (): void => {
   runMigrations();
 };
 
-// ------------------------------------------------------------
-// LIMPIEZA DE DATOS DEL USUARIO ("Borrar todos mis datos")
-// ------------------------------------------------------------
-
 const removeKeyAndBackups = (storageKey: string): void => {
   const keys = [storageKey, ...listBackups(storageKey).map((b) => b.key)];
   keys.forEach((k) => {
@@ -1316,16 +1084,6 @@ const removeKeyAndBackups = (storageKey: string): void => {
   });
 };
 
-/**
- * Elimina TODOS los datos del usuario actual (incl. backups). Única
- * función autorizada a borrar datos del usuario; se invoca desde
- * "Borrar todos mis datos" en Ajustes, con doble confirmación.
- */
-/**
- * Elimina los datos asociados a un APIARIO concreto (uso explícito desde
- * la eliminación de un apiario). Borra claves versionadas, backups y las
- * claves legado equivalentes, sin tocar el resto de datos del usuario.
- */
 export const removeApiaryData = (userId: string, apiaryId: string): void => {
   ['hives', 'nuclei', 'inspections', 'tasks', 'harvests'].forEach((entity) => {
     removeFromStorage(entity, `_${userId}_${apiaryId}`);
@@ -1375,10 +1133,6 @@ export const clearUserData = (): void => {
   console.log('✅ [STORAGE] Datos del usuario limpiados');
 };
 
-// ------------------------------------------------------------
-// EXPORTAR / IMPORTAR
-// ------------------------------------------------------------
-
 export interface ExportPayload {
   app: 'panal';
   version: 1;
@@ -1387,10 +1141,6 @@ export interface ExportPayload {
   data: Record<string, string>;
 }
 
-/**
- * Genera un JSON con TODOS los datos del usuario (todas las claves
- * versionadas + claves legado relacionadas + ajustes compartidos).
- */
 export const exportUserData = (): ExportPayload => {
   const uid = getCurrentUserId();
   const data: Record<string, string> = {};
@@ -1429,10 +1179,6 @@ const isPanalBackup = (payload: unknown): payload is ExportPayload => {
   );
 };
 
-/**
- * Restaura un backup importado. Valida la estructura mínima antes de
- * aplicar. Devuelve el número de claves aplicadas.
- */
 export const importUserData = (
   payload: unknown
 ): { applied: number; keys: string[]; errors: string[] } => {

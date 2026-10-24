@@ -1,9 +1,4 @@
-// ============================================================
-// TESTS DE REGLAS DE FIRESTORE
-// ============================================================
-// Qué se busca: que el aislamiento por propietario (userId/clienteUid) y por
-// rol de admin (config/admins) se cumpla de verdad, y sobre todo que NO se
-// pueda saltarse. Estos casos son los que la app asume en cada pantalla.
+
 
 import { test, before, after, beforeEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
@@ -73,9 +68,6 @@ function cotizacionValida(over = {}) {
   };
 }
 
-/* ================================================================
-   PEDIDOS — el flujo de pago con Yape
-   ================================================================ */
 describe('pedidos', () => {
   test('un cliente puede crear SU propio pedido válido', async () => {
     const db = como(entorno, USUARIO_A).firestore();
@@ -248,9 +240,6 @@ describe('pedidos', () => {
   });
 });
 
-/* ================================================================
-   COTIZACIONES — POS exclusivo de admins
-   ================================================================ */
 describe('cotizaciones', () => {
   test('un cliente NO puede leer cotizaciones', async () => {
     await sembrar(entorno, (db) => db.doc('cotizaciones/COT-001').set(cotizacionValida()));
@@ -293,16 +282,7 @@ describe('cotizaciones', () => {
   });
 });
 
-/* ================================================================
-   LISTA DE ADMINS — la única fuente de privilegio
-   ================================================================ */
 describe('config/admins', () => {
-  /* La lista tiene DOS niveles de permiso:
-   *   - `ownerEmail` (cuenta predeterminada) → administra la lista.
-   *   - cualquier otro admin de `emails`     → solo entra al panel.
-   * Estos tests fijan que el veto se aplica en el SERVIDOR, no solo en la UI:
-   * un admin añadido que manipule el cliente recibe PERMISSION_DENIED. */
-
   /** Documento de update tal y como lo escribe addAdminEmail/removeAdminEmail. */
   const update = (emails, over = {}) => ({
     emails,
@@ -370,8 +350,6 @@ describe('config/admins', () => {
   });
 
   test('un admin AÑADIDO puede seguir usando el resto del panel', async () => {
-    // El veto es solo sobre la lista de admins: no debe afectar a cotizaciones
-    // ni pedidos, que es justamente "solo tiene acceso admin".
     await sembrarAdmins(entorno, [ADMIN.email, ADMIN_SECUNDARIO.email]);
     const db = comoAdminSecundario(entorno).firestore();
     await assertSucceeds(db.doc('config/admins').get());
@@ -381,8 +359,7 @@ describe('config/admins', () => {
   test('la cuenta predeterminada NO puede quitarse a sí misma', async () => {
     await sembrarAdmins(entorno, [ADMIN.email, ADMIN_SECUNDARIO.email]);
     const db = comoAdmin(entorno).firestore();
-    // Aunque quede más de un admin, el propietario es intocable: es quien
-    // puede volver a gestionar la lista.
+
     await assertFails(db.doc('config/admins').set(update([ADMIN_SECUNDARIO.email])));
   });
 
@@ -394,8 +371,6 @@ describe('config/admins', () => {
   });
 
   test('NO se puede cambiar quién es la cuenta predeterminada', async () => {
-    // Si se pudiera, quien hoy es propietario podría reasignar el cargo y dejar
-    // la lista sin gestor. El valor se lee de `resource` (estado previo).
     const db = comoAdmin(entorno).firestore();
     await assertFails(
       db.doc('config/admins').set(
@@ -405,8 +380,6 @@ describe('config/admins', () => {
   });
 
   test('un update sin ownerEmail se rechaza (documento sin backfill)', async () => {
-    // Si el documento de producción aún no tiene el campo, ningún update debe
-    // colarse: falla `keys().hasAll` y, sobre todo, `isAdminOwner()`.
     const db = comoAdmin(entorno).firestore();
     await assertFails(
       db.doc('config/admins').set({
@@ -433,12 +406,6 @@ describe('config/admins', () => {
   });
 
   test('el formato de los correos nuevos lo valida el cliente, no las reglas', async () => {
-    // El lenguaje de reglas NO tiene iteradores (`all()`/`map()` no existen),
-    // así que solo se puede validar el elemento 0. Este test fija esa
-    // limitación de forma explícita para que nadie dé por hecho lo contrario:
-    // un correo inválido en posiciones 1..n PASA la regla. La defensa real es
-    // `validateAdminEmail` en src/lib/adminAccess.ts, que el cliente ejecuta
-    // antes de escribir, más que solo la cuenta predeterminaria llega aquí.
     const db = comoAdmin(entorno).firestore();
     await assertSucceeds(
       db.doc('config/admins').set(update([ADMIN.email, 'esto-no-es-correo']))
@@ -455,9 +422,6 @@ describe('config/admins', () => {
   });
 });
 
-/* ================================================================
-   AISLAMIENTO POR PROPIETARIO
-   ================================================================ */
 describe('apiarios, apiarioData, userData y usuarios aíslan por propietario', () => {
   test('cada quien lee y escribe solo su apiario', async () => {
     await sembrar(entorno, (db) =>
@@ -530,9 +494,6 @@ describe('apiarios, apiarioData, userData y usuarios aíslan por propietario', (
   });
 
   test('inspecciones de nivel superior quedaron sin regla: cerrada por defecto', async () => {
-    // Documenta la decisión conscious de firestore.rules: se borraron las
-    // reglas huérfanas de las colecciones top-level (la app no las usa) y, al
-    // no haber `match`, aplica deny por defecto.
     const db = como(entorno, USUARIO_A).firestore();
     await assertFails(
       db.doc('inspecciones/insp-1').set({ userId: USUARIO_A.uid, fecha: '2026-01-01' })
@@ -540,9 +501,6 @@ describe('apiarios, apiarioData, userData y usuarios aíslan por propietario', (
   });
 });
 
-/* ================================================================
-   PRODUCTOS — catálogo público, escritura solo admin
-   ================================================================ */
 describe('productos', () => {
   test('el catálogo se lee sin iniciar sesión', async () => {
     await sembrar(entorno, (db) => db.doc('products/p1').set({ nombre: 'Miel', precio: 25 }));
@@ -571,10 +529,6 @@ describe('productos', () => {
   });
 });
 
-/* ================================================================
-   ENTIDADES POR DOCUMENTO, CHATS Y userId INMUTABLE
-   (reglas reestructuradas el 2026-10-17)
-   ================================================================ */
 describe('entidades por documento, chats del asistente y userId inmutable', () => {
   test('trapBoxes: solo el propietario las lee, crea y edita', async () => {
     await sembrar(entorno, (db) =>

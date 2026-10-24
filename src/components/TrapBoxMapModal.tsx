@@ -1,6 +1,4 @@
-// ============================================================
-// MAPA INTERACTIVO PARA MARCAR UNA CAJA TRAMPA (modal)
-// ============================================================
+
 
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';

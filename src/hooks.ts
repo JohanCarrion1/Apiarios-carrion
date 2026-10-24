@@ -87,10 +87,6 @@ export function useClock() {
   return now;
 }
 
-// ============================================
-// CLIMA EN TIEMPO REAL (geolocalización + Open-Meteo)
-// ============================================
-
 const WEATHER_REFRESH_MS = 30 * 60 * 1000; // 30 minutos
 
 interface GeoCoords {
@@ -138,13 +134,6 @@ export interface UseWeatherResult {
   retry: () => void;
 }
 
-/**
- * Clima basado en la ubicación GPS real del dispositivo.
- * - Usa coordenadas del apiario activo si existen (apiary_${apiaryId}_coords).
- * - Si no, pide permiso y guarda `user_${userId}_lastLocation` para no volver a pedirlo.
- * - Si se deniega el permiso: usa la última ubicación guardada o fallback por IP.
- * - Cache de la API en `user_${userId}_weatherCache` (30 min).
- */
 export function useWeather(
   userId?: string | null,
   apiaryId?: string | null,

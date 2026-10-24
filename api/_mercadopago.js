@@ -1,16 +1,4 @@
-// ============================================================
-// Utilidades compartidas de Mercado Pago (Checkout Pro) para VERCEL
-// ============================================================
-// El prefijo "_" hace que Vercel NO publique este archivo como endpoint.
-//
-// Variables de entorno (Vercel → Settings → Environment Variables), ver
-// MERCADOPAGO.md:
-//   MP_ACCESS_TOKEN          Access Token de Mercado Pago (TEST-... o APP_USR-...)
-//   MP_WEBHOOK_SECRET        (recomendado) clave secreta de la notificación
-//   FIREBASE_SERVICE_ACCOUNT (opcional) JSON de la cuenta de servicio: permite
-//                            marcar el pedido como PAGADO automáticamente
-//   SITE_URL                 (opcional) https://tu-dominio.com
-// Ya existentes: VITE_FIREBASE_API_KEY, VITE_FIREBASE_PROJECT_ID.
+
 
 import crypto from 'node:crypto';
 
@@ -95,11 +83,6 @@ export async function leerProducto(id, fetchFn = fetch) {
   return documentoFirestore(await r.json());
 }
 
-/**
- * Arma los ítems de Mercado Pago con los PRECIOS DEL SERVIDOR (catálogo), nunca
- * con los que mande el navegador. Devuelve { items, total } o lanza Error con
- * un mensaje apto para mostrar.
- */
 export async function itemsDesdeCatalogo(lineas, fetchFn = fetch) {
   if (!Array.isArray(lineas) || lineas.length === 0) throw new Error('El pedido no tiene productos.');
   const items = [];

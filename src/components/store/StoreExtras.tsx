@@ -1,10 +1,4 @@
-/**
- * Bloques nuevos de la tienda pública. Se montan desde `Store.tsx`.
- *
- * Todos los datos vienen de `src/lib/storeMarketing.ts` (mock conectable a
- * Firestore). Ningún bloque lee el catálogo: son secciones de presentación, así
- * que no interfieren con productos, filtros, buscador ni carrito.
- */
+
 import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -29,9 +23,6 @@ function formatNumber(value: number, decimales = 0): string {
   });
 }
 
-/* ============================================================
-   1 — Cifras del apiario (contadores animados)
-   ============================================================ */
 function Cifra({ valor, prefijo, sufijo, decimales = 0, titulo, detalle }: (typeof CIFRAS_DEMO)[number]) {
   const { ref, inView } = useInViewOnce<HTMLDivElement>();
   const { value, done } = useCountUp(valor, inView);
@@ -40,8 +31,7 @@ function Cifra({ valor, prefijo, sufijo, decimales = 0, titulo, detalle }: (type
     <div ref={ref} className="relative text-center sm:text-left">
       <p className="font-display text-3xl font-black leading-none text-honey sm:text-4xl">
         {prefijo}
-        {/* Al terminar se pinta el valor ya redondeado para evitar que el
-            contador muestre 4.899999 mientras vuela. */}
+
         {done ? formatNumber(valor, decimales) : formatNumber(value, decimales)}
         {sufijo}
       </p>
@@ -71,9 +61,6 @@ export function CifrasApiario() {
   );
 }
 
-/* ============================================================
-   2 — "Sabías que" (carrusel rotativo automático)
-   ============================================================ */
 const ROTACION_MS = 7000;
 
 export function SabiasQue() {
@@ -102,8 +89,7 @@ export function SabiasQue() {
           aria-hidden="true"
         />
         <div className="relative grid gap-6 lg:grid-cols-[auto_1fr] lg:items-center lg:gap-10">
-          {/* Etiqueta fija a la izquierda: da identidad sin que el contenido
-              rotativo desplace el layout al cambiar de largo. */}
+
           <div className="flex items-center gap-3 lg:w-40 lg:shrink-0 lg:flex-col lg:items-start lg:gap-2">
             <span className="text-4xl" aria-hidden="true">
               {dato.emoji}
@@ -149,9 +135,6 @@ export function SabiasQue() {
   );
 }
 
-/* ============================================================
-   3 — Testimonios (carrusel con arrastre y autoplay)
-   ============================================================ */
 export function Testimonios() {
   const [i, setI] = useState(0);
   const [pausado, setPausado] = useState(false);
@@ -277,9 +260,6 @@ export function Testimonios() {
   );
 }
 
-/* ============================================================
-   4 — Franja de garantías
-   ============================================================ */
 export function Garantias() {
   return (
     <section className="w-full px-4 sm:px-6 lg:px-12 xl:px-16 py-10 sm:py-14">
@@ -307,9 +287,6 @@ export function Garantias() {
   );
 }
 
-/* ============================================================
-   5 — Preguntas frecuentes (acordeón, un item abierto a la vez)
-   ============================================================ */
 export function PreguntasFrecuentes() {
   const [abierto, setAbierto] = useState<string | null>(PREGUNTAS_DEMO[0]?.id ?? null);
 

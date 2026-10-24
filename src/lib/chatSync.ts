@@ -1,15 +1,4 @@
-// Preparación del historial del Asistente IA para guardarlo en Firestore.
-//
-// El historial viaja como un campo del documento userData/{uid}. Dos cosas
-// hacían que Firestore lo rechazara (y por eso "no se guardaba" en la nube):
-//   1. Mensajes con campos `undefined` (p. ej. `imagenes` en un mensaje sin
-//      fotos): setDoc lanza "Unsupported field value: undefined" y TODO el
-//      documento se pierde. En localStorage no se nota porque JSON.stringify
-//      los descarta.
-//   2. Fotos en base64 (data:) dentro de los mensajes: un par de ellas supera
-//      el límite de 1 MiB por documento.
-// Aquí se limpia el objeto antes de enviarlo. Solo afecta a lo que va a la
-// nube; la copia local conserva las fotos para la sesión en curso.
+
 
 /** Tope del historial en la nube (el documento admite 1 MiB y lleva más campos). */
 const MAX_BYTES_NUBE = 600 * 1024;
@@ -36,11 +25,6 @@ const bytes = (valor: unknown): number => new TextEncoder().encode(JSON.stringif
 
 const esDataUrl = (s: unknown): boolean => typeof s === 'string' && s.startsWith('data:');
 
-/**
- * Devuelve una copia del historial lista para Firestore: sin `undefined`, sin
- * fotos en base64 y por debajo del tope de tamaño (se descartan primero las
- * conversaciones más antiguas que no sean la activa).
- */
 export function prepararChatsParaNube<T>(estado: T): T {
   if (!estado || typeof estado !== 'object') return estado;
   // El viaje por JSON elimina todos los `undefined` anidados.
@@ -82,10 +66,6 @@ export function prepararChatsParaNube<T>(estado: T): T {
   return copia as unknown as T;
 }
 
-/**
- * Al bajar el historial de la nube se pierden las fotos en base64 (no se
- * suben). Si este dispositivo aún las tiene en el mismo mensaje, se conservan.
- */
 export function conservarFotosLocales<T>(remoto: T, local: unknown): T {
   const r = remoto as EstadoNube | null;
   const l = local as EstadoNube | null;

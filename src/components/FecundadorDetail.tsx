@@ -134,10 +134,7 @@ export default function FecundadorDetail({
         apiario={currentApiaryName !== 'este apiario' ? currentApiaryName : undefined}
         onCerrar={() => setShowQr(false)}
       />
-      {/* Ancho completo (en 2 columnas desde lg). Antes la tarjeta se quedaba en max-w-lg
-          (media pantalla) y dejaba media grilla en negro, rompiendo la
-          armonía con la grilla de hexágonos y el historial de inspecciones,
-          que sí son fluidos. Equivale al contenedor de HiveDetail. */}
+
       <div
         key={fecundador.id}
         className={`card relative w-full p-4 overflow-hidden ${animClass}`}
@@ -215,8 +212,6 @@ export default function FecundadorDetail({
           </motion.button>
         </div>
 
-        {/* A ancho completo el contenido se reparte en 2 columnas desde lg para
-            no dejar líneas de texto endless. En móvil/tablet sigue a 1 columna. */}
         <div className="grid gap-3 lg:grid-cols-2 lg:items-start lg:gap-x-4">
         <div className="space-y-3 lg:space-y-4 lg:rounded-xl lg:border lg:border-line lg:bg-pane2/80 lg:p-4">
         {/* Sección REINA: estado y línea de tiempo */}
@@ -405,7 +400,6 @@ export default function FecundadorDetail({
         </div>
         </div>
         </div>
-
 
         {/* Acciones: Editar / Eliminar */}
         <div className="flex gap-2 mb-3 lg:max-w-md">

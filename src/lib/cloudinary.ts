@@ -1,14 +1,5 @@
-// Subida de imágenes a Cloudinary mediante UNSIGNED UPLOAD PRESET.
-// Cada destino tiene su propio preset unsigned en el panel de Cloudinary:
-//   - `inspections_unsigned` → fotos de inspecciones (carpeta `inspections`)
-//   - `productos_unsigned`   → imágenes de la tienda (carpeta `productos`)
-// Ambos están configurados como "unsigned", así que el navegador sube sin
-// credenciales: solo se envía el nombre del preset. No hay API Key ni API
-// Secret en el bundle, y por tanto tampoco hay firma que calcular en el cliente.
-//
-// Dato público: el cloud name y los nombres de los presets no son secretos. El
-// control real de lo que se puede subir vive en la configuración de cada preset
-// (carpeta de destino, formatos y tamaño máximo permitidos).
+
+
 const env = import.meta.env;
 
 export const CLOUDINARY_CLOUD_NAME: string = env.VITE_CLOUDINARY_CLOUD_NAME || '';
@@ -16,14 +7,9 @@ export const CLOUDINARY_CLOUD_NAME: string = env.VITE_CLOUDINARY_CLOUD_NAME || '
 /** Preset unsigned de las fotos de inspecciones. */
 export const CLOUDINARY_UPLOAD_PRESET: string = env.VITE_CLOUDINARY_UPLOAD_PRESET || '';
 
-/** Preset unsigned de las imágenes de productos. Si no se define, cae al de
-    inspecciones para no romper la subida si falta la variable. */
 export const CLOUDINARY_PRODUCTS_UPLOAD_PRESET: string =
   env.VITE_CLOUDINARY_PRODUCTS_UPLOAD_PRESET || CLOUDINARY_UPLOAD_PRESET;
 
-// Carpetas donde Cloudinary agrupa los assets. El preset las impone en su
-// configuración de "folder"; se envían igualmente para que la organización no
-// dependa de cambios futuros en el panel.
 export const CLOUDINARY_INSPECTIONS_FOLDER = 'inspections';
 export const CLOUDINARY_PRODUCTS_FOLDER = 'productos';
 
@@ -46,22 +32,10 @@ const assertConfigured = (folder: string): void => {
   }
 };
 
-/** Solo cuenta como "de Cloudinary" una URL de NUESTRA cuenta (cloud name del
-    .env): imágenes de otras cuentas o de enlaces pegados (Google, etc.) se descartan. */
 const isCloudinaryDeliveryUrl = (url: string): boolean =>
   !!CLOUDINARY_CLOUD_NAME &&
   url.trim().toLowerCase().startsWith(`https://res.cloudinary.com/${CLOUDINARY_CLOUD_NAME.toLowerCase()}/`);
 
-/**
- * Normaliza la URL de imagen de un producto para mostrarla en la tienda.
- * Reglas, en orden:
- *  1. Sin imagen, base64, rutas locales o URLs ya de Cloudinary → se devuelven
- *     tal cual (las de Cloudinary sí pasan por getOptimizedImageUrl).
- *  2. Cualquier otra URL externa (unsplash, qwenlm.ai, imgur, sitios de
- *     terceros...) NO se usa: el catálogo no debe depender de hosts ajenos que
- *     pueden caerse o bloquear hotlinking. Se devuelve '' para que la tarjeta
- *     muestre el placeholder local.
- */
 export function normalizeProductImageUrl(url: string | null | undefined): string {
   const raw = (url || '').trim();
   if (!raw) return '';
@@ -88,9 +62,6 @@ export async function uploadImage(file: File, folder: string = CLOUDINARY_INSPEC
   assertConfigured(folder);
   assertUploadable(file);
 
-  // Compresión previa en el cliente: mismos píxeles, mucho menos tráfico de
-  // subida. Si el navegador no puede (formato no soportado por createImageBitmap)
-  // se sube el original sin tocar.
   let payload: Blob = file;
   let fileName = file.name;
   try {
@@ -129,17 +100,6 @@ export async function uploadImage(file: File, folder: string = CLOUDINARY_INSPEC
   return data.secure_url;
 }
 
-// ------------------------------------------------------------
-// Optimización en el momento de mostrar
-// ------------------------------------------------------------
-// Una foto de móvil pesa 9-10MB tal como entra. Servirla con transformaciones
-// de Cloudinary (en su CDN, no en el cliente) mantiene la resolución original y
-// la deja en 50-500KB:
-//   q_auto  → Cloudinary elige la calidad mínima aceptable para el tamaño
-//   f_auto  → sirve WebP/AVIF si el navegador lo admite, si no JPEG
-// La transformación va en la RUTA, antes de la versión, separada por comas:
-//   /image/upload/v123/inspections/x.png
-//   /image/upload/q_auto,f_auto/v123/inspections/x.png
 const CLOUDINARY_UPLOAD_URL_RE = /^(https?:\/\/res\.cloudinary\.com\/[^/]+\/(?:image|video|raw)\/upload\/)(.*)$/;
 const VERSION_SEGMENT_RE = /^v\d+$/;
 
@@ -157,8 +117,6 @@ export function getOptimizedImageUrl(url: string): string {
     // URL sin transformaciones: se antepone el bloque nuevo.
     segments.unshift('q_auto,f_auto');
   } else if (segments.slice(1).some((s) => VERSION_SEGMENT_RE.test(s))) {
-    // Ya hay transformaciones: se añaden al mismo segmento, separadas por
-    // coma (es el separador de Cloudinary en la ruta, no un `&`).
     segments[0] = `${segments[0]},q_auto,f_auto`;
   } else {
     // Sin versión ni transformaciones (URL de api.cloudinary.com o similar).
@@ -168,10 +126,6 @@ export function getOptimizedImageUrl(url: string): string {
   return prefix + segments.join('/');
 }
 
-// Comprime en el navegador ANTES de subir: mismo tamaño en píxeles, menos
-// bytes que atravesar la red. Reduce de ~9MB a ~1-2MB el tráfico de subida;
-// el grueso del ahorro lo hace después q_auto,f_auto en el CDN.
-// Se usa solo si el resultado es más pequeño que el original.
 export async function compressImage(file: File, quality: number = 0.8): Promise<Blob> {
   const bitmap = await createImageBitmap(file);
   try {

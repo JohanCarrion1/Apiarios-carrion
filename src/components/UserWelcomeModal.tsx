@@ -61,9 +61,7 @@ export default function UserWelcomeModal({
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const [locationNote, setLocationNote] = useState('');
-  // Tras «Usar esta ubicación» el pin queda fijado: un toque o un arrastre accidental
-  // (p. ej. al hacer scroll con el dedo sobre el mapa) ya no lo mueve. Se desbloquea
-  // con «Cambiar ubicación».
+
   const [fijada, setFijada] = useState(false);
 
   useEffect(() => {

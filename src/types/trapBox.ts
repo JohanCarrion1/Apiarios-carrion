@@ -1,9 +1,4 @@
-// ============================================================
-// Tipos de CAJAS TRAMPA (captura de enjambres en el monte)
-// ============================================================
-// Una caja trampa es un punto físico (apiario propio o lugar nuevo en el
-// monte) donde se coloca un atrayente para capturar enjambres. Se controla la
-// renovación del atrayente (cada 30 días) y las capturas registradas.
+
 
 export type TrapBoxType = 'APIS' | 'MELI';
 export type TrapBoxStatus = 'available' | 'occupied' | 'bait_expired';
@@ -115,10 +110,6 @@ export function isBaitExpired(box: Pick<TrapBox, 'nextBaitCheck'>, today = today
   return !!box.nextBaitCheck && box.nextBaitCheck < today;
 }
 
-/**
- * Estado efectivo para mostrar: si el atrayente venció se destaca sobre el
- * estado almacenado, salvo que la caja tenga un enjambre (ocupada manda).
- */
 export function effectiveTrapStatus(
   box: Pick<TrapBox, 'status' | 'nextBaitCheck'>,
   today = todayISO()

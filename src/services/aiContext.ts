@@ -1,12 +1,5 @@
-// Resumen GLOBAL de los datos de la app para el asistente IA.
-//
-// En cada mensaje se reconstruye a partir de lo que la app tiene cargado
-// (colmenas, núcleos, fecundadores, inspecciones, cosechas, tareas,
-// tratamientos, reinas, cría, floración, inventario, cuaderno, calendario,
-// precios y clima), de forma compacta para no gastar tokens de más.
-//
-// PRIVACIDAD: solo viajan datos del apiario. Nunca correos, contraseñas,
-// teléfonos ni datos de clientes.
+
+
 import type { Hive, Inspection, Task, Treatment } from '../types/hive';
 import { HIVE_STATUS_LABELS } from '../types/hive';
 import type { Fecundador } from '../types/fecundador';

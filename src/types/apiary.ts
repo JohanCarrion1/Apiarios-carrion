@@ -1,6 +1,5 @@
-// ============================================================
-// TIPOS DE APIARIO
-// ============================================================
+
+
 import type { PhotoData } from '../services/photos';
 
 /** Tipo de colmena utilizada en el apiario. */

@@ -1,17 +1,4 @@
-// ============================================================
-// Proxy de geocodificación inversa (Mapbox) para VERCEL
-// ============================================================
-// Igual que /api/gemini: la clave se queda en el servidor y nunca llega al
-// navegador. El cliente hace GET /api/geocode?lat=..&lng=.. y este handler
-// añade MAPBOX_ACCESS_TOKEN y reenvía a la API de Mapbox.
-//
-// CONFIGURACIÓN (Vercel → Project → Settings → Environment Variables):
-//   MAPBOX_ACCESS_TOKEN = pk.eyJ...   (token público o secreto de Mapbox)
-// Sin prefijo VITE_: así la clave no se incrusta en el bundle del cliente.
-// Después de crearla, hay que volver a desplegar.
-//
-// Documentación Mapbox:
-//   https://docs.mapbox.com/api/search/geocoding/
+
 
 export const config = { maxDuration: 15 };
 
@@ -34,9 +21,6 @@ function direccionDesdeFeatures(features) {
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
-  // El cliente consume este endpoint en el MISMO origen (fetch('/api/geocode')).
-  // No se emite Access-Control-Allow-Origin: '*' porque no hace falta y permitiría
-  // que cualquier web llamara al endpoint gastando la cuota de Mapbox.
 
   if (req.method === 'OPTIONS') {
     res.status(204).end();

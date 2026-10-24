@@ -37,9 +37,6 @@ export default function GlobalToasts() {
 
   useEffect(() => {
     const unsub = subscribeGlobalToasts((toast) => {
-      // Se descartan los más antiguos: sin tope, varios avisos seguidos (por
-      // ejemplo, el watch de pedidos más los errores de una acción) se
-      // apilaban hacia arriba y tapaban media pantalla.
       setToasts((prev) => [...prev, toast].slice(-MAX_VISIBLES));
       window.setTimeout(
         () => setToasts((prev) => prev.filter((t) => t.id !== toast.id)),
@@ -50,11 +47,7 @@ export default function GlobalToasts() {
   }, []);
 
   return (
-    // lives en la esquina IZQUIERDA a propósito: los toasts de la propia Tienda
-    // ya ocupan la esquina derecha (fixed bottom-24 right-5 w-72) y ahí también
-    // está el botón flotante del carrito (bottom-5 right-4). Con este host en la
-    // derecha los dos sistemas se superponían exactamente y el aviso global
-    // tapaba al local y al carrito.
+
     <div
       className="pointer-events-none fixed bottom-24 left-4 z-[90] flex w-[min(18rem,calc(100vw-2rem))] flex-col gap-2 sm:left-5"
       aria-live="polite"

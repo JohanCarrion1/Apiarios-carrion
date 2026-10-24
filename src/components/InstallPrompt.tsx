@@ -4,9 +4,6 @@ import { useRegisterSW } from 'virtual:pwa-register/react';
 import { IconDownload, IconX, IconRefresh, IconCheck } from '../ui';
 import AppLogo from './AppLogo';
 
-/**
- * Evento beforeinstallprompt — no está en los tipos estándar de TS.
- */
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>;
@@ -18,10 +15,6 @@ const isStandalone = () =>
   window.matchMedia('(display-mode: standalone)').matches ||
   (navigator as any).standalone === true;
 
-/**
- * Banner inferior (tipo toast) para instalar la PWA.
- * Solo se muestra si beforeinstallprompt dispara y el usuario no lo ha descartado antes.
- */
 export function InstallPrompt() {
   const [deferred, setDeferred] = useState<BeforeInstallPromptEvent | null>(null);
   const [visible, setVisible] = useState(false);
@@ -115,16 +108,9 @@ export function InstallPrompt() {
   );
 }
 
-/**
- * Toast de actualización: detecta una nueva versión del service worker
- * y ofrece recargar. La actualización ya se descargó en background
- * (registerType: 'autoUpdate').
- */
 export function PWAUpdateToast() {
   const { updateServiceWorker } = useRegisterSW({
     onNeedReload() {
-      // Nueva versión ya descargada y activada en background:
-      // mostramos el toast en lugar de forzar la recarga.
       setShowUpdate(true);
     },
     onOfflineReady() {

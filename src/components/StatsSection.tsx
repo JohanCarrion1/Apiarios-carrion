@@ -105,8 +105,6 @@ export default function StatsSection({
   useEffect(() => {
     setLiveHarvests(initialHarvests);
     if (storageSuffix) {
-      // Comparar contra el último valor conocido: antes se hacía setState cada 2s
-      // aunque los datos no hubieran cambiado, forzando re-renders innecesarios.
       let lastJson = '';
       const reload = () => {
         try {
@@ -365,9 +363,7 @@ export default function StatsSection({
   // ============ 5. EFICIENCIA POR APIARIO ============
   const apiaryEfficiency = useMemo(() => {
     const userId = getCurrentUserId();
-    // La lista real vive en la entidad versionada 'apiaries' (por usuario).
-    // Antes se leía la clave legada `apiarios_{uid}`, que ya no escribe nadie:
-    // el bloque veía siempre 0 apiarios y "Eficiencia por apiario" salía vacío.
+
     const apiaries = loadApiaries(userId);
     if (apiaries.length <= 1) return [];
 
@@ -439,9 +435,6 @@ export default function StatsSection({
     });
   }, [inspections, currentYear]);
 
-  /* Piel y jerarquia compartidas por las 10 secciones de esta vista: antes
-     cada bloque repetia `card p-6` y sus propios margenes, por eso la jerarquia
-     se rompia al bajar de tamano. */
   const cardCls = 'bg-[#1a140d] rounded-2xl p-4 sm:p-6 border border-yellow-900/30 shadow-lg';
   const kpiCls = 'bg-[#1a140d] rounded-2xl p-4 border border-yellow-900/30 shadow-lg';
   const titleCls = 'font-display text-lg sm:text-xl font-bold text-honey';
@@ -921,9 +914,7 @@ export default function StatsSection({
           </div>
         ) : (
           <div className="h-64 sm:h-72 overflow-x-auto">
-          {/* min-w: las etiquetas son fechas ("17 sept"), mas largas que un mes
-              de 3 letras. El area de trazado en un movil de 375px queda en
-              ~281px, asi que con muchas inspecciones se encimarian. */}
+
           <div className="min-w-[360px] h-full">
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart data={varroaData}>

@@ -1,44 +1,10 @@
 #!/usr/bin/env node
-// ============================================================
-// migrate-products-to-firestore.mjs
-// Sube el catálogo de la tienda a la colección `products` de Firestore,
-// preservando las URLs de Cloudinary que ya tenga cada producto.
-//
-// POR QUÉ HACE FALTA
-// El catálogo vivía solo en localStorage, que está aislado por origen: las
-// imágenes subidas desde el admin en localhost no llegaban nunca a producción.
-// Firestore pasa a ser la fuente de verdad. Este script vuelca el catálogo que
-// tienes en el navegador (localStorage) a Firestore para no perder esas URLs.
-//
-// CÓMO USARLO
-//   1. En el navegador donde está el catálogo (el que subiste las imágenes),
-//      abre la consola y ejecuta el export de abajo. Se descarga un .json.
-//   2. node scripts/migrate-products-to-firestore.mjs --dry-run ~/Descargas/catalogo.json
-//      → revisa qué haría SIN escribir nada
-//   3. node scripts/migrate-products-to-firestore.mjs ~/Descargas/catalogo.json
-//      → escribe de verdad
-//
-// El export para la consola del navegador:
-//   copy(JSON.stringify(JSON.parse(localStorage.getItem('apiarios_carrion_products_v1')||'[]')))
-//
-// Opciones:
-//   --dry-run        solo informa, no escribe
-//   --file <ruta>    ruta al JSON (o usa el primer argumento posicional)
-//   --prune          borra de Firestore los productos que NO estén en el JSON
-//                    (desactivado por defecto: es destructivo)
-//   --batch <n>      tamaño de batch (por defecto 400, el límite es 500)
-//
-// Las credenciales salen de service-account.json (Admin SDK). Ese archivo NUNCA
-// se sube a git ni se copia al bundle del cliente.
-// ============================================================
+
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
 
-// ------------------------------------------------------------
-// Args
-// ------------------------------------------------------------
 const argv = process.argv.slice(2);
 const flag = (name) => argv.includes(name);
 const opt = (name, fallback) => {
@@ -58,9 +24,6 @@ if (!FILE) {
   process.exit(1);
 }
 
-// ------------------------------------------------------------
-// Validación (mismas reglas que src/services/productsSync.ts)
-// ------------------------------------------------------------
 const isCloudinary = (u) => /^https?:\/\/res\.cloudinary\.com\//i.test(u.trim());
 
 const validar = (u) => {
@@ -85,9 +48,6 @@ if (!Array.isArray(lista)) {
   process.exit(1);
 }
 
-// ------------------------------------------------------------
-// Sanear + informar
-// ------------------------------------------------------------
 const sinId = [];
 const urlsInvalidas = [];
 const usados = new Set();
@@ -136,17 +96,11 @@ if (conFoto === 0) {
   process.exit(1);
 }
 
-// ------------------------------------------------------------
-// Escribir
-// ------------------------------------------------------------
 let credencial;
 try {
   const ruta = process.env.GOOGLE_APPLICATION_CREDENTIALS || 'service-account.json';
   credencial = JSON.parse(readFileSync(ruta, 'utf8'));
-  // Los JSON descargados desde la consola de Google traen la private_key con
-  // los saltos de línea escapados ("\n" en lugar de saltos reales) y `cert()`
-  // los rechaza con un error de firma. Se normalizan, igual que en
-  // bootstrap-admins.mjs.
+
   if (typeof credencial.private_key === 'string' && credencial.private_key.includes('\\n')) {
     console.warn('⚠️  private_key tenía \\n escapados: se normalizan.');
     credencial.private_key = credencial.private_key.replace(/\\n/g, '\n');

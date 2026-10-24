@@ -111,9 +111,6 @@ const LEGACY_SUBCAT: Record<string, { macro: StoreMacro; sub: Subcategoria }> = 
 };
 
 export const normalizeStoreProduct = (p: StoreProduct): StoreProduct => {
-  // El precio se coacciona a número: un `precio` corrupto (string, null, NaN)
-  // que venga de localStorage o de una edición manual rompía los cálculos del
-  // carrito y el PDF del catálogo.
   const precioNum = Number(p.precio);
   const base: StoreProduct = {
     ...p,
@@ -138,18 +135,12 @@ export const normalizeStoreProduct = (p: StoreProduct): StoreProduct => {
   };
 };
 
-/* Une semillas faltantes al catálogo persistido (ej: nuevos productos de
-   material biológico) sin pisar los cambios del usuario. */
 export const mergeStoreSeeds = (stored: StoreProduct[], seeds: StoreProduct[]): StoreProduct[] => {
   const ids = new Set(stored.map((p) => p.id));
   const missing = seeds.filter((s) => !ids.has(s.id));
   return missing.length ? [...stored, ...missing] : stored;
 };
 
-/** Formatea un importe en soles. Tolera valores corruptos (null, undefined,
- *  string, NaN) devolviendo "A consultar" en lugar de lanzar: un solo precio
- *  mal guardado en localStorage tumbaba la tienda, el catálogo y las
- *  cotizaciones al completo. */
 export const formatSoles = (amount: unknown): string => {
   const n = Number(amount);
   if (!Number.isFinite(n)) return 'A consultar';
@@ -162,10 +153,6 @@ export const esPrecioConsultar = (p: Pick<StoreProduct, 'precio' | 'consultarPre
 export const precioTexto = (p: Pick<StoreProduct, 'precio' | 'consultarPrecio'>): string =>
   esPrecioConsultar(p) ? 'Precio por consultar' : formatSoles(p.precio);
 
-/* ---------------------------------------------------------------------------
-   Pedidos de la tienda (se generan al confirmar el carrito por WhatsApp y se
-   listan en el panel de administración /tienda/admin).
-   --------------------------------------------------------------------------- */
 export type OrderEstado = 'Pendiente' | 'Confirmado' | 'Entregado';
 
 export interface OrderLine {

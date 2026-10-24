@@ -1,14 +1,4 @@
-// ============================================================
-// Módulo financiero (libro de caja): lógica pura, sin React.
-// ============================================================
-//
-// Un movimiento es un ingreso o un egreso. Se guardan como una lista por
-// usuario (entidad `finanzas`, que vive en `userData/{uid}` de Firestore y en
-// localStorage con la clave versionada estándar).
-//
-// La automatización "pedido pagado → ingreso" es idempotente: cada ingreso
-// automático lleva `origen = { tipo: 'pedido', id: 'PED-001' }` y solo puede
-// existir uno por pedido, así que marcar el estado dos veces no duplica nada.
+
 
 import { loadData, saveData } from '../utils/storage';
 
@@ -226,11 +216,6 @@ export interface PedidoMinimo {
 export const sinIngresoDePedido = (movs: Movimiento[], numero: string): Movimiento[] =>
   movs.filter((m) => !(m.origen?.tipo === 'pedido' && m.origen.id === numero));
 
-/**
- * Devuelve la lista con el ingreso del pedido agregado. Si el pedido ya tenía
- * su ingreso, la lista no cambia (idempotente). Los pedidos de total 0 (todo
- * "precio por consultar") no generan ingreso.
- */
 export function conIngresoDePedido(movs: Movimiento[], pedido: PedidoMinimo, hoy: Date = new Date()): Movimiento[] {
   if (!(pedido.total > 0)) return movs;
   if (movs.some((m) => m.origen?.tipo === 'pedido' && m.origen.id === pedido.numero)) return movs;

@@ -1,5 +1,5 @@
-// Tipos de datos para la sección "Fecundadores" (baby nucs / portaúcleos)
-// Ciclo de la reina: celda real → virgen → fecundada → en puesta
+
+
 import type { PhotoData } from '../services/photos';
 
 export type FecundadorQueenState = 'celda_real' | 'virgen' | 'fecundada' | 'en_puesta';

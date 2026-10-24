@@ -1,6 +1,4 @@
-// ============================================================
-// DETALLE DE CONTRATO DE POLINIZACIÓN (modal)
-// ============================================================
+
 
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -54,11 +52,6 @@ export default function PolinizacionDetail({
   const [confirming, setConfirming] = useState(false);
   useScrollLock(open);
 
-  /* Esc cierra la superposición. Antes solo apagaba la confirmación de
-     borrado, así que el modal no se cerraba con el teclado y el backdrop y el
-     botón "X" eran la única salida. Ahora Esc es en dos pasos: si está
-     armada la confirmación de borrado, la cancela (no cierra nada de golpe);
-     si no, cierra. */
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
@@ -70,8 +63,6 @@ export default function PolinizacionDetail({
     return () => window.removeEventListener('keydown', onKey);
   }, [open, confirming, onClose]);
 
-  // La confirmación de borrado es por contrato y por apertura: si se cerraba el
-  // modal con "X" estando armada, al reabrirlo ya salía "¿Eliminar?".
   useEffect(() => {
     setConfirming(false);
   }, [open, contrato?.id]);

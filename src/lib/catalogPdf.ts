@@ -1,38 +1,8 @@
-// ============================================================
-// CATÁLOGO DE PRODUCTOS — PDF A4 (jspdf)
-// ============================================================
-// Misma librería que las cotizaciones (jspdf) para que el peso y el
-// flujo de descarga sean idénticos.
-//
-// El documento es un libro de:
-//   1. Portada: fondo crema, doble marco dorado, esquineras, logo de la abeja
-//      suelto (sin plato ni aro) y jerarquía de título.
-//   2. Prólogo: columna de texto justificado + raíl lateral de datos +
-//      índice de contenidos. Todo el texto pasa por `textoPdf()` porque
-//      jspdf solo puede imprimir el juego de caracteres WinAnsi.
-//   3. Una sección por categoría: banda de título sobre la rejilla de
-//      4 columnas (6 filas; 5 en la página que abre categoría) con
-//      header y footer de marca en cada hoja.
-//
-// La rejilla se ajusta al número EXACTO de productos de cada página: sólo
-// se dibujan los bordes de las celdas ocupadas, de modo que no quedan
-// celdas vacías enmarcadas ni renglones colgando al final.
-//
-// Todo el branding (nombre, logo, colores) y el listado de productos
-// vienen de `BRANDING`: el PDF se arma en el cliente, por lo que
-// sólo incluye los productos del catálogo vigente de esa empresa.
-//
-// Las medidas en mm se exportan en CATALOG_METRICS / CATALOG_COVER /
-// catalogBandBox() para que la vista previa de la pantalla
-// (/admin/catalogo) dibuje exactamente lo mismo que el PDF.
+
 
 import { jsPDF } from 'jspdf';
 import { STORE_MACROS, type StoreProduct } from '../types/store';
 import { esPrecioConsultar, formatSoles } from '../types/store';
-
-/* ------------------------------------------------------------------
-   GEOMETRÍA DE LA HOJA (mm)
-   ------------------------------------------------------------------ */
 
 /** Columnas del grid de productos. */
 export const CATALOG_COLS = 4;
@@ -76,8 +46,6 @@ const MARGIN = 10;
 const HEADER_H = 22;
 const FOOTER_H = 10;
 
-/** Métricas del grid. Se calculan una vez y las consume también la
- *  vista previa, para que pantalla y PDF nunca se desincronicen. */
 export const CATALOG_METRICS: CatalogMetrics = (() => {
   const gridW = PAGE_W - MARGIN * 2;
   const gridH = PAGE_H - MARGIN - HEADER_H - FOOTER_H - MARGIN;
@@ -98,8 +66,6 @@ export const CATALOG_METRICS: CatalogMetrics = (() => {
   };
 })();
 
-/** Filas del grid en la página que ABRE una categoría: una menos para dejar
- *  respirar la banda de título de sección. */
 export const CATALOG_ROWS_SECTION = CATALOG_ROWS - 1;
 
 /** Productos en la página que abre categoría (4 × 5 = 20). */
@@ -108,12 +74,6 @@ export const CATALOG_PER_PAGE_SECTION = CATALOG_COLS * CATALOG_ROWS_SECTION;
 /** Alto de la banda de título de sección, sobre la rejilla. */
 export const CATALOG_SECTION_BAND_H = 17;
 
-/**
- * Header y pie de las páginas de contenido, en mm. El header se mide desde el
- * margen superior y el pie desde `pageH - margin - footerH`, igual que en la
- * vista previa: así los rótulos de marca caen en la misma línea base en papel
- * y en pantalla.
- */
 export const CATALOG_CHROME = {
   /** Lado del logo (o del monograma) del header. */
   logo: 13,
@@ -137,12 +97,6 @@ export const CATALOG_CHROME = {
   footerTextDY: 3.5,
 } as const;
 
-/**
- * Geometría de la banda de sección (página que abre categoría) y de la
- * etiqueta de continuación, en mm absolutos de la hoja. La exporta el PDF y
- * la consume también la vista previa: así el título nunca queda debajo del
- * logo del header y la banda nunca pisa la rejilla.
- */
 export interface CatalogBandBox {
   /** Borde superior de la banda. */
   top: number;
@@ -155,9 +109,6 @@ export interface CatalogBandBox {
 }
 
 export function catalogBandBox(m: CatalogMetrics, abre: boolean): CatalogBandBox {
-  // La página que abre categoría reserva la banda completa; la de
-  // continuación sólo tiene el hueco entre el separador del header (28 mm) y
-  // la rejilla (32 mm), así que su título va en 11 pt y sin filete.
   if (abre) {
     const top = m.gridY - CATALOG_SECTION_BAND_H;
     return { top, titleY: top + 9.8, metaY: top + 9.1, ruleY: top + 12.8 };
@@ -165,10 +116,6 @@ export function catalogBandBox(m: CatalogMetrics, abre: boolean): CatalogBandBox
   return { top: m.gridY - 4, titleY: m.gridY - 1.1, metaY: m.gridY - 1.1, ruleY: 0 };
 }
 
-/**
- * Geometría de la portada, en mm absolutos. La comparten el PDF y la vista
- * previa para que la pantalla y el papel se vean igual.
- */
 export const CATALOG_COVER = {
   /** Fondo crema de la hoja. */
   bg: '#FCF8F1',
@@ -192,8 +139,7 @@ export const CATALOG_COVER = {
   dateY: 146,
   resumenY: 154,
   /** Nota de cierre y pie. */
-  // El vacío de la portada se reparte a partes iguales: la nota sube para que
-  // no quede un agujero de 77 mm encima y otro de 30 mm debajo.
+
   noteRuleY: 208,
   noteY: 216,
   footRuleY: 271,
@@ -201,19 +147,15 @@ export const CATALOG_COVER = {
   /** Ancho máximo del nombre de la empresa y del cuerpo de la nota. */
   nameW: 152,
   noteW: 150,
-  /** Banda vertical libre para el nombre de la portada: entre el logo (que
-   *  acaba en 64 + 38/2 = 83) y el tagline (que empieza sobre 109). */
+
   nameTopY: 85,
   nameBottomY: 109,
-  /** Cuerpo tope cuando el nombre necesita dos líneas: dos cuerpos de 19+ pt
-   *  no caben en esa banda y el texto invadiría el logo o el tagline. */
+
   nameTwoLineMax: 16,
   /** Interlineado entre las dos líneas del nombre (mm). */
   nameGap: 8,
 } as const;
 
-/** Métricas de la página que abre una categoría: mismo grid, una fila menos y
- *  desplazado hacia abajo por la banda de título. */
 export const CATALOG_SECTION_METRICS: CatalogMetrics = (() => {
   const base = CATALOG_METRICS;
   const gridH = base.gridH - CATALOG_SECTION_BAND_H;
@@ -230,21 +172,13 @@ export const CATALOG_SECTION_METRICS: CatalogMetrics = (() => {
 /** Relleno interior de la celda; acota el ancho de la miniatura. */
 export const CATALOG_CELL_PAD = 2.2;
 
-/** Alto en mm de la imagen dentro de la celda. Con el stock visible la
- *  imagen cede espacio para que quepan las cuatro líneas de texto. */
 export const CATALOG_THUMB_H = 19;
 export const CATALOG_THUMB_H_STOCK = 15;
 
 /** Resolución de impresión de las miniaturas del PDF. */
 const PRINT_DPI = 300;
 
-/** mm → píxeles a resolución de impresión (múltiplos de 32: más rápido de
- *  codificar que cualquier tamaño y mantiene buena calidad al imprimir). */
 const printPx = (mm: number): number => Math.ceil(((mm / 25.4) * PRINT_DPI) / 32) * 32;
-
-/* ------------------------------------------------------------------
-   OPCIONES Y BRANDING
-   ------------------------------------------------------------------ */
 
 export interface CatalogPdfOptions {
   /** Muestra el precio bajo el nombre del producto. */
@@ -289,8 +223,6 @@ const RULE_RGB: readonly [number, number, number] = [226, 216, 197];
 /** El mismo filete en CSS, para que la vista previa use el mismo color. */
 export const CATALOG_RULE_COLOR = '#E2D8C5';
 
-/** Textos fijos de la portada, el prólogo y la rejilla. Los comparte la vista
- *  previa: son parte de la maqueta, no datos del catálogo. */
 export const CATALOG_TEXTOS = {
   /** Nota de cierre de la portada. */
   notaCierre:
@@ -303,23 +235,12 @@ export const CATALOG_TAGLINE = 'Miel & Productos Naturales';
 const DEFAULT_COMPANY = 'Apiarios Carrión';
 const DEFAULT_LOCATION = 'Huaraz · Perú';
 
-/* ------------------------------------------------------------------
-   TEXTO
-   ------------------------------------------------------------------ */
-
-/**
- * Caracteres por encima de U+00FF que las fuentes estándar de jspdf
- * (WinAnsiEncoding / CP1252) sí saben imprimir. Es el mismo mapa que aplica
- * la librería por dentro.
- */
 const WIN_ANSI_EXTRA = new Set([
   '\u0192', '\u2013', '\u2014', '\u2018', '\u2019', '\u201a', '\u201c', '\u201d', '\u201e',
   '\u2020', '\u2021', '\u2022', '\u2026', '\u2030', '\u2039', '\u203a', '\u20ac', '\u2122',
   '\u0152', '\u0153', '\u0160', '\u0161', '\u0178', '\u017d', '\u017e', '\u02c6', '\u02dc',
 ]);
 
-/** Equivalencias tipográficas seguras: lo que no está en WinAnsi se
- *  normaliza a su equivalente imprimible (guiones, comillas, flechas…). */
 const SUSTITUCIONES: Record<string, string> = {
   '\u2010': '-', '\u2011': '-', '\u2012': '-', '\u2015': '\u2014', '\u2212': '-',
   '\u00a0': ' ', '\u2007': ' ', '\u2009': ' ', '\u202f': ' ', '\u200b': '', '\ufeff': '',
@@ -328,16 +249,6 @@ const SUSTITUCIONES: Record<string, string> = {
   '\ufffd': '', // el "carácter de reemplazo" que se ve roto en pantalla
 };
 
-/**
- * Deja el texto dentro del juego WinAnsi antes de mandarlo a jspdf.
- *
- * Es imprescindible: si una cadena trae un solo carácter fuera de ese juego
- * (un "―" U+2015, un ideograma, un emoji pegado por error), jspdf deja de
- * traducirla y la codifica entera en UCS-2, así que en el PDF sale basura
- * tipo "sejó-?R0" en lugar del texto. Aquí los caracteres problema se
- * sustituyen por su equivalente y los que no tienen ninguno se eliminan, de
- * modo que ninguna cadena pueda romper el resto del párrafo.
- */
 export function textoPdf(s: string | null | undefined): string {
   if (!s) return '';
   let out = '';
@@ -353,12 +264,6 @@ export function textoPdf(s: string | null | undefined): string {
   return out.replace(/\s+/g, ' ').trim();
 }
 
-/**
- * Ancho aproximado (mm) de un texto en Helvetica-Bold. No usa las métricas
- * del PDF: sirve para decidir de forma determinista el cuerpo del título de la
- * portada, y al ser la misma función para el PDF y para la vista previa, en
- * los dos sale el mismo tamaño.
- */
 const AVANCE_BOLD: Record<string, number> = {
   ' ': 0.278, '!': 0.333, '"': 0.474, '&': 0.722, "'": 0.238, '(': 0.333, ')': 0.333,
   '*': 0.389, ',': 0.278, '-': 0.333, '.': 0.278, '/': 0.278, ':': 0.333, ';': 0.333,
@@ -382,16 +287,6 @@ export function anchoBold(texto: string, size: number, charSpace = 0): number {
   return (em * 25.4) / 72;
 }
 
-/**
- * Cuerpo del nombre de la empresa en la portada: se agranda hasta un máximo y
- * se reduce lo justo para que quepa con aire dentro del marco.
- *
- * Antes el mínimo eran 17 pt y el nombre se imprimía SIEMPRE en una sola línea:
- * con un nombre largo ("Apiarios y Servicios Apícolas del Valle SAC") el texto
- * seguía siendo más ancho que el marco y, al estar centrado en x=105, se salía
- * por la izquierda de la hoja y quedaba cortado. Ahora `coverNameLines` reparte
- * el nombre en dos líneas como mucho y el cuerpo baja hasta 12 pt.
- */
 export function coverNameSize(nombre: string, maxW = CATALOG_COVER.nameW): number {
   const txt = textoPdf(nombre).toUpperCase();
   let size = 19;
@@ -401,10 +296,6 @@ export function coverNameSize(nombre: string, maxW = CATALOG_COVER.nameW): numbe
   return size;
 }
 
-/**
- * Reparte el nombre de la portada en 1 o 2 líneas que caben en `maxW`.
- * Exportado para que la vista previa reparta exactamente igual que el PDF.
- */
 export function coverNameLines(
   nombre: string,
   size: number,
@@ -433,10 +324,6 @@ export function coverNameLines(
   return mejor ?? [txt];
 }
 
-/**
- * Cuerpo y líneas del nombre de la portada, ya resueltos. La vista previa
- * consume exactamente este mismo resultado para que pantalla y papel coincidan.
- */
 export function coverNameLayout(nombre: string, maxW = CATALOG_COVER.nameW): {
   size: number;
   lines: string[];
@@ -505,10 +392,6 @@ function hexToRgb(hex: string): [number, number, number] {
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
 
-/* ------------------------------------------------------------------
-   IMÁGENES
-   ------------------------------------------------------------------ */
-
 /** SVG de la abeja: logo por defecto cuando no hay logo configurado. */
 const BEE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
   <defs>
@@ -542,9 +425,7 @@ const rasterCache = new Map<string, string | null>();
 function loadImage(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const img = new Image();
-    // Las imágenes remotas se piden con CORS para poder leer el canvas
-    // (si el servidor no lo permite, se degrada a placeholder: nunca
-    // rompe la generación del PDF).
+
     if (!src.startsWith('data:')) {
       img.crossOrigin = 'anonymous';
       img.referrerPolicy = 'no-referrer';
@@ -556,12 +437,6 @@ function loadImage(src: string): Promise<HTMLImageElement> {
   });
 }
 
-/**
- * Rasteriza una imagen a un JPEG cuadrado de `sizePx` (encuadre centrado
- * tipo object-cover, el mismo criterio que la tienda). Devuelve null si la
- * imagen no existe o el navegador bloquea su lectura (CORS), en cuyo caso
- * el llamador dibuja un placeholder con la marca.
- */
 async function rasterize(src: string, sizePx: number): Promise<string | null> {
   const clean = (src || '').trim();
   if (!clean || clean === 'data:,') return null;
@@ -598,24 +473,10 @@ async function rasterize(src: string, sizePx: number): Promise<string | null> {
   return out;
 }
 
-/** El mismo SVG de la abeja, listo para un `img src`: el PDF lo rasteriza a
- *  PNG y la vista previa lo pinta en vector, de modo que ambos salen de una
- *  sola fuente y se ven iguales. */
 export const BEE_SVG_URL = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(BEE_SVG)}`;
 
 let cachedBeeLogo: string | null = null;
 
-/**
- * Logo de marca para el PDF: el SVG de la abeja rasterizado a PNG con fondo
- * transparente.
- *
- * Antes se usaba `branding.logoUrl` pasado por `rasterize()`, que hace un
- * recorte cuadrado y devuelve JPEG. De ahi venia el aspecto de "foto
- * recortada": una imagen de catálogo comprimida, recortada al centro y
- * rasterizada a JPEG queda pixelada al imprimirse a 13 mm. Aqui no hay
- * recorte (el viewBox del SVG ya es cuadrado) ni JPEG (PNG conserva el canal
- * alfa), y se rasteriza a 4x la resolución de impresión.
- */
 async function resolveLogoPng(): Promise<string | null> {
   if (cachedBeeLogo) return cachedBeeLogo;
   try {
@@ -636,10 +497,6 @@ async function resolveLogoPng(): Promise<string | null> {
   }
 }
 
-/* ------------------------------------------------------------------
-   PAGINADO
-   ------------------------------------------------------------------ */
-
 /** Una página del libro. La portada y el prólogo no llevan rejilla. */
 export type CatalogBookPage =
   | { kind: 'portada' }
@@ -656,10 +513,6 @@ export type CatalogBookPage =
       total: number;
     };
 
-/**
- * Índice de categorías con al menos un producto, en el orden de la tienda
- * (STORE_MACROS) y, detrás, cualquier categoría propia que no esté en él.
- */
 function categoriasOrdenadas(products: StoreProduct[]): string[] {
   const presentes = new Set(products.map((p) => p.categoria));
   const conocidas = STORE_MACROS.map((m) => m.nombre).filter((n) => presentes.has(n));
@@ -667,10 +520,6 @@ function categoriasOrdenadas(products: StoreProduct[]): string[] {
   return [...conocidas, ...extra];
 }
 
-/**
- * Arma el libro completo: portada, prólogo y luego los productos agrupados por
- * categoría real, abriendo cada categoría en una página nueva.
- */
 export function catalogBookPages(products: StoreProduct[]): CatalogBookPage[] {
   const book: CatalogBookPage[] = [{ kind: 'portada' }, { kind: 'prologo' }];
 
@@ -717,8 +566,6 @@ export interface CatalogIndiceEntry {
   hojas: number;
 }
 
-/** Índice de contenidos del prólogo: una fila por categoría, con su número
- *  de productos y la página donde empieza. */
 export function catalogIndice(book: CatalogBookPage[]): CatalogIndiceEntry[] {
   const filas: CatalogIndiceEntry[] = [];
   for (const [i, pg] of book.entries()) {
@@ -732,10 +579,6 @@ export function catalogIndice(book: CatalogBookPage[]): CatalogIndiceEntry[] {
   }
   return filas;
 }
-
-/* ------------------------------------------------------------------
-   DIBUJO — primitivas
-   ------------------------------------------------------------------ */
 
 /** Polígono regular de `lados` lados centrado en (cx, cy). */
 function polyPoints(
@@ -811,9 +654,6 @@ interface ResolvedBranding {
 }
 
 function resolveBranding(branding?: CatalogPdfBranding | null): ResolvedBranding {
-  // Todo el texto de marca pasa por `textoPdf`: si el nombre, el tagline o la
-  // ubicación traeran un carácter fuera de WinAnsi, contaminaría todas las
-  // páginas del documento.
   const nombre = textoPdf(branding?.nombreEmpresa || DEFAULT_COMPANY) || DEFAULT_COMPANY;
   const ubicacion = textoPdf(branding?.ubicacion || DEFAULT_LOCATION) || DEFAULT_LOCATION;
   const tagline = textoPdf(branding?.tagline || CATALOG_TAGLINE) || CATALOG_TAGLINE;
@@ -890,17 +730,6 @@ function drawFooter(doc: jsPDF, b: ResolvedBranding, pageIndex: number, totalPag
   doc.text(`Página ${pageIndex + 1} de ${totalPages}`, pageW - margin, y, { align: 'right' });
 }
 
-/**
- * Texto sobre un arco, letra a letra: jspdf no tiene texto curvado, así que
- * se coloca cada carácter en su punto del círculo y se orienta tangente.
- * `centro` va en grados, medidos desde las 12 en punto y en sentido horario.
- * `invertir` dibuja el arco inferior (las letras "miran" hacia el centro).
- *
- * El centrado y el apoyo se calculan aquí a mano (`align` y `baseline` de
- * jspdf desplazan en los ejes de la página, no en los del glifo, así que en
- * un arcometerían la caja), con lo que las mayúsculas quedan centradas
- * exactamente sobre la circunferencia.
- */
 function drawArcText(
   doc: jsPDF,
   cx: number,
@@ -923,25 +752,18 @@ function drawArcText(
 
   const anchos = chars.map((c) => doc.getTextWidth(c) + charSpace);
   const total = anchos.reduce((acc, w) => acc + w, 0) / r; // radianes
-  // El arco de abajo se recorre al revés: en la circunferencia, avanzar en el
-  // sentido horario es ir de izquierda a derecha por arriba y al revés por
-  // debajo, y es lo que hace que las dos frases se lean del derecho.
+
   const dir = invertir ? -1 : 1;
   let a = (centro * Math.PI) / 180 - (dir * total) / 2;
 
   for (let i = 0; i < chars.length; i += 1) {
     const ang = a + (dir * anchos[i]) / 2 / r; // centro del carácter
-    // Rotación visual del glifo: en el arco de arriba, el ángulo medido desde
-    // las 12; en el de abajo, el mismo menos 180°, para que las letras miren
-    // hacia el centro. `rotationDirection: 0` gira en sentido horario, pero
-    // jsPDF invierte el ángulo al construir la matriz, de ahí el signo.
+
     const rot = (ang * 180) / Math.PI - (invertir ? 180 : 0);
     const rad = (rot * Math.PI) / 180;
     const px = cx + r * Math.sin(ang);
     const py = cy - r * Math.cos(ang);
-    // Punto del arco, menos media caja en la tangente (para centrar la letra a
-    // lo largo del arco) y menos media caja alta sobre la normal (para
-    // centrarla sobre la circunferencia).
+
     const x = px - halfCap * Math.sin(rad) - (anchos[i] / 2) * Math.cos(rad);
     const y = py + halfCap * Math.cos(rad) - (anchos[i] / 2) * Math.sin(rad);
     doc.text(chars[i], x, y, { angle: -rot, rotationDirection: 0 });
@@ -949,20 +771,6 @@ function drawArcText(
   }
 }
 
-/**
- * Rótulo centrado en un eje, con espaciado entre letras_opticamente exacto.
- *
- * `doc.text(..., { align: 'center' })` no sirve para esto: el ancho con el que
- * jspdf centra sale de `getStringUnitWidth()`, que para las fuentes estándar
- * IGNORA el espaciado entre letras, mientras que el OPERADOR `Tc` sí lo aplica
- * (y lo aplica en puntos, multiplicando por 72/25.4). Resultado: cada rótulo
- * con tracking se va a la derecha, y cuanto más larga la frase peor
- * ("CATÁLOGO DE PRODUCTOS" se iba más de 20 mm).
- *
- * Aquí se mide el ancho VISIBLE —los glifos más los n-1 huecos que sí se
- * ven, el último no cuenta porque no dibuja nada— y se dibuja alineado a la
- * izquierda desde `eje - ancho / 2`. El espaciado se pasa ya en mm.
- */
 function textoCentrado(
   doc: jsPDF,
   txt: string,
@@ -977,11 +785,6 @@ function textoCentrado(
   doc.text(txt, eje - visible / 2, y, { align: 'left', charSpace: cs });
 }
 
-/**
- * PORTADA: hoja de marca. Fondo crema, doble marco dorado con esquineras,
- * logo de la abeja suelto (sin plato ni aro) y jerarquía de título. Sin
- * rejilla ni paginación, como el resto de las hojas editoriales.
- */
 function drawCover(
   doc: jsPDF,
   b: ResolvedBranding,
@@ -1029,8 +832,6 @@ function drawCover(
     drawPlaceholder(doc, C.plateCx - logoSize / 2, C.plateCy - logoSize / 2, logoSize, b.honey);
   }
 
-  // Nombre de la empresa: el cuerpo se ajusta al ancho del marco y, si no cabe
-  // en una línea, se reparte en dos antes de imprimirse.
   const nombre = b.nombre.toUpperCase();
   const nombreLayout = coverNameLayout(nombre);
   doc.setFont('helvetica', 'bold');
@@ -1100,10 +901,6 @@ function drawCover(
   textoCentrado(doc, recorta(`${b.nombre} · ${b.ubicacion}`, 46), cx, C.footY);
 }
 
-/**
- * Geometría del prólogo, en mm absolutos de la hoja. La comparten el PDF y la
- * vista previa.
- */
 export const CATALOG_PROLOGUE = {
   eyebrowY: 38,
   titleY: 50,
@@ -1124,12 +921,6 @@ export const CATALOG_PROLOGUE = {
   indexMaxRows: 5,
 } as const;
 
-/**
- * Los cuatro párrafos del prólogo, con los datos reales del catálogo. Los usa
- * el PDF y también la vista previa: si el texto viviera en los dos sitios,
- * acabarían divergiendo (y el prólogo es justo donde se colaron antes los
- * caracteres corruptos).
- */
 export function catalogPrologoParrafos(
   nombreEmpresa: string,
   ubicacion: string,
@@ -1146,8 +937,6 @@ export function catalogPrologoParrafos(
   ];
 }
 
-/** PRÓLOGO: hoja editorial con el texto de presentación de la marca, un raíl
- *  de datos a la derecha y el índice de contenidos al pie. */
 function drawPrologue(
   doc: jsPDF,
   b: ResolvedBranding,
@@ -1187,8 +976,7 @@ function drawPrologue(
     const lineas: string[] = doc.splitTextToSize(textoPdf(p), P.textW);
     lineas.forEach((linea, i) => {
       if (y > limite) return;
-      // Justificado: jspdf reparte el sobrante entre las palabras salvo en la
-      // última línea del párrafo, que se queda ragged.
+
       const ultima = i === lineas.length - 1;
       if (ultima || !/\s/.test(linea)) doc.text(linea, margin, y);
       else doc.text(linea, margin, y, { align: 'justify', maxWidth: P.textW });
@@ -1371,15 +1159,6 @@ function drawContinuationTag(
   doc.text(`continuación · página ${pagina} de ${total}`, pageW - margin, box.metaY, { align: 'right' });
 }
 
-/**
- * Rejilla de productos que se ajusta al número exacto de productos de la
- * página: sólo se dibujan los bordes de las celdas REALMENTE ocupadas, así
- * que no quedan huecos enmarcados ni renglones colgando al final. La rejilla
- * arranca pegada a la banda de sección y el sobrante de la última fila queda
- * como aire: con la paginación actual (20 productos al abrir categoría y 24 en
- * las siguientes) una fila a medias sólo puede darse en la última página de la
- * categoría, que no tiene a dónde continuar.
- */
 function drawGrid(
   doc: jsPDF,
   productos: StoreProduct[],
@@ -1400,9 +1179,6 @@ function drawGrid(
   doc.setDrawColor(RULE_RGB[0], RULE_RGB[1], RULE_RGB[2]);
   doc.setLineWidth(0.15);
 
-  // Verticales: las de las filas completas, más el borde derecho de la última.
-  // El divisor entre la última fila y el aire sobrante sólo arranca en esa
-  // fila; si la última fila está completa, todos los bordes van de arriba abajo.
   const topUltima = m.gridY + (usadas - 1) * m.cellH;
   for (let c = 0; c < anchoUltima; c += 1) {
     const x = m.gridX + c * m.cellW;
@@ -1508,10 +1284,6 @@ function drawCell(
   }
 }
 
-/* ------------------------------------------------------------------
-   API PÚBLICA
-   ------------------------------------------------------------------ */
-
 /** Total de productos de una categoría a lo largo de todas sus páginas. */
 function countInCategory(paginas: Extract<CatalogBookPage, { kind: 'categoria' }>[], categoria: string): number {
   return paginas
@@ -1519,12 +1291,6 @@ function countInCategory(paginas: Extract<CatalogBookPage, { kind: 'categoria' }
     .reduce((acc, pg) => acc + pg.productos.length, 0);
 }
 
-/**
- * Arma el documento completo (portada, prólogo y una sección por categoría) y
- * devuelve el `jsPDF` junto con los datos de la descarga. `downloadCatalogPdf`
- * sólo le añade el guardado; esta separación permite inspeccionar el PDF sin
- * dispararle la descarga al navegador.
- */
 export async function buildCatalogDoc(
   products: StoreProduct[],
   branding?: CatalogPdfBranding | null,
@@ -1543,9 +1309,6 @@ export async function buildCatalogDoc(
   const totalPages = paginas.length + 2;
   const indice = catalogIndice(book);
 
-  // Logo vectorial, rasterizado a 512 px: 3.5x la resolución de impresión
-  // del header de marca (13 mm ≈ 154 px a 300 dpi) y suficiente para la
-  // portada, donde se imprime a 32 mm.
   const logoPng = await resolveLogoPng();
 
   // Miniaturas a 300 dpi sobre el lado mayor de la imagen dentro de la celda.
@@ -1568,9 +1331,7 @@ export async function buildCatalogDoc(
   drawPrologue(doc, b, indice, logoPng, totalPages);
 
   /* --- Desde la 3: una sección por categoría --- */
-  // Las dos primeras hojas (portada y prólogo) ya están emitidas, así que la
-  // primera hoja de producto es la número 3: su índice 0-based es 2, que es
-  // lo que espera el pie ("Página X de Y").
+
   for (let i = 0; i < paginas.length; i += 1) {
     const pg = paginas[i];
     doc.addPage();
@@ -1589,8 +1350,7 @@ export async function buildCatalogDoc(
     } else {
       drawContinuationTag(doc, b, pg.categoria, pg.n, pg.total);
     }
-    // La rejilla se ajusta a los productos de esta hoja: el sobrante de la
-    // última fila se deja como aire, nunca como un hueco enmarcado.
+
     drawGrid(doc, pg.productos, m, b, options, thumbs);
     drawHeader(doc, b, logoPng);
     drawFooter(doc, b, pageIndex, totalPages);
@@ -1603,10 +1363,6 @@ export async function buildCatalogDoc(
   };
 }
 
-/**
- * Genera el PDF del catálogo y lo descarga con el nombre
- * "catalogo-[nombre-empresa]-[fecha].pdf". Devuelve el nombre del archivo.
- */
 export async function downloadCatalogPdf(
   products: StoreProduct[],
   branding?: CatalogPdfBranding | null,

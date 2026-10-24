@@ -19,17 +19,6 @@ interface ProductImageUploaderProps {
   disabled?: boolean;
 }
 
-/**
- * Subida de la imagen de un producto a Cloudinary (carpeta `productos`).
- *
- * A diferencia de InspectionPhotoUploader, aquí es UNA sola imagen y se sube
- * en el momento: el admin elige el archivo, se ve la vista previa local y
- * cuando Cloudinary responde ya tenemos la `secure_url` definitiva que se
- * guarda junto al producto. Nada de base64 ni de URLs pegadas a mano.
- *
- * La optimización q_auto,f_auto la aplica getOptimizedImageUrl al previsualizar
- * (las URLs guardadas en el producto quedan limpias, tal como devolvió Cloudinary).
- */
 export default function ProductImageUploader({
   value,
   onChange,

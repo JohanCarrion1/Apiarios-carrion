@@ -19,10 +19,6 @@ interface MenuItem {
   icon: (props: { className?: string }) => JSX.Element;
 }
 
-// Bloque B — secciones del dashboard (mismo contenido y orden).
-// "Colmenas" es la ÚNICA puerta a esa parte del panel: la página ya muestra,
-// en el mismo scroll, las tres secciones (colmenas → núcleos → fecundadores),
-// así que no hay submenú ni entradas separadas para las subsecciones.
 const menuItems: MenuItem[] = [
   { id: 'panel', label: 'Panel', icon: IconPanel },
   { id: 'colmenas', label: 'Colmenas', icon: IconHex },
@@ -44,14 +40,7 @@ interface ResponsiveHeaderProps {
   onSettings?: () => void;
   onHome?: () => void;
   onChangeSection?: () => void;
-  /**
-   * Ancla del dashboard (colmenas | núcleos | fecundadores | inspecciones).
-   *
-   * El menú ya NO la usa: "Colmenas" lleva a la sección completa y las tres
-   * subsecciones se ven al hacer scroll dentro de ella. Se mantiene la prop
-   * porque App.tsx la sigue pasando y quitar el cableado de `goToHiveAnchor`
-   * (`focusAnchor` → `HivesSection`) es tocar la lógica de navegación.
-   */
+
   onNavigateSubsection?: (anchorId: string) => void;
   activeSection?: string;
   notifications?: Notification[];
@@ -69,30 +58,17 @@ const GearIcon = ({ className = '' }: { className?: string }) => (
   </svg>
 );
 
-/**
- * HEADER UNIFICADO para TODOS los usuarios (admin y no-admin).
- * - Mismo header, mismas opciones para cualquier rol (un solo menú compartido).
- * - "← Volver a inicio" se muestra SIEMPRE (redirige a /seleccionar).
- * - El menú hamburguesa contiene únicamente: tarjeta de perfil (con badge de
- *   rol), secciones del dashboard (Panel…Transferencias), "Ajustes" y
- *   "Cerrar sesión". Sin secciones administrativas.
- */
 export function ResponsiveHeader({ onNavigate, onSettings, onHome, onChangeSection, onNavigateSubsection, activeSection = 'panel', notifications = [], onMarkAsRead, onMarkAllAsRead, onNotificationClick, inventoryAlertsCount = 0 }: ResponsiveHeaderProps) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const { user, logout } = useAuth();
   const navigate = useNavigate();
 
-  // En modo standalone la app es una aplicación nativa: se respetan las
-  // safe-areas de iOS. El botón "Volver a inicio" SIEMPRE se muestra.
   const [isStandalone, setIsStandalone] = useState(() =>
     window.matchMedia('(display-mode: standalone)').matches ||
     (navigator as any).standalone === true
   );
 
-  // Rol: isEmailAdmin une la lista viva de Firestore (config/admins) con la
-  // semilla de VITE_ADMIN_EMAILS. Solo cambia la visibilidad de los ítems
-  // "Panel de administración" y "Cotizaciones" y el badge del perfil.
   const isAdmin = !!user && isEmailAdmin(user.email);
 
   useScrollLock(isMenuOpen || showLogoutConfirm);
@@ -157,12 +133,6 @@ export function ResponsiveHeader({ onNavigate, onSettings, onHome, onChangeSecti
             <Logo variant="compact-inline" label={BRANDING.nombreEmpresa} />
           </motion.button>
 
-          {/* La barra horizontal de secciones se eliminó: era redundante con el
-              menú lateral (☰), que ya lista las mismas secciones en el mismo
-              orden y además mantiene el badge de alertas de inventario. Al
-              quitarla, este cluster recupera la derecha con `ml-auto`: el `flex-1`
-              que lo empujaba estaba en el <nav>. */}
-
           {/* Botón "Volver a inicio" (SIEMPRE visible para todos) + Campana + Foto + Hamburguesa */}
           <div className="ml-auto flex shrink-0 items-center gap-2">
             {onHome && (
@@ -215,12 +185,6 @@ export function ResponsiveHeader({ onNavigate, onSettings, onHome, onChangeSecti
               </div>
             )}
 
-            {/* El color dorado y todos los estilos explícitos viven en
-                `.menu-btn` / `.menu-btn__bar` (index.css): las barras eran
-                `bg-cream` y el botón no fijaba `appearance`, `background-color`
-                ni `border`, así que cada motor pintaba su control nativo. Se
-                mantiene el mismo tamaño (40x40), el mismo gap y las mismas
-                animaciones de apertura/cierre. */}
             <motion.button
               type="button"
               onClick={() => setIsMenuOpen(!isMenuOpen)}
@@ -298,8 +262,8 @@ export function ResponsiveHeader({ onNavigate, onSettings, onHome, onChangeSecti
                   <div className="flex items-center gap-4">
                     {/* Avatar */}
                     {user?.photoURL ? (
-                      <img 
-                        src={user.photoURL} 
+                      <img
+                        src={user.photoURL}
                         alt={user.displayName || 'Usuario'}
                         className="h-16 w-16 rounded-full object-cover shadow-lg"
                       />

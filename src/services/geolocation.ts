@@ -1,9 +1,4 @@
-// ============================================
-// SERVICIO DE GEOLOCALIZACIÓN
-// ============================================
-// GPS: API del navegador (navigator.geolocation).
-// Reverse geocoding: proxy /api/geocode → Mapbox.
-// Elevación (msnm): Open-Meteo (sin clave).
+
 
 export interface GeoLocation {
   lat: number;
@@ -18,9 +13,6 @@ export interface GeolocationError {
   message: string;
 }
 
-/**
- * Obtener ubicación actual del dispositivo (alta precisión).
- */
 export function getCurrentPosition(): Promise<GeolocationPosition> {
   return new Promise((resolve, reject) => {
     if (!navigator.geolocation) {
@@ -59,9 +51,6 @@ export function getCurrentPosition(): Promise<GeolocationPosition> {
   });
 }
 
-/**
- * Convertir coordenadas a dirección legible vía /api/geocode (Mapbox).
- */
 export async function reverseGeocode(lat: number, lng: number): Promise<string> {
   try {
     const params = new URLSearchParams({
@@ -94,9 +83,6 @@ export async function reverseGeocode(lat: number, lng: number): Promise<string> 
   }
 }
 
-/**
- * Altitud en msnm para unas coordenadas (Open-Meteo, sin API key).
- */
 export async function fetchElevation(lat: number, lng: number): Promise<number | null> {
   try {
     const params = new URLSearchParams({
@@ -117,9 +103,6 @@ export async function fetchElevation(lat: number, lng: number): Promise<number |
   }
 }
 
-/**
- * Ubicación actual + dirección + elevación.
- */
 export async function getCurrentLocationWithAddress(): Promise<GeoLocation> {
   const position = await getCurrentPosition();
   const { latitude, longitude, accuracy } = position.coords;

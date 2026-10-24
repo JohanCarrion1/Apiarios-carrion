@@ -10,19 +10,6 @@ interface ShowMoreButtonProps {
   label?: string;
 }
 
-/**
- * Botón "Cargar más" de la paginación progresiva.
- *
- * OPTIMIZACIÓN (paginación): las rejillas hexagonales montaban TODAS las
- * colmenas/núcleos/fecundadores de golpe. Cada celda es un `motion.div` con su
- * propio estado de animación, así que con listas largas el coste de render y
- * de memoria en móvil crece de forma innecesaria: solo se ve una fracción. La
- * lista completa sigue en memoria (los filtros y los contadores siguen usando
- * el total real); lo que se pagina es lo que se PINTA, cargando el siguiente
- * bloque bajo demanda. Es paginación de render, no de red: en este modelo los
- * datos llegan en el documento del apiario (`items: [...]`), por lo que
- * `limit()`/`startAfter()` de Firestore no aplican sin cambiar el esquema.
- */
 export default function ShowMoreButton({
   shown,
   total,

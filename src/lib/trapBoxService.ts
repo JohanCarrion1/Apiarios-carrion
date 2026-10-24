@@ -1,9 +1,4 @@
-// ============================================================
-// SERVICIO DE CAJAS TRAMPA (Firestore)
-// ============================================================
-// Colección: `trapBoxes`. Documentos con id = "TRP-001" (secuencial por
-// usuario). Cada usuario lee/escribe sus propias cajas; los admins supervisan
-// (ver firestore.rules). Incluye listener en tiempo real para el dashboard.
+
 
 import { sinUndefined } from './firestoreSafe';
 import { useEffect, useMemo, useState } from 'react';
@@ -136,11 +131,6 @@ export async function getTrapBoxesByApiary(userId: string, apiaryId?: string): P
   return list;
 }
 
-/**
- * Hook con listener en tiempo real de las cajas trampa del usuario.
- * Filtra por apiario en memoria (así la query solo requiere `userId` y no
- * un índice compuesto en Firestore).
- */
 export function useTrapBoxes(
   userId?: string,
   apiaryId?: string

@@ -1,10 +1,5 @@
-// ============================================================
-// MAP PICKER — Leaflet + vista satélite
-// ============================================================
-// Prioridad de tiles:
-//   1) VITE_MAPBOX_ACCESS_TOKEN → Mapbox satellite-v9 directo
-//   2) /api/map-tiles (proxy con MAPBOX_ACCESS_TOKEN del servidor)
-//   3) Esri World Imagery (satélite gratis, sin token)
+
+
 import { useEffect, useRef, useState } from 'react';
 import { MapContainer, Marker, TileLayer, Circle, useMap, useMapEvents } from 'react-leaflet';
 import L from 'leaflet';
@@ -44,9 +39,7 @@ function satelliteTileConfig(): { url: string; attribution: string; maxNativeZoo
       maxNativeZoom: 18,
     };
   }
-  // Proxy servidor (si MAPBOX_ACCESS_TOKEN está en Vercel)
-  // Si falla, Leaflet mostrará gris; por eso preferimos Esri como default estable.
-  // Usamos Esri como principal cuando no hay token de cliente: satélite real sin config.
+
   return {
     url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
     attribution:

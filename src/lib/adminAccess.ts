@@ -1,32 +1,4 @@
-// ============================================================
-// ADMIN ACCESS (Firestore)
-// ============================================================
-// La lista de correos administradores de la tienda se lee y se
-// escribe en Firestore (documento `config/admins`). Ya NO se
-// compara contra un array fijo en el código.
-//
-// Bootstrap / semilla:
-//  - La primera vez (documento inexistente) se crea con la lista
-//    de VITE_ADMIN_EMAILS (así `carrionvegajohanedinson@gmail.com`
-//    conserva el acceso al migrar).
-//  - A partir de ahí, la lista viva ES Firestore. Las reglas de
-//    seguridad garantizan que solo un admin existente puede
-//    leer/modificar el documento.
-//
-// Permisos (firestore.rules):
-//  - read:  autenticado Y (el documento aún no existe O ya es admin)
-//  - create: documento inexistente + cuenta SEMILLA (la que configura
-//            VITE_ADMIN_EMAILS en .env) + data válida + se incluye a sí
-//            misma (bootstrap de un solo uso, inmune a terceros)
-//  - update: SOLO la cuenta propietaria (campo `ownerEmail` del documento) +
-//            data válida + `ownerEmail` inmutable + nunca quitar al
-//            propietario + nunca dejar la lista vacía
-//  - delete: denegado
-//
-// Hay DOS niveles de admin, y no es solo cosa de la interfaz:
-//  - PROPIETARIO (cuenta predeterminada, `ownerEmail`): administra la lista.
-//  - Admin añadido: solo entra al panel; agregar/quitar le rebota en Firestore.
-// ============================================================
+
 
 import { useSyncExternalStore } from 'react';
 import {
@@ -75,10 +47,6 @@ const envSeed: string[] = normalizeEmails(ADMIN_EMAILS);
 /** Propietario de respaldo (VITE_OWNER_EMAILS) si el documento aún no lo tiene. */
 const envOwner: string = (OWNER_EMAIL || '').trim().toLowerCase();
 
-// ---------------------------------------------------------------------------
-// Estado reactivo compartido (useSyncExternalStore)
-// ---------------------------------------------------------------------------
-
 let emails: string[] = [...envSeed];
 let ownerEmail: string = envOwner;
 let status: AdminListStatus = 'loading';
@@ -90,8 +58,6 @@ let boundUserId: string | null = null;
 
 const listeners = new Set<() => void>();
 
-// Snapshot cacheadizado: useSyncExternalStore exige la misma referencia
-// mientras el estado no cambie (si no, React entraría en bucle de render).
 export interface AdminListSnapshot {
   emails: string[];
   /** Correo de la cuenta propietaria: la única que administra la lista. */
@@ -143,19 +109,10 @@ export const isFirestoreAdminConfirmed = (): boolean => firestoreConfirmed;
 /** Correo de la cuenta propietaria vigente. */
 export const getAdminOwnerEmail = (): string => ownerEmail;
 
-/**
- * ¿Este correo es la cuenta propietaria (la predeterminada) del panel?
- *
- * Es la única que puede agregar o quitar administradores. OJO: esto decide lo
- * que se MUESTRA (botones, avisos). La garantía real está en firestore.rules,
- * que rechaza la escritura a cualquier admin que no sea el propietario. Aquí
- * solo evitamos que el botón aparezca y que se pierda un viaje de ida y vuelta.
- */
 export const isAdminOwner = (email: string | null | undefined): boolean => {
   const e = (email || '').trim().toLowerCase();
   if (!e) return false;
-  // El documento manda; si aún no se ha leído (o el listener falló), se cae al
-  // valor de .env para que la cuenta propietaria no quede sin sus botones.
+
   return ownerEmail ? e === ownerEmail : e === envOwner;
 };
 
@@ -166,11 +123,7 @@ export const canManageAdmins = (email: string | null | undefined): boolean =>
 /** ¿Este correo está en la lista vigente de administradores? */
 export const isEmailAdmin = (email: string | null | undefined): boolean => {
   const e = (email || '').toLowerCase();
-  // Unión de la lista viva (Firestore) con la semilla de VITE_ADMIN_EMAILS:
-  // las cuentas fundadoras del .env SIEMPRE cuentan como admin. Así el
-  // administrador original no pierde el rol de la interfaz si el listener
-  // falla. OJO: esto solo afecta a la UI; las reglas de Firestore dependen
-  // exclusivamente del documento `config/admins`.
+
   return emails.includes(e) || envSeed.includes(e);
 };
 
@@ -185,32 +138,12 @@ export function useAdminList(): AdminListSnapshot {
   return useSnapshot();
 }
 
-// ---------------------------------------------------------------------------
-// Acceso a la lista de admins
-// ---------------------------------------------------------------------------
-// `config/admins` NO se puede crear desde el cliente (en firestore.rules,
-// `allow create: if false`: no hay ninguna cuenta privilegiada hardcodeada).
-// Se crea una sola vez por fuera con Admin SDK: `npm run bootstrap:admins`.
-// Ver scripts/bootstrap-admins.mjs.
-
 let creatingDoc = false;
 const adminsRef = () => doc(db!, ADMINS_COLLECTION, ADMINS_DOCUMENT_ID);
-
-// ---------------------------------------------------------------------------
-// Listener en tiempo real
-// ---------------------------------------------------------------------------
 
 const isPermissionDenied = (err: unknown): boolean =>
   !!(err && (err as FirestoreError).code === 'permission-denied');
 
-/**
- * (Re)conecta el listener de Firestore para el usuario autenticado.
- * - Si el documento existe y el usuario es admin, la lista en vivo se refleja.
- * - Si el documento aún no existe, se mantiene la semilla y se intenta crear.
- * - Si el usuario ya no pertenece a la lista (permission-denied), se marca
- *   como 'offline' → el cliente lo trata como NO admin.
- * Se re-ejecuta cuando cambia el usuario autenticado.
- */
 export function setupAdminAccess(user: AdminUserRef | null): void {
   if (unsubscribe) {
     unsubscribe();
@@ -246,14 +179,10 @@ export function setupAdminAccess(user: AdminUserRef | null): void {
           status = 'ready';
           firestoreConfirmed = true;
         }
-        // `ownerEmail` es lo que leen las reglas de Firestore. Si el documento
-        // aún no lo tiene (creado antes de este campo), se usa el de .env
-        // hasta que `bootstrap:admins` lo rellene.
+
         const owner = (data?.ownerEmail || '').trim().toLowerCase();
         ownerEmail = owner || envOwner;
       } else {
-        // Primera vez en un proyecto Firebase nuevo: la cuenta propietaria por
-        // defecto crea el documento sola (las reglas solo se lo permiten a ella).
         if ((user.email || '').toLowerCase() === DEFAULT_OWNER_EMAIL && !creatingDoc) {
           creatingDoc = true;
           setDoc(ref, {
@@ -276,8 +205,7 @@ export function setupAdminAccess(user: AdminUserRef | null): void {
         // Documento no existe aún: mantiene la semilla en espera.
         emails = [...envSeed];
         ownerEmail = envOwner;
-        // 'offline' (no 'loading'): el documento no existe, no hay nada que
-        // esperar; así ninguna pantalla se queda cargando para siempre.
+
         status = 'offline';
         firestoreConfirmed = false;
         errorMessage = null;
@@ -287,10 +215,6 @@ export function setupAdminAccess(user: AdminUserRef | null): void {
     (err) => {
       console.error('[ADMIN] Error escuchando config/admins:', err);
       if (isPermissionDenied(err)) {
-        // El documento no se puede leer (reglas no desplegadas, falta en la
-        // lista, o mismatch de caja del email). Se vuelve a la semilla del
-        // .env para no dejar de mostrar como admin a las cuentas fundadoras;
-        // un admin añadido después (y luego removido) pierde el acceso.
         status = 'offline';
         emails = [...envSeed];
         ownerEmail = envOwner;
@@ -304,10 +228,6 @@ export function setupAdminAccess(user: AdminUserRef | null): void {
   );
   console.log('[ADMIN] Listener de admins activo para', user.email);
 }
-
-// ---------------------------------------------------------------------------
-// Mutaciones (seguras por transacción + reglas de Firestore)
-// ---------------------------------------------------------------------------
 
 /** Valida formato y devuelve mensaje de error en español, o null si es válido. */
 export const validateAdminEmail = (raw: string): string | null => {
@@ -325,12 +245,8 @@ export async function addAdminEmail(email: string, actor: AdminUserRef): Promise
   if (!db) throw new Error('Firestore no está disponible.');
   if (!EMAIL_REGEX.test(email)) throw new Error('Formato de correo inválido.');
 
-  // Corta aquí para dar un mensaje claro. Si alguien se salta esta comprobación
-  // (console, curl), las reglas de Firestore igual lo rechazan.
   if (!isAdminOwner(actor.email)) throw new Error(OWNER_ONLY_MESSAGE);
 
-  // Si el documento aún no existe y quien agrega es la cuenta propietaria por
-  // defecto, se crea primero (las reglas solo lo permiten con ella sola).
   if (!(await getDoc(adminsRef())).exists() && (actor.email || '').toLowerCase() === DEFAULT_OWNER_EMAIL) {
     await setDoc(adminsRef(), {
       emails: [DEFAULT_OWNER_EMAIL],
@@ -367,9 +283,7 @@ export async function removeAdminEmail(email: string, actor: AdminUserRef): Prom
   const selfEmail = (actor.email || '').trim().toLowerCase();
 
   if (!isAdminOwner(actor.email)) throw new Error(OWNER_ONLY_MESSAGE);
-  // La cuenta predeterminada es intocable: ni ella misma se quita, ni aunque
-  // quedara sola en la lista. Si se perdiera, nadie podría volver a
-  // administrar la lista (las reglas solo dejan escribir al propietario).
+
   if (target === ownerEmail || target === envOwner) {
     throw new Error('La cuenta predeterminada no se puede eliminar.');
   }

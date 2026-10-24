@@ -1,13 +1,4 @@
-/**
- * Aviso de términos del primer ingreso (overlay sobre /seleccionar).
- *
- * Estilo "Acceder con Google": un solo texto con enlaces a los tres documentos
- * y dos botones, Cancelar / Aceptar y continuar. Nada de casillas por
- * documento: aceptar es una sola acción, y los documentos se leen (si se
- * quiere) en una superposición sin salir de este aviso.
- *
- * Es bloqueante: sin aceptar no se entra. "Cancelar" cierra la sesión.
- */
+
 import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useScrollLock } from "../hooks/useScrollLock";

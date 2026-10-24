@@ -38,8 +38,6 @@ const STATUS_FLOW: BreedingLot['estado'][] = ['enRealeras', 'enjauladas', 'nacid
 
 const formatDate = (iso: string) => format(parseISO(iso), 'd MMM yyyy', { locale: es });
 
-/* Tarjeta de KPI del resumen. Va fuera del componente para que React no
-   desmonte y remonte los nodos en cada render. */
 function Kpi({ label, value, sub, tone = 'text-cream' }: {
   label: string;
   value: string | number;
@@ -85,9 +83,6 @@ export default function BreedingSection({
     setDetailLotId(id);
   };
 
-  // Cierre inmediato: en superposición la animación de salida la gestiona
-  // AnimatePresence, así que ya no hace falta el retardo de `beginClose`
-  // (que estaba pensado para animar la altura del acordeón).
   const requestClose = () => setDetailLotId(null);
 
   useScrollLock(!!assignLotId || !!confirmDeleteLotId || !!detailLotId || !!registro);
@@ -113,11 +108,6 @@ export default function BreedingSection({
 
   const today = new Date();
 
-  /* Un lote aceptado SIN reina asignada sigue siendo trabajo pendiente: se
-     queda en la lista activa (y por eso sale del historial) hasta que se le
-     asigne una reina. Antes desaparecía de la lista en cuanto pasaba a
-     "aceptadas" y el botón de asignar, que vive en esta misma tarjeta, nunca
-     llegaba a pintarse: solo se podía asignar desde el detalle. */
   const pendingAssign = useCallback(
     (l: BreedingLot) => l.estado === 'aceptadas' && !queens.some(q => q.loteId === l.id),
     [queens],
@@ -191,9 +181,6 @@ export default function BreedingSection({
     return null;
   };
 
-  /* ------------------------------------------------------------------
-     Resumen de la pestaña: qué necesita ojo ahora mismo.
-     ------------------------------------------------------------------ */
   const needsAttention = (lot: BreedingLot) => {
     const daysElapsed = differenceInDays(today, parseISO(lot.fechaInicio));
     return (
@@ -208,8 +195,6 @@ export default function BreedingSection({
   const alertasCount = activeLots.filter(needsAttention).length;
   const medidosCount = breedingLots.filter(l => l.acceptance).length;
 
-  /* Próximos hitos del ciclo (enjaulado y nacimiento) de los lotes vivos,
-     ordenados: lo atrasado aparece primero porque es lo que toca resolver. */
   const proximosHitos = useMemo(() => {
     const hitos: { lotId: string; fecha: string; etiqueta: string }[] = [];
     for (const lot of activeLots) {
@@ -231,8 +216,6 @@ export default function BreedingSection({
     return { txt: `En ${dias} días`, urgente: false };
   };
 
-  /* Siguiente hito pendiente de un lote, para ordenar la lista. '9999…' deja
-     al final los que ya no tienen hito (fecundando / aceptadas). */
   const nextHitoIso = (lot: BreedingLot) => {
     const pendientes: string[] = [];
     if (lot.estado === 'enRealeras') pendientes.push(lot.fechaEnjauladoEstimada);
@@ -241,8 +224,6 @@ export default function BreedingSection({
     return porVenir.sort()[0] ?? '9999-12-31';
   };
 
-  /* Comparativa Traslarve vs Nicot: sin registro no hay media, y eso se
-     muestra como '—' en vez de un 0% que confunde. */
   const porTipo = useMemo(() => (['Traslarve', 'Nicot'] as const).map((tipo) => {
     const lots = breedingLots.filter(l => l.tipo === tipo);
     const conRegistro = lots.filter(l => l.acceptance);
@@ -254,9 +235,6 @@ export default function BreedingSection({
 
   const estadosPresentes = STATUS_FLOW.filter(s => activeLots.some(l => l.estado === s));
 
-  /* Lista filtrada y ordenada que se pinta debajo. El orden por "próximos
-     hitos" pone primero lo que toca; "mejor aceptación" sirve para comparar
-     lotes ya cerrados sin abrir el detalle de cada uno. */
   const visibleLots = useMemo(() => {
     let list = activeLots;
     if (filtroEstado === 'alerta') list = list.filter(needsAttention);
@@ -348,8 +326,6 @@ export default function BreedingSection({
     if (perdido || pasoId === 'nacidas') onDeleteCalendarEvent(`Nacimiento esperado - Lote ${sufijo}`);
   };
 
-  // Analiza en segundo plano las fotos nuevas de un lote; guarda el resultado en el lote
-  // (base de datos) y notifica si ve algo grave.
   const analizarFotosDelLote = async (lot: BreedingLot, fotos: string[]) => {
     const codigo = lot.id.slice(-6).toUpperCase();
     const sujeto = `Lote de cría ${codigo}`;
@@ -367,8 +343,6 @@ export default function BreedingSection({
     avisarHallazgos(`lote_${lot.id}_${Date.now().toString(36)}`, sujeto, analisis);
   };
 
-  /* Registra una etapa con su conteo y fecha reales. Es la ÚNICA vía para que el
-     lote avance: el estado, el historial, la cronología y el cuaderno salen de aquí. */
   const handleRegistrar = (cantidad: number, fechaISO: string, notas: string) => {
     if (!registro) return;
     const lot = breedingLots.find(l => l.id === registro.lotId);
@@ -502,9 +476,7 @@ export default function BreedingSection({
                 transition={{ delay: idx * 0.04 }}
               >
                 <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-                  {/* Toda la zona de datos abre el detalle (como en el
-                      historial); los botones de la derecha cortan la
-                      propagación justo al lado. */}
+
                   <div
                     className="flex-1 min-w-0 cursor-pointer"
                     onClick={() => openDetail(lot.id)}
@@ -541,8 +513,7 @@ export default function BreedingSection({
                     <p className="text-xs text-husk mt-0.5">
                       {formatDate(lot.fechaInicio)} · {daysElapsed} días transcurridos · {lot.cantidadPortacupulas} portacúpulas
                     </p>
-                    {/* Progreso del ciclo: en qué paso va el lote sin tener
-                        que entrar al detalle. */}
+
                     {cicloIdx >= 0 && (
                       <div className="mt-3">
                         <div className="flex items-center gap-1">
@@ -596,9 +567,7 @@ export default function BreedingSection({
                     >
                       <IconTrash className="h-3.5 w-3.5" />
                     </motion.button>
-                    {/* Disparador del detalle. Antes era un <svg> suelto sin
-                        onClick, dentro de un contenedor con stopPropagation, por
-                        que no hacia nada. */}
+
                     <motion.button
                       type="button"
                       onClick={() => openDetail(lot.id)}
@@ -675,7 +644,6 @@ export default function BreedingSection({
         </div>
       </div>
 
-
       {/* Historial */}
       {historyLots.length > 0 && (
         <div>
@@ -735,10 +703,6 @@ export default function BreedingSection({
         )}
       </AnimatePresence>
 
-      {/* Detalle del lote: SUPERPOSICIÓN.
-          Antes se desplegaba inline al final de la lista (accordion-grid) y
-          empujaba el contenido hacia abajo. Ahora flota sobre la vista. El
-          cierre sale por: la X del propio detalle, el fondo, o la tecla Esc. */}
       <AnimatePresence>
         {selectedLot && (
           <motion.div

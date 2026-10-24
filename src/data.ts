@@ -4,8 +4,6 @@ export { HIVE_STATUS_LABELS, QUEEN_MARK_COLORS, STATUS_COLORS, STATUS_META, STAT
 
 export const uid = () => Math.random().toString(36).slice(2, 10);
 
-/** Id de colmena/núcleo/fecundador. Va dentro del QR, así que tiene que ser único
- *  de verdad: UUID (con respaldo aleatorio largo si el navegador no lo ofrece). */
 export const uidEntidad = (): string =>
   typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
     ? crypto.randomUUID()

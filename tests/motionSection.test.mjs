@@ -1,22 +1,4 @@
-/**
- * TESTS DEL CAMBIO DE SECCIÓN (`src/App.tsx` + `src/lib/motion.ts`).
- *
- * Por qué existen: el cambio de pestaña del dashboard se ha fijado como
- * DIRECTO, sin animación — como una app normal — después de dos intentos con
- * transiciones (deslizamiento lateral y descenso con sombra) que al usuario le
- * parecieron horribles. Aquí queda escrito para que no se reintroduzca otra
- * animación "mejor" sin que alguien decida explícitamente:
- *
- * 1. Las secciones son `<section>` normales, sin variants ni motion.
- * 2. No hay AnimatePresence rodeando el bloque de secciones (`popLayout`
- *    desapareció junto con la transición).
- * 3. `motion.ts` ya no exporta nada de transición de secciones: si vuelve a
- *    aparecer `sectionSlideVariants`, es que alguien la está montando.
- *
- * Cómo se ejecuta:  npm run test:motion
- *
- * No hace falta jsdom: son comprobaciones sobre el código fuente.
- */
+
 
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -38,9 +20,7 @@ describe('cambio de sección directo, sin animación', () => {
   test('sin variants de sección en App.tsx', () => {
     assert.ok(!app.includes('sectionSlideVariants'), 'no debería usar variants de sección');
 
-    // El bloque de secciones va del comentario de cabecera hasta el footer:
-    // ahí no debe haber ni variants ni animate/exit (fuera siguen los toasts).
-    const inicio = app.indexOf('{/* Cambio de sección');
+    const inicio = app.search(/^ *<section$/m);
     const fin = app.indexOf('<motion.footer', inicio);
     assert.ok(inicio >= 0 && fin > inicio, 'no se encontró el bloque de secciones');
     const bloque = app.slice(inicio, fin);

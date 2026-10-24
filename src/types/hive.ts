@@ -82,8 +82,6 @@ export const isNucleus = (hive: Hive): boolean => {
   return getEntityType(hive) === 'nucleo';
 };
 
-// Una colmena/núcleo tiene reina salvo que se haya marcado explícitamente como huérfana
-// (los datos viejos sin el campo 'hasQueen' se asumen con reina).
 export const hiveHasQueen = (hive: Hive): boolean => hive.hasQueen !== false;
 
 export const QUEEN_INFO_ORIGIN_LABELS: Record<QueenInfoOrigin, string> = {
@@ -115,11 +113,6 @@ export interface Inspection {
   honeyArc?: boolean; // Reserva de miel en arco (sobre la cría): evita la alerta con 0 cuadros de miel
 }
 
-/**
- * Tratamiento sanitario aplicado a una colmena/núcleo (o a todo el apiario).
- * `waitingDays` es el PERÍODO DE ESPERA: días que deben pasar tras el fin del
- * tratamiento para poder cosechar con seguridad.
- */
 export interface Treatment {
   id: string;
   hiveId: string; // id de colmena/núcleo, o 'apiario' para todo el apiario
@@ -187,16 +180,12 @@ export const STATUS_COLORS: Record<HiveStatus, string> = {
   sin_reina: '#c987c3',
 };
 
-// Colores de borde por TIPO de entidad (BORDES-POR-TIPO.md).
-// El borde del hexágono indica el tipo, no el estado.
 export const ENTITY_BORDER_COLORS: Record<'colmena' | 'nucleo' | 'fecundador', string> = {
   colmena: '#E9B44C', // dorado (ámbar miel)
   nucleo: '#C98A4B', // cobre (cera/bronce)
   fecundador: '#B794D9', // lila suave (reina/cría)
 };
 
-// Colores del ícono/halo de ESTADO dentro de los hexágonos.
-// El borde del tipo nunca se mezcla con el color del estado.
 export const STATUS_HALO_COLORS: Record<HiveStatus, string> = {
   saludable: 'transparent',
   revision: '#F5A623', // ámbar

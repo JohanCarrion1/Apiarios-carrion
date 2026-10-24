@@ -1,10 +1,5 @@
 import { useEffect, useRef } from 'react';
 
-/* Panal vivo: rejilla de hexágonos que se ilumina por donde pasan las abejas,
-   y abejas que vuelan solas; una de ellas persigue el puntero (o el dedo)
-   durante unos segundos después de moverlo o tocar la pantalla.
-   Es solo decorativo (pointer-events: none) y respeta prefers-reduced-motion. */
-
 type Bee = {
   x: number; y: number; a: number; sp: number; ph: number; s: number;
   flip: number; // 1 = panza abajo, -1 = invertida; se interpola para que gire de verdad al cambiar de lado
@@ -22,9 +17,7 @@ export default function LivingHive({ bees: withBees = true }: { bees?: boolean }
     if (!bg || !fx) return;
     const bctx = bg.getContext('2d'), fctx = fx.getContext('2d');
     if (!bctx || !fctx) return;
-    // Quien pidió menos movimiento (o tiene el ahorro de batería / "quitar animaciones"
-    // de Android, que el navegador reporta igual) NO ve el fondo congelado: es un adorno
-    // sin parpadeos ni desplazamientos bruscos, así que sigue vivo pero más lento y suave.
+
     const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0.5 : 1;
 
     const grid = document.createElement('canvas');
@@ -53,11 +46,9 @@ export default function LivingHive({ bees: withBees = true }: { bees?: boolean }
 
     const size = () => {
       W = window.innerWidth; H = window.innerHeight;
-      // En móvil el DPR 2 duplica los píxeles del canvas sin aporte visible:
-      // 1.5 es indistinguible para un fondo decorativo y reduce ~44% la carga GPU.
+
       DPR = Math.min(window.devicePixelRatio || 1, W < 520 ? 1.5 : 2);
-      // En móvil limitamos a 30fps: las abejas se ven igual (son decorativas)
-      // pero se reduce a la mitad la carga de CPU/GPU del canvas.
+
       minFrameMs = withBees || W < 520 ? 33 : 0; // abejas: 30fps en todos los equipos
       [bg, fx, grid].forEach((c) => { c.width = Math.round(W * DPR); c.height = Math.round(H * DPR); });
       bg.style.width = fx.style.width = W + 'px';
@@ -72,8 +63,7 @@ export default function LivingHive({ bees: withBees = true }: { bees?: boolean }
       for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) hexPath(gctx, cxOf(c, r), cyOf(r), R - 1);
       gctx.stroke();
       glow.clear();
-      // 4 abejas más que antes (7 en celular, 9 en pantalla grande). Las 4 primeras
-      // persiguen el puntero de cerca; las demás van detrás, en fila, siguiendo a la de adelante.
+
       const n = withBees ? (W < 520 ? 7 : 9) : 0;
       const holds = [18, 30, 44, 60];
       bees = Array.from({ length: n }, (_, i) => ({
@@ -101,11 +91,6 @@ export default function LivingHive({ bees: withBees = true }: { bees?: boolean }
       }
     };
 
-    /* Abeja con los trazos del logo de Apiarios Carrión (alas triangulares, tórax
-       hexagonal, cabeza, antenas, abdomen rayado y patas), dibujada en
-       coordenadas del logo (viewBox 120) y animada pieza por pieza:
-       aleteo rápido de las tres alas, antenas que tantean, patas que cuelgan
-       y abdomen que cabecea. Mira hacia donde vuela. */
     const P = {
       w1: new Path2D('M42 28 L18 8 L25 31 Z'),
       w2: new Path2D('M39 37 L10 24 L23 43 Z'),
@@ -207,8 +192,6 @@ export default function LivingHive({ bees: withBees = true }: { bees?: boolean }
         const dt = Math.min(0.05, (now - last) / 1000) * calm; last = now; const t = (now / 1000) * calm;
         if (withBees) { amb += dt; if (amb > 0.3) { amb = 0; lightAt(Math.random() * W, Math.random() * H, 0.45); } }
         else {
-          // Sin abejas: TODO el panal brilla. Dos ondas diagonales que se cruzan
-          // más un destello propio por celda, para que nunca se vea uniforme.
           for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
             const x = cxOf(c, r), y = cyOf(r);
             const w1 = Math.sin(x * 0.011 + y * 0.007 - t * 0.9);

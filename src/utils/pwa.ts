@@ -1,10 +1,5 @@
-/**
- * Helpers PWA: refresco de caché, actualización forzada y detección
- * del modo standalone (app instalada).
- */
 
-// BUMPEÁ esta versión en cada deploy para forzar que la PWA instalada
-// descarte el shell antiguo (caches + service worker) una sola vez.
+
 export const PWA_CACHE_VERSION = '2026.10.19-v1';
 
 const SEEN_VERSION_KEY = 'ac_pwa_seen_version';
@@ -17,12 +12,6 @@ export function isStandalone(): boolean {
   );
 }
 
-/**
- * Refresco de caché versionado: se ejecuta una única vez por versión.
- * Borra caches de workbox e invalida el service worker viejo, de modo que
- * la PWA instalada carga el shell nuevo (con el botón "Volver al inicio")
- * y no el que quedó cacheado en la instalación original.
- */
 export function runCacheRefresh(): void {
   if (typeof window === 'undefined' || typeof localStorage === 'undefined') return;
   try {
@@ -47,10 +36,6 @@ export function runCacheRefresh(): void {
   }
 }
 
-/**
- * Actualización manual ("Actualizar app"): limpia caches, da de baja el
- * service worker actual y recarga para tomar la última versión publicada.
- */
 export async function forcePwaUpdate(): Promise<void> {
   try {
     if ('caches' in window) {

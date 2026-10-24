@@ -46,14 +46,6 @@ export default function BreedingDetail({ lot, hives, nuclei, breedingLots = [], 
   lastIdRef.current = lot.id;
   const animClass = closing ? 'detalle-panel closing' : isContentSwap ? 'detalle-panel anim-in-sm' : 'detalle-panel';
 
-  /* Al abrir el modal el scroll de la tarjeta debe quedar arriba, con la
-     cabecera (titulo y fechas) a la vista.
-     No basta un useEffect normal con deps []: en un montaje nuevo scrollTop
-     ya vale 0, asi que ahi no hay nada que forzar, y el efecto se ejecuta
-     ANTES de que el navegador resuelva el scroll anchoring y los ajustes de
-     layout de la tarjeta (fotos/portacupulas), que volvian a empujar el
-     contenido hacia abajo y dejaban el titulo fuera de vista. Por eso va en
-     useLayoutEffect (antes del pintado) y se reafirma en el siguiente frame. */
   useLayoutEffect(() => {
     const el = scrollRef.current;
     if (!el) return;
@@ -105,7 +97,6 @@ export default function BreedingDetail({ lot, hives, nuclei, breedingLots = [], 
 
   const acceptanceBadge = lot.acceptance ? ACCEPTANCE_BADGES(lot.acceptance.percentage) : null;
 
-
   const alertBanner = useMemo(() => {
     if (lot.estado === 'perdidas') return null;
     if (isOverdueBirth) {
@@ -124,11 +115,9 @@ export default function BreedingDetail({ lot, hives, nuclei, breedingLots = [], 
   }, [lot, daysUntilEnjaulado, daysUntilBirth, isOverdueBirth]);
 
   return (
-    /* La tarjeta (fondo, borde, flex-col, overflow-hidden) la pinta
-       BreedingSection como contenedor relative; aqui solo va el contenido. */
+
     <aside key={lot.id} className="flex min-h-0 flex-1 flex-col">
-      {/* Cabecera fija: NO scrollea. `flex-none` le impide a la flexbox
-          aplastarla y el `border-b` dibuja la linea divisoria. */}
+
       <div className="flex-none p-5 sm:p-6 border-b border-yellow-900/30">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
@@ -161,8 +150,6 @@ export default function BreedingDetail({ lot, hives, nuclei, breedingLots = [], 
         </div>
       </div>
 
-      {/* Cuerpo scrolleable: arranca justo debajo de la linea divisoria, con la
-          alerta naranja como primer bloque. */}
       <div
         ref={scrollRef}
         className={`flex-1 min-h-0 overflow-y-auto p-5 sm:p-6 [overflow-anchor:none] ${animClass}`}

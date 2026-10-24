@@ -1,21 +1,4 @@
-/**
- * Contenido de marketing de la tienda pública (/tienda).
- *
- * TODO(Firestore): todo lo de este archivo es MOCK y está pensado para mapear
- * 1:1 contra una colección `store_content` (un documento por bloque) para poder
- * editarlo desde el panel admin sin tocar código. La forma de cada tipo ya es
- * la que tendría el documento, así que la migración es solo `getDocs` + `setDoc`:
- *
- *   store_content/cifras    -> { items: Cifra[] }
- *   store_content/testimonios-> { items: Testimonio[] }
- *   store_content/garantias -> { items: Garantia[] }
- *   store_content/preguntas -> { items: PreguntaFrecuente[] }
- *   store_content/datosMiel -> { items: DatoMiel[] }
- *
- * Los tipos NO deben cambiar de forma al conectar Firestore; solo la fuente.
- * Se mantienen como datos estáticos a propósito (sin import de Firebase) para que
- * estos componentes se puedan renderizar en tests o Storybook sin emulador.
- */
+
 
 export interface Cifra {
   id: string;

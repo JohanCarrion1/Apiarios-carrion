@@ -1,6 +1,4 @@
-// ============================================================
-// Mensaje de WhatsApp para cotizaciones
-// ============================================================
+
 
 import type { Cotizacion, CotizacionProducto } from '../types/cotizaciones';
 import { formatSoles } from '../types/store';

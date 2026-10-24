@@ -1,6 +1,4 @@
-// ============================================================
-// Tipos de pedidos de la tienda (pago con Mercado Pago o Yape)
-// ============================================================
+
 
 /** Estado de vida de un pedido con pago por Yape. */
 export type PedidoEstado = 'pendiente_pago' | 'pagado' | 'rechazado' | 'completado';

@@ -1,9 +1,4 @@
-// POST /api/mp-webhook — notificaciones de pago de Mercado Pago.
-//
-// No se confía en el contenido de la notificación: solo se toma el id del pago y
-// se consulta a Mercado Pago. Si el pago está aprobado y el monto coincide con el
-// pedido, el pedido pasa a "pagado" (requiere FIREBASE_SERVICE_ACCOUNT; sin ella se
-// avisa en los logs y el administrador confirma el pago a mano en /admin/pedidos).
+
 
 import { env, mpConfigurado, leerJson, firmaValida, leerPago, firestoreAdmin } from './_mercadopago.js';
 

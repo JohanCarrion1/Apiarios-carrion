@@ -1,13 +1,5 @@
-// ============================================
-// SERVICIO DE TRANSFERENCIAS DE NÚCLEOS Y COLMENAS
-// ============================================
-//
-// FIX-TRANSFERENCIAS:
-// - Implementa getNextHiveCode, getNextNucleoCode, convertNucleoToColmena,
-//   transferHiveToApiary y transferNucleoToApiary con manejo de errores completo.
-// - Todas las lecturas/escrituras usan los mismos helpers de storage que el resto
-//   de la app (utils/storage.ts) para que las claves SIEMPRE coincidan.
-//
+
+
 import type { TransferRecord, TransferType } from '../types/transfer';
 import { uid } from '../data';
 import {
@@ -32,11 +24,6 @@ import { sortByEntityCode } from '../utils/entityCode';
 
 const registerId = (): string => uid();
 
-// ------------------------------------------------------------
-// HISTORIAL DE TRANSFERENCIAS (por usuario)
-// Clave: panal_v1_user_${userId}_transferHistory
-// ------------------------------------------------------------
-
 export const loadTransferHistory = (userId: string): TransferRecord[] => {
   try {
     const records = loadData<TransferRecord[]>('transferHistory', [], { userId });
@@ -50,12 +37,7 @@ export const loadTransferHistory = (userId: string): TransferRecord[] => {
 export const saveTransferHistory = (userId: string, records: TransferRecord[]): void => {
   try {
     const sorted = [...records].sort((a, b) => new Date(b.fecha).getTime() - new Date(a.fecha).getTime());
-    // saveData hace lo que hacía este bloque a mano (backup rotativo +
-    // localStorage) PERO además emite notifySync, que sube el historial a
-    // Firestore (userData/{userId}.transferHistory). Antes se escribía con
-    // localStorage.setItem directo y las altas y borrados NUNCA llegaban al
-    // servidor: solo la primera hidratación subía el historial, y solo si el
-    // documento userData todavía no existía.
+
     saveData('transferHistory', sorted, { userId });
   } catch (error) {
     console.error('[TRANSFERS] Error al guardar historial de transferencias:', error);
@@ -91,10 +73,6 @@ export const addTransferRecord = (
   return full;
 };
 
-// ------------------------------------------------------------
-// 1b. Limpiar historial de transferencias (vacía el array)
-// ------------------------------------------------------------
-
 export const clearTransferHistory = (userId: string): void => {
   try {
     saveTransferHistory(userId, []);
@@ -103,10 +81,6 @@ export const clearTransferHistory = (userId: string): void => {
     throw error;
   }
 };
-
-// ------------------------------------------------------------
-// 1. Siguiente código de colmena disponible (C-XX)
-// ------------------------------------------------------------
 
 export const getNextHiveCode = (colmenas: { code: string }[]): string => {
   const numeros = colmenas
@@ -119,10 +93,6 @@ export const getNextHiveCode = (colmenas: { code: string }[]): string => {
   return `C-${(maxNum + 1).toString().padStart(2, '0')}`;
 };
 
-// ------------------------------------------------------------
-// 2. Siguiente código de núcleo disponible (N-XX)
-// ------------------------------------------------------------
-
 export const getNextNucleoCode = (nucleos: { code: string }[]): string => {
   const numeros = nucleos
     .map(n => {
@@ -134,10 +104,6 @@ export const getNextNucleoCode = (nucleos: { code: string }[]): string => {
   return `N-${(maxNum + 1).toString().padStart(2, '0')}`;
 };
 
-// ------------------------------------------------------------
-// 2b. Siguiente código de fecundador disponible (F-XX)
-// ------------------------------------------------------------
-
 export const getNextFecundadorCode = (fecundadores: { code: string }[]): string => {
   const numeros = fecundadores
     .map(f => {
@@ -148,10 +114,6 @@ export const getNextFecundadorCode = (fecundadores: { code: string }[]): string 
   const maxNum = numeros.length > 0 ? Math.max(...numeros) : 0;
   return `F-${(maxNum + 1).toString().padStart(2, '0')}`;
 };
-
-// ------------------------------------------------------------
-// 3. FUNCIONALIDAD: Convertir núcleo en colmena
-// ------------------------------------------------------------
 
 export function convertNucleoToColmena(opts: {
   userId: string;
@@ -182,10 +144,6 @@ export function convertNucleoToColmena(opts: {
     // 3. Calcular siguiente código
     const nuevoCodigo = getNextHiveCode(colmenas);
 
-    // 4. Crear nueva colmena con todos los datos del núcleo
-    // Conserva el MISMO id: el QR impreso del núcleo apunta a ese id
-    // (`?u=<id>`), así al convertirlo en colmena el mismo sticker sigue
-    // abriendo la unidad (ya como colmena, con su código nuevo).
     const idLibre = !colmenas.some((c: any) => c.id === nucleus.id);
     const nuevaColmena: any = {
       ...nucleus,
@@ -251,10 +209,6 @@ export function convertNucleoToColmena(opts: {
     throw error;
   }
 }
-
-// ------------------------------------------------------------
-// Núcleo común de transferencia a otro apiario
-// ------------------------------------------------------------
 
 function transferirAOtroApiario(opts: {
   userId: string;
@@ -328,8 +282,7 @@ function transferirAOtroApiario(opts: {
 
     // 5. Eliminar del origen y agregar al destino
     const nextSource = sourceList.filter((e: any) => e.id !== entityId);
-    // Se ordena por código numérico: si no, el honeycomb de destino mostraría
-    // la entidad transferida siempre al final (C-2 después de C-10).
+
     const nextDest = sortByEntityCode([...destList, entityTransferida]);
 
     if (isHive) {
@@ -399,10 +352,6 @@ function transferirAOtroApiario(opts: {
   }
 }
 
-// ------------------------------------------------------------
-// 4. FUNCIONALIDAD: Transferir colmena a otro apiario
-// ------------------------------------------------------------
-
 export function transferHiveToApiary(opts: {
   userId: string;
   sourceApiaryId: string;
@@ -416,10 +365,6 @@ export function transferHiveToApiary(opts: {
   return transferirAOtroApiario({ ...opts, kind: 'hive' });
 }
 
-// ------------------------------------------------------------
-// 5. FUNCIONALIDAD: Transferir núcleo a otro apiario
-// ------------------------------------------------------------
-
 export function transferNucleoToApiary(opts: {
   userId: string;
   sourceApiaryId: string;
@@ -432,10 +377,6 @@ export function transferNucleoToApiary(opts: {
 }) {
   return transferirAOtroApiario({ ...opts, kind: 'nucleus' });
 }
-
-// ------------------------------------------------------------
-// 6. FUNCIONALIDAD: Transferir fecundador (baby nuc) a otro apiario
-// ------------------------------------------------------------
 
 export function transferFecundadorToApiary(opts: {
   userId: string;

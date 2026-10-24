@@ -1,8 +1,4 @@
-/**
- * Pruebas del módulo financiero (libro de caja): totales, meses,
- * validación y la automatización "pedido pagado → ingreso".
- *   npm run test:finanzas
- */
+
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { build } from 'esbuild';

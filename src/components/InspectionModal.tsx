@@ -35,12 +35,6 @@ interface InspectionModalProps {
   onSubmit: (d: InspectionDraft) => void;
 }
 
-// ============================================================
-// LÍMITES FÍSICOS DE CUADROS
-// ============================================================
-// Una colmena admite 10 cuadros; un núcleo (o un fecundador) tiene cuerpo
-// reducido y solo 5. El mismo modal atiende colmenas y núcleos, así que el
-// tope se calcula sobre el ELEMENTO SELECCIONADO, no sobre la lista.
 const MAX_CUADROS_COLMENA = 10;
 const MAX_CUADROS_NUCLEO = 5;
 
@@ -79,9 +73,7 @@ function Slider({
           {unit}
         </motion.span>
       </div>
-      {/* Zona táctil: un toque corto sobre la barra salta a ese valor. Un gesto que se
-          mueve (scroll) lo cancela el navegador y no cambia nada; el pulgar sigue
-          arrastrándose de forma nativa. */}
+
       <div
         className="slider-zona"
         onPointerDown={(e) => {
@@ -146,8 +138,7 @@ export default function InspectionModal({ open, hives, inspections = [], initial
 
   // Fecha de la inspección guardada que sirvió de base (null = valores por defecto).
   const [baseFecha, setBaseFecha] = useState<string | null>(null);
-  // Se lee por ref: guardar una inspección cambia el array y no debe reiniciar
-  // el formulario que el usuario está rellenando.
+
   const inspeccionesRef = useRef(inspections);
   inspeccionesRef.current = inspections;
   const hivesRef = useRef(hives);
@@ -155,8 +146,6 @@ export default function InspectionModal({ open, hives, inspections = [], initial
 
   const numero = (v: unknown, def: number) => (typeof v === 'number' && Number.isFinite(v) ? v : def);
 
-  // Carga en el formulario los valores GUARDADOS de la última inspección de la
-  // unidad (la base de datos manda). Sin inspecciones previas, valores por defecto.
   const aplicarBase = (id: string) => {
     const ultima = inspeccionesRef.current
       .filter((i) => i.hiveId === id)
@@ -208,14 +197,8 @@ export default function InspectionModal({ open, hives, inspections = [], initial
     return () => window.removeEventListener('keydown', onKey);
   }, [open, onClose]);
 
-  // ============================================================
-  // CAPACIDAD DINÁMICA SEGÚN EL ELEMENTO SELECCIONADO
-  // ============================================================
   const elementoSeleccionado = hives.find((h) => h.id === hiveId) || null;
 
-  // `entityType` es la fuente fiable. El prefijo del `code` (C-/N-/F-) actúa
-  // de red de seguridad para registros antiguos que no tengan el campo:
-  // OJO, el prefijo NO está en el `id` (los id son uid() aleatorios).
   const maxCuadros = (() => {
     const sel = elementoSeleccionado;
     if (!sel) return MAX_CUADROS_COLMENA;
@@ -225,11 +208,6 @@ export default function InspectionModal({ open, hives, inspections = [], initial
     return /^(N|F)-/i.test(sel.code) ? MAX_CUADROS_NUCLEO : MAX_CUADROS_COLMENA;
   })();
 
-  // Si se baja de capacidad (p. ej. se venía de una colmena con 8 cuadros y
-  // se selecciona un núcleo de 5), los valores que quedaran por encima se
-  // recortan: nunca se puede guardar ni mostrar un conteo sobre el tope
-  // físico del elemento. Actualización funcional: no re-renderiza si el
-  // valor ya era válido.
   useEffect(() => {
     setBrood((v) => (v > maxCuadros ? maxCuadros : v));
     setHoney((v) => (v > maxCuadros ? maxCuadros : v));
@@ -238,13 +216,8 @@ export default function InspectionModal({ open, hives, inspections = [], initial
     setFramesWithBees((v) => (v > maxCuadros ? maxCuadros : v));
   }, [maxCuadros]);
 
-  // Los cuadros con abejas nunca pueden superar los montados (la capacidad real
-  // del nido): al bajar los montados se recortan.
   const topeConAbejas = framesMounted > 0 ? framesMounted : maxCuadros;
 
-  // Cría + miel = cuadros con abejas: lo que no es cría es miel y al revés
-  // (10 con abejas y 8 de cría → 2 de miel). Mientras no se indiquen los cuadros con
-  // abejas (0, p. ej. inspecciones antiguas) los dos controles son libres.
   const acoplado = framesWithBees > 0;
   const topeCriaMiel = acoplado ? framesWithBees : maxCuadros;
   const cambiarCria = (v: number) => {
@@ -267,8 +240,7 @@ export default function InspectionModal({ open, hives, inspections = [], initial
       setHoney(v - b);
     }
   };
-  // Red de seguridad: si por cualquier vía (valores guardados, recorte de capacidad)
-  // la suma no cuadra, se ajusta la miel.
+
   useEffect(() => {
     if (framesWithBees <= 0) return;
     const b = Math.min(brood, framesWithBees);
@@ -277,8 +249,7 @@ export default function InspectionModal({ open, hives, inspections = [], initial
   }, [framesWithBees, brood, honey]);
   useEffect(() => {
     setFramesWithBees((v) => (v > topeConAbejas ? topeConAbejas : v));
-    // Los cuadros trabajados giran en torno a los montados: no puede haber más
-    // trabajados que montados.
+
     setFramesWorked((v) => (v > topeConAbejas ? topeConAbejas : v));
   }, [topeConAbejas]);
 

@@ -1,25 +1,8 @@
-// ============================================================
-// Proxy del Asistente Apícola IA (Google Gemini)
-// ============================================================
-// Mantiene la clave GEMINI_API_KEY en el servidor (secreto de Firebase) para
-// que nunca llegue al navegador. El cliente hace POST a /api/gemini (rewrite de
-// Firebase Hosting) con el body de Gemini tal cual; esta función añade la clave
-// y reenvía a generativelanguage.googleapis.com devolviendo la respuesta.
-//
-// ROTACIÓN DE CLAVES: GEMINI_API_KEY admite UNA clave o VARIAS separadas por
-// comas (o saltos de línea). Cuando una clave agota su cuota (HTTP 429, o 403
-// con mensaje de cuota) o el servidor falla (5xx), se prueba automáticamente la
-// siguiente. Así, cuando a una cuenta se le acaban las peticiones del día, el
-// asistente sigue funcionando con la siguiente.
-//   Ej.: GEMINI_API_KEY="AIza...a,AIza...b,AIza...c"
-// Cada clave debe ser de un proyecto/cuenta distintos para que la cuota sea
-// independiente (claves del MISMO proyecto comparten el mismo límite).
+
 
 import { onRequest } from "firebase-functions/v2/https";
 import { defineSecret } from "firebase-functions/params";
 
-// Debe coincidir con AI_MODEL en src/services/aiAssistant.ts y con GEMINI_MODEL
-// en vite.config.js.
 const GEMINI_MODEL = "gemini-3.5-flash";
 const GEMINI_API_KEY = defineSecret("GEMINI_API_KEY");
 
@@ -37,12 +20,6 @@ function listaDeClaves() {
     .filter(Boolean);
 }
 
-/**
- * ¿Conviene probar la siguiente clave con este fallo?
- *  - 429 y 5xx → cuota agotada / servidor saturado: rotar.
- *  - 403 con mensaje de cuota (algunas cuentas responden así): rotar.
- *  - 400 (petición inválida) o 200: la clave es válida, NO rotar.
- */
 function convieneRotar(status, data) {
   if (status === 429 || status >= 500) return true;
   if (status === 403) {
@@ -76,10 +53,7 @@ async function llamarGemini(keys, body) {
 export const gemini = onRequest(
   {
     region: "us-central1",
-    // El cliente llega por el rewrite de Hosting (`/api/gemini` → esta función),
-    // es decir, MISMO origen. No se abre CORS a cualquier web: así nadie de fuera
-    // puede consumir la cuota de Gemini. Si algún día hay otro frontend, se
-    // listan sus dominios aquí en vez de poner `true`.
+
     cors: false,
     secrets: [GEMINI_API_KEY],
     timeoutSeconds: 120,

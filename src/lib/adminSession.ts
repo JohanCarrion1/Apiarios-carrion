@@ -1,9 +1,4 @@
-// ============================================================
-// Sesión de administrador del panel de la tienda.
-// La lista de quién es admin se lee de Firestore (config/admins,
-// ver src/lib/adminAccess.ts) y se refleja en un store reactivo.
-// Aquí solo se persiste la sesión local (7 días de vigencia).
-// ============================================================
+
 
 import { isEmailAdmin } from './adminAccess';
 

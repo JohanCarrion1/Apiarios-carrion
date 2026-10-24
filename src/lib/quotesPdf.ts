@@ -1,8 +1,4 @@
-// ============================================================
-// GENERACIÓN DE PDF DE COTIZACIÓN (jspdf)
-// ============================================================
-// Hoja A4: logo (abeja rasterizada desde SVG), cabecera de marca,
-// datos de la cotización, tabla de productos y total general.
+
 
 import { jsPDF } from 'jspdf';
 import type { Cotizacion } from '../types/cotizaciones';
@@ -12,8 +8,7 @@ import { formatSoles } from '../types/store';
 const HONEY = '#D9A94F';
 const DEEP = '#B57E1C';
 const INK = '#1A140D';
-/** Dorado del logo (tono central del gradiente oro de la marca), para que el
- *  nombre de la empresa en el PDF coincida con el color del logo. */
+
 const LOGO_GOLD = '#D9A94F';
 /** Texto de contenido sobre blanco: gris oscuro cálido de alto contraste. */
 const TEXT_DARK = [52, 47, 40] as const;
@@ -159,13 +154,6 @@ export async function downloadQuotePdf(
   const [inkR, inkG, inkB] = hexToRgb(INK);
   const [goldR, goldG, goldB] = hexToRgb(LOGO_GOLD);
 
-  // ---- Paginación real -------------------------------------------------------
-  // A4 = 210 x 297 mm y el pie se dibuja desde y=272. Antes las filas de la
-  // tabla se imprimían hasta y=278 (encima de la línea del pie) y el bloque
-  // TOTAL se limitaba con `if (y > 275) y = 275`, un recorte que machacaba la
-  // caja del total contra el pie; las notas, además, se dibujaban sin ningún
-  // control y se salían de la página. Ahora se pide espacio antes de escribir
-  // y, si no cabe, se abre página con cabecera "(continuación)".
   const LIMITE_PIE = 272;
   const LIMITE_CONTENIDO = LIMITE_PIE - 6; // 266
 
@@ -303,8 +291,6 @@ export async function downloadQuotePdf(
     y += 6.5;
   }
 
-  // ---- Total ----------------------------------------------------------------
-  // Antes: `if (y > 275) y = 275` recortaba la caja contra la línea del pie.
   await asegurarEspacio(16);
   y += 3;
   doc.setFillColor(honeyR, honeyG, honeyB);
@@ -316,9 +302,6 @@ export async function downloadQuotePdf(
   doc.text(formatSoles(q.total), pageW - margin, y + 0.5, { align: 'right' });
   y += 12;
 
-  // ---- Notas ----------------------------------------------------------------
-  // Antes se dibujaban todas las líneas de golpe, sin paginar: un texto largo
-  // se salía literalmente de la hoja.
   const notas = (q.notas || '').trim();
   if (notas) {
     await asegurarEspacio(12);
@@ -336,10 +319,6 @@ export async function downloadQuotePdf(
     }
   }
 
-  // ---- Pie en todas las páginas ----------------------------------------------
-  // Antes se pintaba una sola vez, sobre la última página: en una cotización
-  // de varias páginas, las anteriores quedaban sin pie (y la marca de agua se
-  // repetía pero el pie no).
   const totalPaginas = doc.getNumberOfPages();
   for (let i = 1; i <= totalPaginas; i += 1) {
     doc.setPage(i);
@@ -350,12 +329,6 @@ export async function downloadQuotePdf(
   doc.save(`cotizacion-${q.numero}.pdf`);
 }
 
-/**
- * jsPDF escribe con las fuentes estándar en WinAnsi (cp1252). Cualquier carácter
- * fuera de ese juego (emoji, flechas, símbolos matemáticos) se codifica como
- * basura o directamente rompe el PDF. Aquí se traducen los más habituales a su
- * equivalente y se descarta el resto.
- */
 const WINANSI_ALTOS = new Set([
   '€', '‚', 'ƒ', '„', '…', '†', '‡', 'ˆ', '‰', 'Š', '‹', 'Œ', 'Ž',
   '‘', '’', '“', '”', '•', '–', '—', '˜', '™', 'š', '›', 'œ', 'ž', 'Ÿ',

@@ -43,8 +43,6 @@ interface LightboxState {
 
 const CALM_LABELS: Record<number, string> = { 1: 'Mansa', 2: 'Normal', 3: 'Nerviosa' };
 
-/** Paginación del historial: se muestran las 20 más recientes y el resto
- *  se revela en bloques con "Ver más" (nunca se oculta lo ya mostrado). */
 const PAGE_SIZE = 20;
 
 function daysAgo(date: string): string {
@@ -80,8 +78,6 @@ export default function InspectionHistory({
   onDeleteLoosePhoto,
   onRegisterInspection,
 }: InspectionHistoryProps) {
-  // Al abrir una unidad el historial se ve ya desplegado y con la última inspección abierta
-  // (observaciones, datos y fotos), sin tener que tocar nada.
   const [sectionOpen, setSectionOpen] = useState(() => inspections.length > 0);
   const [openId, setOpenId] = useState<string | null>(() =>
     inspections.length === 0

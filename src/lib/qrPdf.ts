@@ -1,12 +1,4 @@
-// ============================================================
-// QR POR LOTES — PDF A4 (jsPDF)
-// ============================================================
-// Genera una hoja de impresión con varios códigos QR del mismo estilo que
-// el modal individual. Cada QR incluye borde dorado, código grande, etiqueta
-// y, opcionalmente, apiario. El PDF es apto para imprimir y pegar en cajas.
-//
-// Todos los textos pasan por la codificación WinAnsi de jspdf para evitar
-// caracteres rotos.
+
 
 import QRCode from 'qrcode';
 import { jsPDF } from 'jspdf';

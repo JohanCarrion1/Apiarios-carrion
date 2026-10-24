@@ -1,24 +1,4 @@
-// ============================================================
-// SERVICIO DEL ASISTENTE APÍCOLA IA (Google Gemini, vía proxy)
-// ============================================================
-// Chat conversacional libre (estilo Claude/ChatGPT). La clave de Gemini NO vive
-// en el navegador: el cliente llama a un proxy propio (`/api/gemini`) que guarda
-// la clave en el servidor:
-//   - En producción: función de Firebase (`functions/index.js`) con el secreto
-//     GEMINI_API_KEY, expuesta por un rewrite de Firebase Hosting.
-//   - En desarrollo: proxy del dev-server de Vite (vite.config.js), que añade
-//     la clave leyéndola de `GEMINI_API_KEY` en `.env`.
-// El modelo es gemini-3.5-flash.
-//
-// La conversación se envía como un array de `contents` con roles `user`/`model`
-// alternados. Las imágenes del celular viajan como `inline_data` (base64) y las
-// URLs de Cloudinary de inspecciones existentes como `file_data` (con respaldo
-// automático a `inline_data` si el modelo no admite el URI remoto).
-//
-// PRIVACIDAD: el contexto que viaja a la IA solo incluye datos del apiario y de
-// las colmenas (códigos, estados, métricas de inspección, kilos de cosecha) y,
-// solo si el usuario lo adjunta, imágenes. Nunca se envían correos, contraseñas,
-// teléfonos ni datos personales.
+
 
 import { ASISTENTE_NOMBRE } from '../utils/asistente';
 import type { Hive, Inspection } from '../types/hive';
@@ -30,9 +10,7 @@ import { auth } from '../lib/firebase';
 export const AI_MODEL = 'gemini-3.5-flash';
 export const AI_TIMEOUT_MS = 45_000;
 export const AI_CONNECTION_ERROR = 'Error de conexión. Intenta de nuevo.';
-// Se muestra cuando el proxy devuelve 429 (todas las claves del servidor
-// agotaron su cuota). Distinto de un fallo de red para que el usuario sepa que
-// debe esperar, no reintentar en bucle.
+
 export const AI_BLOCKED_ERROR = 'No pude responder a eso. Prueba a reformular la pregunta.';
 export const AI_LIMIT_ERROR = 'El asistente alcanzó su límite de uso. Intenta de nuevo en un rato.';
 
@@ -71,10 +49,6 @@ export interface ProduccionContexto {
   registros: ProduccionItem[];
 }
 
-/**
- * Imagen adjunta a un mensaje. `url` puede ser un data URL base64
- * (`data:image/jpeg;base64,...`) o una URL directa (Cloudinary).
- */
 export interface ImagenAdjunta {
   url: string;
 }
@@ -107,19 +81,10 @@ export interface UnidadDetectada {
   nombre?: string;
 }
 
-/**
- * ¿Está disponible el asistente? La clave vive en el servidor (proxy), así que
- * desde el navegador no se puede comprobar su presencia: se asume configurado
- * y cualquier fallo del proxy se muestra como error de conexión.
- */
 export function isAiConfigured(): boolean {
   return true;
 }
 
-/**
- * System prompt: experto apícola de altura (Andes peruanos, 3000+ msnm).
- * Flexible: responde tanto preguntas generales como sobre colmenas concretas.
- */
 const SYSTEM_PROMPT = `Te llamas ${ASISTENTE_NOMBRE}, un asistente simpático y curioso: eres el asistente de Apiarios Carrión (si te preguntan tu nombre o quién eres, di que eres el ${ASISTENTE_NOMBRE}; no menciones el modelo ni la empresa que hay detrás), la app con la que el apicultor lleva sus colmenas, núcleos, fecundadores, cría de reinas, cosechas, tratamientos, tareas e inventario en los Andes peruanos. Conoces la apicultura de altura a fondo y hablas como lo haría una persona sabia, cercana y honesta que de verdad conoce este apiario: natural, conversacional, en español, de tú a tú.
 
 Tienes el resumen COMPLETO y actual de los datos de la app (viene abajo, se actualiza en cada mensaje). Úsalo de forma global: cruza la información en vez de mirar cada dato suelto. Por ejemplo, varroa alta + tratamiento en curso + período de espera + próxima floración + clima + stock de productos + tareas pendientes. Detecta lo que al apicultor se le puede estar pasando por alto (unidades sin inspeccionar hace semanas, tareas atrasadas, reinas viejas, colmenas sin reina, stock bajo, cosechas que chocan con un período de espera).
@@ -234,10 +199,6 @@ export function produccionDesdeCosechas(
   return { anio, totalKg, registros: delAnio.slice(0, 20) };
 }
 
-// ------------------------------------------------------------
-// Detección de colmena/núcleo/fecundador mencionado en el mensaje
-// ------------------------------------------------------------
-
 interface EntidadCodigo {
   id: string;
   code: string;
@@ -259,12 +220,6 @@ function letraParaTipo(tipo: UnidadDetectada['tipo']): string {
   return tipo === 'colmena' ? 'C' : tipo === 'nucleo' ? 'N' : 'F';
 }
 
-/**
- * Busca en el texto del usuario referencias a una unidad concreta:
- * códigos tipo "C-99", "N-05", "F-12" o expresiones como "colmena 5",
- * "núcleo 12", "fecundador 3". Devuelve la primera unidad que coincida con
- * los datos ya cargados (colmenas, núcleos, fecundadores).
- */
 export function detectarUnidadEnMensaje(
   texto: string,
   hives: Hive[],
@@ -326,10 +281,6 @@ export function detectarUnidadEnMensaje(
   return undefined;
 }
 
-/**
- * Todas las unidades que el mensaje nombra: «colmenas 490 y 550», «C-12, C-30 y
- * C-41», «núcleo 3». Mantiene el orden en que aparecen y no repite ninguna.
- */
 export function detectarUnidadesEnMensaje(
   texto: string,
   hives: Hive[],
@@ -403,10 +354,6 @@ export function pideAnalizarFotos(texto: string): boolean {
   );
 }
 
-// ------------------------------------------------------------
-// Construcción del contexto que acompaña a la conversación
-// ------------------------------------------------------------
-
 function bloqueContextoBase(apiario: ApiarioContexto): string {
   return [
     `Apiario: ${apiario.nombre || 'sin nombre'}`,
@@ -438,10 +385,6 @@ export interface ContextoChatParams {
   global?: string;
 }
 
-/**
- * Construye el bloque de contexto del sistema. Se recalcula en cada turno a
- * partir de la unidad detectada en el mensaje, así el usuario no elige nada.
- */
 export function construirContextoChat(p: ContextoChatParams): string {
   const partes: string[] = [bloqueContextoBase(p.apiario)];
 
@@ -476,10 +419,6 @@ export function construirContextoChat(p: ContextoChatParams): string {
 
   return partes.join('\n\n');
 }
-
-// ------------------------------------------------------------
-// Llamada al proxy de Gemini
-// ------------------------------------------------------------
 
 /** Extrae la línea "ALERTA: SÍ/NO" y devuelve el texto limpio + flag. */
 export function interpretarRespuesta(texto: string): RespuestaAsistente {
@@ -523,9 +462,6 @@ function mimeDeUrl(url: string): string {
   return 'image/jpeg';
 }
 
-/** Para el envío en línea (base64) las fotos de Cloudinary se piden a 1280 px de
-    lado máximo y calidad automática: pesan mucho menos y conservan detalle de sobra
-    para analizar panales. Así 15 fotos caben en una petición. Otras URLs no se tocan. */
 export function aligerarUrlCloudinary(url: string): string {
   if (!/^https?:\/\/res\.cloudinary\.com\/[^/]+\/image\/upload\//i.test(url)) return url;
   return url.replace('/image/upload/', '/image/upload/c_limit,w_1280,q_auto,f_jpg/');
@@ -548,12 +484,6 @@ async function urlAInlineData(
   return { mime_type: blob.type || 'image/jpeg', data: base64 };
 }
 
-/**
- * Convierte una imagen en una `part` de Gemini. Los data URLs viajan como
- * `inline_data`; las URLs de Cloudinary se intentan como `file_data` (sin
- * descargarlas, para ahorrar tokens) y, si `remotasInline` es true, se
- * descargan y convierten a base64 como respaldo.
- */
 async function imagenAPart(
   img: ImagenAdjunta,
   signal: AbortSignal,
@@ -567,12 +497,6 @@ async function imagenAPart(
   return { inline_data: await urlAInlineData(img.url, signal) };
 }
 
-/**
- * Convierte la conversación en `contents` de Gemini. Fusiona turnos
- * consecutivos del mismo rol (la API exige alternancia y empezar por `user`) y
- * adjunta las imágenes solo al último turno del usuario. Las imágenes remotas
- * se envían como `file_data` salvo que `remotasInline` sea true.
- */
 async function construirContents(
   mensajes: MensajeChat[],
   signal: AbortSignal,
@@ -627,26 +551,11 @@ const MAX_INTENTOS = 3;
 class ErrorFatal extends Error {}
 const esperar = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
-/**
- * Lanza la conversación al asistente a través del proxy. Devuelve el texto de
- * la respuesta y si la IA marcó una alerta crítica.
- *
- * Gemini devuelve 503/429 de forma intermitente cuando está saturado, y el
- * mismo mensaje funciona un segundo después. Por eso se reintenta hasta 3
- * veces (con espera creciente) ante errores transitorios, respuestas vacías o
- * fallos de red, y solo entonces se muestra el error. Cada intento tiene su
- * propio timeout de 45 s.
- */
 export async function consultarChat(params: ChatParams): Promise<RespuestaAsistente> {
   const systemText = [SYSTEM_PROMPT, params.contexto].filter(Boolean).join('\n\n');
   return interpretarRespuesta(await ejecutarConsulta(systemText, params.mensajes));
 }
 
-/**
- * Núcleo reutilizable de la llamada a Gemini (reintentos, respaldo base64 para
- * imágenes remotas, timeout). Devuelve el texto crudo del modelo. Lo usan el chat y
- * el análisis automático de fotos. Con `json: true` se pide salida JSON.
- */
 export async function ejecutarConsulta(
   systemText: string,
   mensajes: MensajeChat[],
@@ -663,9 +572,7 @@ export async function ejecutarConsulta(
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: systemText }] },
         contents,
-        // `thinkingBudget: 0` desactiva el "thinking" de gemini-3.x. Sin esto,
-        // el modelo puede gastar TODO el presupuesto de salida pensando y
-        // devolver `parts` sin texto.
+
         generationConfig: {
           temperature: opciones.temperatura ?? 0.7,
           maxOutputTokens: 4096,
@@ -688,8 +595,6 @@ export async function ejecutarConsulta(
       let contents = await construirContents(mensajes, controller.signal, remotasInline);
       let res = await enviar(contents, controller.signal);
 
-      // Si el modelo rechaza los `file_data` de Cloudinary, se reintenta
-      // descargando las imágenes a base64 (inline_data).
       if (!res.ok && hayRemota && !remotasInline) {
         remotasInline = true;
         contents = await construirContents(mensajes, controller.signal, true);

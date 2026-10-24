@@ -1,9 +1,4 @@
-// ============================================================
-// CONTADOR DE CONSULTAS IA (límite de 5 por usuario y día)
-// ============================================================
-// Se guarda en localStorage con la clave `ia_usage_${userId}_${fecha}`.
-// Como la fecha forma parte de la clave, el contador se reinicia solo a
-// medianoche: al cambiar el día empieza una clave nueva a cero.
+
 
 export const MAX_CONSULTAS_DIA = 5;
 
@@ -48,17 +43,10 @@ export function registrarConsulta(userId: string, fecha: Date = new Date()): num
   try {
     window.localStorage.setItem(claveUsage(userId, fecha), String(total));
   } catch {
-    // Sin localStorage (modo privado estricto) el contador no persiste,
-    // pero la sesión sigue funcionando.
   }
   return total;
 }
 
-// ------------------------------------------------------------
-// Análisis AUTOMÁTICO de fotos (inspecciones, fecundadores, lotes)
-// ------------------------------------------------------------
-// Contador aparte del chat para que registrar con fotos no gaste las consultas
-// del asistente. Tope diario para no agotar la cuota de Gemini.
 export const MAX_ANALISIS_AUTO_DIA = 20;
 
 const claveAuto = (userId: string, fecha: Date = new Date()) => `ia_auto_${userId}_${fechaLocal(fecha)}`;

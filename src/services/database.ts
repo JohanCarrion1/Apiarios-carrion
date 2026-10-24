@@ -1,9 +1,5 @@
 import { supabase, type Profile, type Hive, type Inspection, type Harvest, type Task } from '../lib/supabase'
 
-// ============================================
-// PERFILES
-// ============================================
-
 export async function getProfile(userId: string): Promise<Profile | null> {
   const { data, error } = await supabase
     .from('profiles')
@@ -32,10 +28,6 @@ export async function updateProfile(userId: string, updates: Partial<Profile>): 
   }
   return data
 }
-
-// ============================================
-// COLMENAS
-// ============================================
 
 export async function getHives(userId: string): Promise<Hive[]> {
   const { data, error } = await supabase
@@ -93,10 +85,6 @@ export async function deleteHive(id: string): Promise<boolean> {
   return true
 }
 
-// ============================================
-// INSPECCIONES
-// ============================================
-
 export async function getInspections(userId: string, hiveId?: string): Promise<Inspection[]> {
   let query = supabase
     .from('inspections')
@@ -152,10 +140,6 @@ export async function deleteInspection(id: string): Promise<boolean> {
   return true
 }
 
-// ============================================
-// COSECHAS
-// ============================================
-
 export async function getHarvests(userId: string, hiveId?: string): Promise<Harvest[]> {
   let query = supabase
     .from('harvests')
@@ -202,10 +186,6 @@ export async function deleteHarvest(id: string): Promise<boolean> {
   }
   return true
 }
-
-// ============================================
-// TAREAS
-// ============================================
 
 export async function getTasks(userId: string, hiveId?: string): Promise<Task[]> {
   let query = supabase

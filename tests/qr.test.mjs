@@ -1,7 +1,4 @@
-/**
- * Pruebas del QR de colmenas, núcleos y fecundadores: enlace, lectura y búsqueda.
- *   npm run test:qr
- */
+
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { build } from 'esbuild';
@@ -15,8 +12,6 @@ const out = join(dir, 'm.mjs');
 await build({ entryPoints: [join(root, 'src/services/qr.ts')], bundle: true, format: 'esm', platform: 'node', outfile: out, logLevel: 'silent' });
 const Q = await import(out);
 
-// El módulo del PDF depende del DOM (canvas), así que solo se verifica su
-// contrato de geometría: los valores por defecto deben caber en una hoja A4.
 const outPdf = join(dir, 'pdf.mjs');
 await build({
   entryPoints: [join(root, 'src/lib/qrPdf.ts')],

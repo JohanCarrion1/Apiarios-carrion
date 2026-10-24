@@ -1,9 +1,6 @@
 import { motion, useReducedMotion } from 'framer-motion';
 import LivingHive from './LivingHive';
 
-/* Efectos decorativos de la tienda (solo visuales, no tocan datos).
-   Respetan prefers-reduced-motion. */
-
 const EASE = [0.22, 1, 0.36, 1] as const;
 
 /** Hexágonos que flotan + silueta de cordillera que se dibuja con el marcador de altitud. */
@@ -83,8 +80,6 @@ export function HoneyDrips() {
   );
 }
 
-/** Fondo de la pantalla de selección: luz de miel que respira, resplandores
-    que derivan despacio y viñeta; el panal lo dibuja LivingHive encima. */
 export function SelectionBackdrop({ fixed = false }: { fixed?: boolean }) {
   const orbs = [
     { l: '-10%', t: '-12%', s: 520, c: 'rgba(255,169,10,.16)', dx: 40, dy: 30, d: 16 },
@@ -108,8 +103,6 @@ export function SelectionBackdrop({ fixed = false }: { fixed?: boolean }) {
   );
 }
 
-/** Fondo de las secciones de administración (Cotizaciones, Catálogo, Pedidos):
-    el mismo de Control de Colmenas, con todo el panal brillando y sin abejas. */
 export function PanalBackdrop() {
   return (
     <>

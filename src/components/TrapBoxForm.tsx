@@ -1,6 +1,4 @@
-// ============================================================
-// FORMULARIO NUEVA / EDICIÓN DE CAJA TRAMPA (modal)
-// ============================================================
+
 
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';

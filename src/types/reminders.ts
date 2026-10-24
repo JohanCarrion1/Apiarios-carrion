@@ -53,10 +53,6 @@ export const REMINDER_ICONS: Record<ReminderKind, string> = {
   recurring: '🔁',
 };
 
-// ============================================
-// TAREAS RECURRENTES
-// ============================================
-
 export type RecurringTaskFrequency = 'custom' | 'weekly' | 'monthly';
 
 export interface RecurringTask {
@@ -81,10 +77,6 @@ export interface RecurringTaskDraft {
   startDate: string;
   materializeAll: boolean;
 }
-
-// ============================================
-// CALENDARIO DE FLORACIÓN
-// ============================================
 
 export interface FloweringEntry {
   id: string;

@@ -9,17 +9,6 @@ import { nextPedidoNumero, crearPedido } from '../lib/pedidosService';
 import { mercadoPagoConfigurado, crearEnlaceMercadoPago, MercadoPagoError } from '../services/mercadoPago';
 import { useScrollLock } from '../hooks/useScrollLock';
 
-/* ============================================================
-   Modal "Pagar con Mercado Pago" (Checkout Pro)
-   ============================================================
-   1. Pide nombre, teléfono y dirección de entrega.
-   2. Crea el pedido PED-xxx (pendiente de pago, método mercadopago).
-   3. El servidor genera el enlace de cobro con los precios del catálogo.
-   4. Redirige a Mercado Pago; al volver, la tienda muestra el resultado.
-   Si el servidor aún no tiene las credenciales, se avisa y se ofrece Yape
-   SIN crear ningún pedido.
-   ============================================================ */
-
 interface Props {
   open: boolean;
   onClose: () => void;

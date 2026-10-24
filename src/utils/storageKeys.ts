@@ -2,10 +2,6 @@ import { useAuth } from '../context/AuthContext';
 import { useActiveApiary } from '../context/ActiveApiaryContext';
 import { entityKey, loadData, saveData } from '../utils/storage';
 
-/**
- * Hook para obtener claves de almacenamiento separadas por usuario y apiario
- * (claves versionadas panal_v1_user_...).
- */
 export function useStorageKeys() {
   const { user } = useAuth();
   const { activeApiaryId } = useActiveApiary();
@@ -39,9 +35,6 @@ export function useStorageKeys() {
   };
 }
 
-/**
- * Funciones de almacenamiento para datos del usuario (independientes del apiario)
- */
 export const userStorage = {
   save: <T>(key: string, userId: string, data: T): void => {
     saveData(key, data, { userId, force: true });
@@ -56,9 +49,6 @@ export const userStorage = {
   },
 };
 
-/**
- * Funciones de almacenamiento para datos del apiario (dependientes del apiario activo)
- */
 export const apiaryStorage = {
   save: <T>(key: string, userId: string, apiaryId: string, data: T): void => {
     saveData(key, data, { userId, apiaryId, force: true });
@@ -73,9 +63,3 @@ export const apiaryStorage = {
   },
 };
 
-/**
- * Esquema de claves de almacenamiento versionadas:
- *   panal_v1_user_${userId}_<entidad>            → datos del usuario
- *   panal_v1_user_${userId}_<entidad>_${apiaryId} → datos del apiario
- *   panal_v1_user_${userId}_backup_<entidad>     → backups rotativos (3)
- */

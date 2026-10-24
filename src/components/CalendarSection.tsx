@@ -1,16 +1,16 @@
 import { useState, useEffect, useMemo, type Dispatch, type SetStateAction } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { 
-  format, 
-  startOfMonth, 
-  endOfMonth, 
-  startOfWeek, 
-  endOfWeek, 
-  addDays, 
-  addMonths, 
-  subMonths, 
-  isSameMonth, 
-  isSameDay, 
+import {
+  format,
+  startOfMonth,
+  endOfMonth,
+  startOfWeek,
+  endOfWeek,
+  addDays,
+  addMonths,
+  subMonths,
+  isSameMonth,
+  isSameDay,
   isToday,
   addWeeks,
   subWeeks,
@@ -134,11 +134,6 @@ export default function CalendarSection({
     tasks: notificationCfg.kinds?.tasks ?? true,
   };
 
-  // Sembrado inicial de plantillas. Los datos reales llegan como prop desde
-  // App.tsx, que los carga con ambito de apiario desde Firestore. Este efecto
-  // corre una sola vez por montaje y escribe por el setter de arriba, de modo
-  // que la persistencia la haga el efecto guardado de App.tsx y no una
-  // escritura suelta dentro del componente.
   useEffect(() => {
     if (templates.length > 0) return;
     setTemplates(DEFAULT_TEMPLATES());
@@ -287,7 +282,7 @@ export default function CalendarSection({
     // Filtrar por búsqueda
     if (searchQuery) {
       const query = searchQuery.toLowerCase();
-      result = result.filter(e => 
+      result = result.filter(e =>
         e.title.toLowerCase().includes(query) ||
         e.description?.toLowerCase().includes(query)
       );
@@ -309,7 +304,7 @@ export default function CalendarSection({
   // Eventos atrasados
   const overdueEvents = useMemo(() => {
     const today = new Date();
-    return filteredEvents.filter(e => 
+    return filteredEvents.filter(e =>
       !e.completed && isBefore(new Date(e.date), today)
     );
   }, [filteredEvents]);
@@ -318,7 +313,7 @@ export default function CalendarSection({
   const stats = useMemo(() => {
     const thisMonth = filteredEvents.filter(e => {
       const eventDate = new Date(e.date);
-      return eventDate.getMonth() === currentDate.getMonth() && 
+      return eventDate.getMonth() === currentDate.getMonth() &&
              eventDate.getFullYear() === currentDate.getFullYear();
     });
 
@@ -385,7 +380,7 @@ export default function CalendarSection({
         createdAt: new Date().toISOString(),
       };
       onEventsChange(prev => (prev.some(e => e.id === newEvent.id) ? prev : [...prev, newEvent]));
-      
+
       // Seleccionar automáticamente la fecha del nuevo evento
       setSelectedDate(new Date(newEvent.date));
     }
@@ -465,8 +460,7 @@ export default function CalendarSection({
       createdAt: new Date().toISOString(),
     };
     onTreatmentsChange([...treatments, treatment]);
-    // También se refleja en el calendario; su id está ligado al tratamiento
-    // para que al borrarlo se borre el evento también.
+
     const hive = colonyList.find(h => h.id === draft.hiveId);
     onEventsChange(prev => [
       ...prev,
@@ -503,7 +497,7 @@ export default function CalendarSection({
 📆 Fecha: ${format(new Date(event.date), 'dd/MM/yyyy', { locale: es })}${event.time ? ` ${formatHourFromTime(event.time)}` : ''}
 📝 ${event.title}
 ${event.description ? `📋 ${event.description}` : ''}`;
-    
+
     navigator.clipboard.writeText(text);
     alert('Evento copiado al portapapeles');
   };

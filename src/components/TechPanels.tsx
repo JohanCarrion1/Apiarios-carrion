@@ -9,16 +9,6 @@ import { QUEEN_YEAR_COLORS } from '../types/queen';
 import type { BreedingLot } from '../types/breeding';
 import { BREEDING_STATUS_LABELS } from '../types/breeding';
 
-/* ---------------------------------------------------------------------------
-   Capa técnica (solo lectura): usa los datos reales de tus inspecciones, reinas
-   y lotes. No guarda ni modifica nada.
-   Referencias:
-   - Umbral de acción de varroa: ~3 % (se actúa por encima).
-   - Fuerza por cuadros con abejas: fuerte ≥ 8 · media 6–7 · débil < 6.
-   - Marcaje internacional de reinas por último dígito del año:
-     1/6 blanco · 2/7 amarillo · 3/8 rojo · 4/9 verde · 5/0 azul.
-   --------------------------------------------------------------------------- */
-
 export const VARROA_THRESHOLD = 3;
 
 const EASE = [0.22, 1, 0.36, 1] as const;
@@ -27,12 +17,8 @@ const COL = { ok: '#93cc68', warn: '#ffa90a', bad: '#f4552b', blue: '#6fa8dc' };
 export const varroaColor = (v: number) => (v > VARROA_THRESHOLD ? COL.bad : v >= 2 ? COL.warn : COL.ok);
 
 export type Strength = 'Fuerte' | 'Media' | 'Débil';
-/** Fuerza según cuadros con abejas. Si se conoce cuántos cuadros hay MONTADOS, se
- *  mide contra ellos (una colonia que ocupa todos sus bastidores es fuerte aunque
- *  sean pocos: 3 de 3, 4 de 5); sin ese dato, se usa el umbral absoluto (≥8 / 6–7). */
+
 export const strengthOf = (frames: number, mounted?: number, capacidad = 10): Strength => {
-  // Sin dato de montados se mide contra la capacidad máxima de la unidad:
-  // 10 en colmena (≥8 / 6–7) y 5 en núcleo (≥4 / 3).
   const base = typeof mounted === 'number' && mounted > 0 ? mounted : capacidad;
   const r = frames / base;
   return r >= 0.8 ? 'Fuerte' : r >= 0.6 ? 'Media' : 'Débil';
@@ -61,9 +47,6 @@ export function latestByHive(inspections: Inspection[]): Map<string, Inspection>
   return m;
 }
 
-/** Cuadros CON ABEJAS registrados en la inspección; undefined si no hay dato.
- *  (Antes se usaban los trabajados/montados, que no miden la fuerza: una colonia puede
- *  tener 10 cuadros trabajados en el año y muy pocas abejas hoy.) */
 const framesOf = (i?: Inspection): number | undefined => {
   if (!i) return undefined;
   const f = i.framesWithBees;
@@ -320,8 +303,7 @@ export function TechStatsCards({ hives, inspections }: { hives: Hive[]; inspecti
 }
 
 /* ---------- Cría de reinas: cronología biológica ---------- */
-/* Referencia estándar (días desde el injerto). Solo se muestra tal cual cuando
-   NO hay ningún lote en curso; con un lote real, las fechas salen del lote. */
+
 const CHRONO: { day: number; title: string; text: string }[] = [
   { day: 0, title: 'Injerto de larvas', text: 'Larvas de menos de 24 h en copas con jalea real.' },
   { day: 2, title: 'Aceptación', text: 'Revisa que las celdas estén cuidadas y con jalea abundante.' },
@@ -350,9 +332,6 @@ const safeDate = (iso?: string): Date | undefined => {
 };
 const plusDays = (d: Date, n: number) => new Date(d.getTime() + n * 86400000);
 
-/** Construye la cronología de UN lote desde lo que realmente se REGISTRÓ: conteo y fecha
-    de cada etapa (`registros`, `acceptance`), con el historial de estados como respaldo
-    para lotes antiguos. Lo que aún no se registra se estima desde las fechas del lote. */
 function buildChronology(lot: BreedingLot, today: Date): ChronoStep[] {
   const start = safeDate(lot.fechaInicio) ?? today;
   const enj = safeDate(lot.fechaEnjauladoEstimada) ?? plusDays(start, 10);
