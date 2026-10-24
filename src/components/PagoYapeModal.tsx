@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { modalVariants, backdropVariants, tIn } from '../lib/motion';
 import { WHATSAPP_LABEL } from '../config';
 import { formatSoles } from '../types/store';
+import { YAPE_TITULAR } from '../config';
 import type { CartLine } from '../types/store';
 import type { Pedido, PedidoProducto } from '../types/pedidos';
 import { pedidoSubtotal } from '../types/pedidos';
@@ -338,6 +339,9 @@ export default function PagoYapeModal({
                         </span>
                       </button>
                     )}
+                    <p className="text-center text-sm text-husk">
+                      A nombre de: <span className="font-semibold text-cream">{YAPE_TITULAR}</span>
+                    </p>
                   </div>
 
                   {/* Pasos */}

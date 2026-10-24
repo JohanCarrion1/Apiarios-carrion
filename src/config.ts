@@ -27,6 +27,9 @@ export const WHATSAPP_NUMBER: string = env.VITE_WHATSAPP_NUMBER?.trim() ?? '';
 /** Etiqueta visible del WhatsApp (ej: '+51 941 668 305'). */
 export const WHATSAPP_LABEL: string = env.VITE_WHATSAPP_LABEL?.trim() ?? '';
 
+/** Nombre del titular de la cuenta Yape (se muestra como "A nombre de…"). */
+export const YAPE_TITULAR: string = env.VITE_YAPE_TITULAR?.trim() || 'Johan Carrión';
+
 /** Correos que pueden gestionar productos desde la propia tienda. */
 /** Cuenta propietaria/admin por defecto: funciona aunque no haya .env ni config/admins. */
 export const DEFAULT_OWNER_EMAIL = 'carrionvegajohanedinson@gmail.com';

@@ -86,6 +86,7 @@ En producción se configuran en Vercel → Project → Settings → Environment 
 | `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_STORAGE_BUCKET`, `VITE_FIREBASE_MESSAGING_SENDER_ID`, `VITE_FIREBASE_APP_ID` | cliente | Configuración de Firebase (Consola de Firebase → Configuración del proyecto → Tus apps) |
 | `VITE_CLOUDINARY_CLOUD_NAME`, `VITE_CLOUDINARY_UPLOAD_PRESET`, `VITE_CLOUDINARY_PRODUCTS_UPLOAD_PRESET` | cliente | Subida de imágenes |
 | `VITE_CONTACT_EMAIL`, `VITE_LEGAL_CONTACT_EMAIL`, `VITE_WHATSAPP_NUMBER`, `VITE_WHATSAPP_LABEL` | cliente | Contacto de la tienda |
+| `VITE_YAPE_TITULAR` | cliente | Nombre que se muestra como "A nombre de…" en el pago con Yape (por defecto: Johan Carrión) |
 | `VITE_OWNER_EMAILS`, `VITE_ADMIN_EMAILS` | cliente | Correos con rol de dueño / administrador |
 | `MP_ACCESS_TOKEN`, `MP_WEBHOOK_SECRET`, `FIREBASE_SERVICE_ACCOUNT`, `SITE_URL` | servidor | Mercado Pago y su webhook; ver `MERCADOPAGO.md` |
 
