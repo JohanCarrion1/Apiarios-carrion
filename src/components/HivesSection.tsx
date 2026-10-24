@@ -10,6 +10,7 @@ import type { BreedingLot } from '../types/breeding';
 import type { Fecundador } from '../types/fecundador';
 import HiveComb from './HiveComb';
 import HiveDetail from './HiveDetail';
+import DetailSheet from './DetailSheet';
 import FecundadoresSection from './FecundadoresSection';
 import { IconPlus } from '../ui';
 import type { PhotoData } from '../services/photos';
@@ -390,8 +391,9 @@ export default function HivesSection({
         />
 
         {/* Detalle de colmena seleccionada */}
-        <div className={`accordion-grid ${selectedHive && closingHiveId !== selectedHive.id ? 'open' : ''}`}>
+        <div>
           {selectedHive && (
+            <DetailSheet onClose={handleCloseHive} closing={closingHiveId === selectedHive.id}>
             <HiveDetail
               hive={selectedHive}
               closing={closingHiveId === selectedHive.id}
@@ -419,6 +421,7 @@ export default function HivesSection({
               onConvertNucleus={onConvertNucleus}
               onTransfer={onTransfer}
             />
+            </DetailSheet>
           )}
           </div>
       </motion.div>
@@ -494,8 +497,9 @@ export default function HivesSection({
         />
 
         {/* Detalle de núcleo seleccionado */}
-        <div className={`accordion-grid ${selectedNucleus && closingNucleusId !== selectedNucleus.id ? 'open' : ''}`}>
+        <div>
           {selectedNucleus && (
+            <DetailSheet onClose={handleCloseNucleus} closing={closingNucleusId === selectedNucleus.id}>
             <HiveDetail
               hive={selectedNucleus}
               closing={closingNucleusId === selectedNucleus.id}
@@ -523,6 +527,7 @@ export default function HivesSection({
               onConvertNucleus={onConvertNucleus}
               onTransfer={onTransfer}
             />
+            </DetailSheet>
           )}
           </div>
       </motion.div>

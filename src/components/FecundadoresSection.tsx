@@ -19,6 +19,7 @@ import { IconPlus, IconTrash, IconQueen } from '../ui';
 import type { PhotoData } from '../services/photos';
 import FecundadorForm, { type FecundadorFormData } from './FecundadorForm';
 import FecundadorDetail from './FecundadorDetail';
+import DetailSheet from './DetailSheet';
 import FecundadorInspectionModal, {
   type FecundadorInspectionDraft,
 } from './FecundadorInspectionModal';
@@ -585,8 +586,9 @@ export default function FecundadoresSection({
       </AnimatePresence>
 
       {/* Detalle: NODO ÚNICO, siempre en flujo normal (accordion-cell) */}
-      <div className={`accordion-grid ${selectedFecundador && closingId !== selectedFecundador.id ? 'open' : ''}`}>
+      <div>
         {selectedFecundador && (
+          <DetailSheet onClose={requestClose} closing={closingId === selectedFecundador.id}>
           <FecundadorDetail
             fecundador={selectedFecundador}
             breedingLots={breedingLots}
@@ -611,6 +613,7 @@ export default function FecundadoresSection({
             onShowBreedingLot={onShowBreedingLot}
             onShowToast={onShowToast}
           />
+          </DetailSheet>
         )}
       </div>
 
