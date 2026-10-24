@@ -235,7 +235,7 @@ export const STORE_SEED_PRODUCTS: StoreProduct[] = [
     descripcion:
       'Reina fecundada y marcada de la temporada 2026. Genética seleccionada y tolerante al frío de la altura. Reserva por WhatsApp: entrega según temporada.',
     stock: 0,
-    imageUrl: '/productos/reina-fecundada-close.jpg',
+    imageUrl: '',
     activo: true,
   },
   /* ---------------- Material biológico · Colmenas ---------------- */
