@@ -721,7 +721,16 @@ function ApiariosRedirect() {
 // Este flujo es IGUAL para admins y no-admins: todos pasan por /seleccionar
 // tras el login; la tarjeta "Cotizaciones" se muestra u oculta según el rol.
 function HomeOrLanding() {
-  const { user } = useAuth();
+  const { user, loading } = useAuth();
+  // Mientras Firebase restaura la sesión NO se pinta la landing: antes salía
+  // ~2 s y luego saltaba a la última pantalla del usuario.
+  if (loading) return <LoadingScreen size="lg" label="Cargando..." fullScreen />;
+  // App instalada (PWA): sin sesión va directo al login, sin landing.
+  const instalada =
+    typeof window !== 'undefined' &&
+    (window.matchMedia?.('(display-mode: standalone)').matches ||
+      (navigator as unknown as { standalone?: boolean }).standalone === true);
+  if (!user && instalada) return <Navigate to="/login" replace />;
   if (!user) return <Landing />;
   return <HomeRedirect />;
 }
