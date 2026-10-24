@@ -44,6 +44,12 @@ export default function TerminosContent() {
             manejo.
           </li>
           <li>La documentación de floración y otros registros de campo.</li>
+          <li>
+            Mapas, clima y avisos (notificaciones) basados en la ubicación y en
+            los registros que decides compartir con la aplicación; los permisos
+            de ubicación, notificaciones y cámara son opcionales y puedes
+            retirarlos cuando quieras.
+          </li>
           <li>Una tienda en línea con productos apícolas y herramientas.</li>
           <li>
             Un panel de administración para la gestión del catálogo y los
@@ -524,7 +530,7 @@ export default function TerminosContent() {
           {UPDATED_AT}
         </p>
         <p>
-          <strong className="text-cream">Versión:</strong> 1.0
+          <strong className="text-cream">Versión:</strong> 1.1
         </p>
       </Section>
     </>

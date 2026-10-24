@@ -62,6 +62,14 @@ export default function PrivacidadContent() {
             guarda cifrada en la base de datos de la aplicación.
           </li>
           <li>
+            <strong className="text-cream">Ubicación.</strong> Si lo permites,
+            usamos la ubicación de tu dispositivo (GPS) para situar tus apiarios
+            y cajas trampa en el mapa, calcular su altitud y mostrarte el clima
+            de la zona. Las coordenadas de cada apiario o caja trampa que
+            registras se guardan junto con ese registro. Si no das el permiso,
+            puedes escribir la ubicación a mano o elegirla en el mapa.
+          </li>
+          <li>
             <strong className="text-cream">Fotos de tus inspecciones.</strong>{" "}
             Si adjuntas imágenes al registrar una revisión, se almacenan en un
             servicio de alojamiento de archivos junto con la fecha y la revisión
@@ -92,10 +100,10 @@ export default function PrivacidadContent() {
           </li>
           <li>
             <strong className="text-cream">Datos de pago.</strong>{" "}
-            <strong className="text-cream">No los tratamos.</strong> La
-            aplicación no procesa pagos con tarjeta ni almacena datos de
-            tarjetas. El pago se realiza por Yape o transferencia bancaria, o en
-            efectivo contra entrega, y es la entidad financiera correspondiente
+            <strong className="text-cream">No guardamos datos de tarjetas.</strong> La
+            aplicación no almacena datos de tarjetas. El pago se realiza por
+            Yape, Mercado Pago, transferencia bancaria o en efectivo contra
+            entrega, y es la entidad financiera correspondiente
             quien trata esos datos bajo sus propias políticas.
           </li>
         </ul>
@@ -126,6 +134,20 @@ export default function PrivacidadContent() {
               Base legal: ejecución del contrato.
             </span>{" "}
             Es la función principal de la aplicación.
+          </li>
+          <li>
+            <strong className="text-cream">
+              Mostrar tus apiarios en el mapa, el clima y la altitud de la zona.
+            </strong>{" "}
+            <span className="text-honey/90">Base legal: consentimiento.</span>{" "}
+            Lo das al aceptar el permiso de ubicación de tu dispositivo.
+          </li>
+          <li>
+            <strong className="text-cream">
+              Enviarte avisos de inspecciones, cría de reinas y alertas.
+            </strong>{" "}
+            <span className="text-honey/90">Base legal: consentimiento.</span>{" "}
+            Lo das al aceptar el permiso de notificaciones.
           </li>
           <li>
             <strong className="text-cream">
@@ -173,6 +195,37 @@ export default function PrivacidadContent() {
             ti.
           </em>
         </p>
+      </Section>
+
+      <Section title="Permisos del dispositivo (ubicación, notificaciones y cámara)">
+        <p>
+          La aplicación puede pedir permisos a tu celular o navegador. Todos son
+          opcionales y puedes retirarlos cuando quieras desde los ajustes de tu
+          dispositivo (Ajustes del sitio o de la aplicación instalada):
+        </p>
+        <ul className="list-disc space-y-2.5 pl-5">
+          <li>
+            <strong className="text-cream">Ubicación.</strong> Se usa solo cuando
+            pulsas &quot;usar mi ubicación&quot; al crear un apiario o una caja
+            trampa, o al consultar el clima. No rastreamos tu posición de forma
+            continua ni en segundo plano. Sin el permiso la aplicación sigue
+            funcionando con ubicación manual.
+          </li>
+          <li>
+            <strong className="text-cream">Notificaciones.</strong> Sirven para
+            avisarte de inspecciones, enjaulados y nacimientos de cría de
+            reinas, tratamientos y alertas. Los avisos se generan con tus propios
+            registros y se muestran en tu dispositivo mientras la aplicación está
+            abierta o en segundo plano; no usamos las notificaciones con fines
+            publicitarios.
+          </li>
+          <li>
+            <strong className="text-cream">Cámara y fotos.</strong> Se usan solo
+            al adjuntar una foto a una inspección, al escanear un código QR o al
+            usar el asistente de IA. Las fotos que decides enviar se suben a los
+            servicios descritos en la sección 5.
+          </li>
+        </ul>
       </Section>
 
       <Section title="4. Base legal del tratamiento">
@@ -241,6 +294,25 @@ export default function PrivacidadContent() {
             >
               Política de privacidad de Cloudinary
             </a>
+          </li>
+          <li>
+            <strong className="text-cream">
+              Open-Meteo, Mapbox y OpenStreetMap.
+            </strong>{" "}
+            Para el clima, la altitud, el mapa y la búsqueda de direcciones se
+            envía a estos servicios únicamente la coordenada del apiario o de tu
+            ubicación, sin tu nombre ni tu correo.
+          </li>
+          <li>
+            <strong className="text-cream">Google Gemini (asistente de IA).</strong>{" "}
+            Si usas el asistente o el análisis de fotos, tu mensaje y las fotos
+            que adjuntas se envían a Google para generar la respuesta. No lo
+            hacemos si no usas esas funciones.
+          </li>
+          <li>
+            <strong className="text-cream">Mercado Pago.</strong> Si eliges pagar
+            con Mercado Pago, el pago lo procesa esa empresa bajo su propia
+            política; nosotros no vemos ni guardamos los datos de tu tarjeta.
           </li>
           <li>
             <strong className="text-cream">Vercel.</strong> Aloja el código y
@@ -480,7 +552,7 @@ export default function PrivacidadContent() {
           {UPDATED_AT}
         </p>
         <p>
-          <strong className="text-cream">Versión:</strong> 1.0
+          <strong className="text-cream">Versión:</strong> 1.1
         </p>
         <p>
           <strong className="text-cream">Normativa aplicable:</strong> Ley N.º
