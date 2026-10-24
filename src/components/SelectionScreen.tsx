@@ -350,7 +350,7 @@ export default function SelectionScreen() {
     <div className="relative flex min-h-dvh w-full justify-center overflow-x-hidden bg-ink">
       {/* Fondo rediseñado: luz de miel, panal con desvanecido y abejas vivas */}
       <SelectionBackdrop fixed />
-      <LivingHive bees={false} />
+      <LivingHive />
 
       {/* Cerrar sesión — esquina superior derecha.
           Absolutely posicionado respecto a la pantalla completa (no al bloque

@@ -58,7 +58,7 @@ export default function LivingHive({ bees: withBees = true }: { bees?: boolean }
       DPR = Math.min(window.devicePixelRatio || 1, W < 520 ? 1.5 : 2);
       // En móvil limitamos a 30fps: las abejas se ven igual (son decorativas)
       // pero se reduce a la mitad la carga de CPU/GPU del canvas.
-      minFrameMs = W < 520 ? 33 : 0;
+      minFrameMs = withBees || W < 520 ? 33 : 0; // abejas: 30fps en todos los equipos
       [bg, fx, grid].forEach((c) => { c.width = Math.round(W * DPR); c.height = Math.round(H * DPR); });
       bg.style.width = fx.style.width = W + 'px';
       bg.style.height = fx.style.height = H + 'px';

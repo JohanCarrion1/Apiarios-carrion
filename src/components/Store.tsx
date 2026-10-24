@@ -1444,7 +1444,7 @@ export default function Store() {
   return (
     <div className="relative min-h-screen" style={{ background: '#1a1410' }}>
       <SelectionBackdrop fixed />
-      <LivingHive bees={false} />
+      <LivingHive />
 
       {/* Aviso de almacenamiento lleno: permite liberar localStorage y recargar. */}
       {storageAlert && (
