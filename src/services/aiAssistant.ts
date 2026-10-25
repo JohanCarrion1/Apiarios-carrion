@@ -565,10 +565,15 @@ export async function ejecutarConsulta(
     (m.imagenes ?? []).some((img) => !/^data:/.test(img.url))
   );
 
-  const enviar = (contents: GeminiContent[], signal: AbortSignal): Promise<Response> =>
-    fetch(AI_ENDPOINT, {
+  const enviar = async (contents: GeminiContent[], signal: AbortSignal): Promise<Response> => {
+    // El proxy /api/gemini exige la sesión de Firebase (Bearer idToken).
+    const idToken = (await auth?.currentUser?.getIdToken()) ?? '';
+    return fetch(AI_ENDPOINT, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        ...(idToken ? { Authorization: `Bearer ${idToken}` } : {}),
+      },
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: systemText }] },
         contents,
@@ -582,6 +587,7 @@ export async function ejecutarConsulta(
       }),
       signal,
     });
+  };
 
   let remotasInline = false;
   let ultimoError = AI_CONNECTION_ERROR;
