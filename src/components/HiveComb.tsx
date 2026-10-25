@@ -10,7 +10,6 @@ import {
   type EntityType,
 } from "../types/hive";
 import { IconAlert, IconCrown } from '../ui';
-import ShowMoreButton from './ShowMoreButton';
 import AnimatedTabs from './AnimatedTabs';
 
 interface Props {
@@ -22,7 +21,6 @@ interface Props {
   query: string;
   entityType?: EntityType;
 
-  pageSize?: number;
   /** Códigos de colmena asignados a contratos de polinización activos. */
   polinizacionCodes?: string[];
   favorites?: string[];
@@ -62,7 +60,6 @@ export default function HiveComb({
   onFilter,
   query,
   entityType = 'colmena',
-  pageSize = 50,
   polinizacionCodes = EMPTY_CODES,
   favorites = EMPTY_FAVORITES,
   onToggleFavorite,
@@ -113,17 +110,7 @@ export default function HiveComb({
 
   const visibleHives = useMemo(() => hives.filter((h) => !isDim(h)), [hives, isDim]);
 
-  const inicial = (n: number) => (n <= 60 ? n : pageSize);
-  const [visibleCount, setVisibleCount] = useState(() => inicial(visibleHives.length));
-  useEffect(() => {
-    setVisibleCount(inicial(visibleHives.length));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [visibleHives, pageSize]);
-
-  const shownHives = useMemo(
-    () => (visibleCount >= visibleHives.length ? visibleHives : visibleHives.slice(0, visibleCount)),
-    [visibleHives, visibleCount]
-  );
+  const shownHives = visibleHives;
 
   // Agrupar hexágonos en filas alternadas: impares `even`, pares `odd` (izquierda a derecha)
   const rows = useMemo(() => {
@@ -300,12 +287,6 @@ export default function HiveComb({
             </div>
           ))}
         </div>
-
-        <ShowMoreButton
-          shown={shownHives.length}
-          total={visibleHives.length}
-          onClick={() => setVisibleCount((c) => c + pageSize)}
-        />
 
         <motion.p
           className="relative mt-3 text-center font-mono text-[10px] uppercase tracking-[0.2em] text-husk"

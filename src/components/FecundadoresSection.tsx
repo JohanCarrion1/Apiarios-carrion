@@ -23,7 +23,6 @@ import DetailSheet from './DetailSheet';
 import FecundadorInspectionModal, {
   type FecundadorInspectionDraft,
 } from './FecundadorInspectionModal';
-import ShowMoreButton from './ShowMoreButton';
 import AnimatedTabs from './AnimatedTabs';
 import { useScrollLock } from '../hooks/useScrollLock';
 import { useClosingPanel } from '../hooks/useClosingPanel';
@@ -150,15 +149,7 @@ export default function FecundadoresSection({
 
   const nextNucleoCode = getNextNucleoCode(nuclei);
 
-  const PAGE_SIZE = 50;
-  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
-  useEffect(() => {
-    setVisibleCount(PAGE_SIZE);
-  }, [visibleFecundadores]);
-  const shownFecundadores = useMemo(
-    () => (visibleCount >= visibleFecundadores.length ? visibleFecundadores : visibleFecundadores.slice(0, visibleCount)),
-    [visibleFecundadores, visibleCount]
-  );
+  const shownFecundadores = visibleFecundadores;
 
   // Agrupar fecundadores en filas alternadas: impares `even`, pares `odd` (izquierda a derecha)
   const rows = useMemo(() => {
@@ -518,11 +509,6 @@ export default function FecundadoresSection({
                 </div>
               ))}
             </div>
-            <ShowMoreButton
-              shown={shownFecundadores.length}
-              total={visibleFecundadores.length}
-              onClick={() => setVisibleCount((c) => c + PAGE_SIZE)}
-            />
             <p className="relative mt-3 text-center font-mono text-[10px] uppercase tracking-[0.2em] text-husk">
               Toca un hexágono para ver el detalle del baby nuc
             </p>
