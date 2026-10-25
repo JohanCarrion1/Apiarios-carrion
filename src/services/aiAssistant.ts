@@ -5,7 +5,6 @@ import type { Hive, Inspection } from '../types/hive';
 import type { Fecundador } from '../types/fecundador';
 import { HIVE_STATUS_LABELS } from '../types/hive';
 import { FECUNDADOR_STATE_LABELS } from '../types/fecundador';
-import { auth } from '../lib/firebase';
 
 export const AI_MODEL = 'gemini-3.6-flash';
 export const AI_TIMEOUT_MS = 45_000;
@@ -13,6 +12,14 @@ export const AI_CONNECTION_ERROR = 'Error de conexión. Intenta de nuevo.';
 
 export const AI_BLOCKED_ERROR = 'No pude responder a eso. Prueba a reformular la pregunta.';
 export const AI_LIMIT_ERROR = 'El asistente alcanzó su límite de uso. Intenta de nuevo en un rato.';
+
+type ProveedorToken = () => Promise<string | undefined> | string | undefined;
+let proveedorToken: ProveedorToken | null = null;
+
+/** La app registra aquí cómo obtener el token de sesión de Firebase que exige el servidor. */
+export const setAiTokenProvider = (fn: ProveedorToken | null): void => {
+  proveedorToken = fn;
+};
 
 /** Ruta del proxy propio que guarda la clave de Gemini en el servidor. */
 const AI_ENDPOINT = '/api/gemini';
@@ -590,7 +597,7 @@ export async function ejecutarConsulta(
   const enviar = async (contents: GeminiContent[], signal: AbortSignal): Promise<Response> => {
     let token = '';
     try {
-      token = (await auth?.currentUser?.getIdToken()) ?? '';
+      token = (await proveedorToken?.()) ?? '';
     } catch {
       token = '';
     }

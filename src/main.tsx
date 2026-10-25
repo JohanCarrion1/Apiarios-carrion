@@ -4,8 +4,12 @@ import "./index.css";
 import App from "./App.tsx";
 import { runMigrations } from "./utils/storage";
 import { runCacheRefresh } from "./utils/pwa";
+import { auth } from "./lib/firebase";
+import { setAiTokenProvider } from "./services/aiAssistant";
 
 runMigrations();
+
+setAiTokenProvider(() => auth?.currentUser?.getIdToken());
 
 runCacheRefresh();
 
