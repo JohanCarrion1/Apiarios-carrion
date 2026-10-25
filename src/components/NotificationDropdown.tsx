@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { humanizeIds } from '../utils/unitLabels';
 import { motion, AnimatePresence } from 'framer-motion';
 import { formatDistanceToNow, subDays } from 'date-fns';
 import { es } from 'date-fns/locale';
@@ -238,10 +239,10 @@ export default function NotificationDropdown({
                             notification.read ? 'text-husk' : 'text-cream'
                           }`}
                         >
-                          {notification.title}
+                          {humanizeIds(notification.title)}
                         </span>
                         <span className="mt-0.5 line-clamp-2 block text-[11px] text-husk/80">
-                          {notification.description}
+                          {humanizeIds(notification.description)}
                         </span>
                         <span className="mt-1 block font-mono text-[10px] text-husk/60">
                           {formatDistanceToNow(new Date(notification.createdAt), {

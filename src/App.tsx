@@ -89,6 +89,7 @@ import { HIVE_STATUS_LABELS } from "./types/hive";
 import type { CalendarEvent, EventTemplate, Notification } from "./types/calendar";
 import type { RecurringTask, FloweringEntry } from "./types/reminders";
 import { computeReminders } from "./utils/reminders";
+import { setUnitLabels, unitLabel } from "./utils/unitLabels";
 import { getPushPermission, showLocalPush } from "./utils/pushNotify";
 import { daysUntilSafeHarvest } from "./utils/treatments";
 import {
@@ -746,6 +747,8 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
       }),
     [events, breedingLots, recurringTasks, floweringEntries, hives, alertDaysBefore, enabledKinds]
   );
+
+  setUnitLabels([...hives, ...nuclei, ...fecundadores]);
 
   // Estados para colmenas
   const [selectedId, setSelectedId] = useState<string>("");
@@ -1629,7 +1632,7 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
     setInspections(prev => [inspection, ...prev]);
     setModalHive(null);
     setModalNucleus(null);
-    pushToast("Inspección registrada", `${d.hiveId} · ${d.queenSeen ? "reina vista" : "sin ver reina"} · varroa ${d.varroa.toFixed(1)}% · Estado: ${HIVE_STATUS_LABELS[status]}`);
+    pushToast("Inspección registrada", `${unitLabel(d.hiveId)} · ${d.queenSeen ? "reina vista" : "sin ver reina"} · varroa ${d.varroa.toFixed(1)}% · Estado: ${HIVE_STATUS_LABELS[status]}`);
 
     // IA: analiza las fotos del registro en segundo plano y avisa por la campanita si ve algo.
     void analizarInspeccionConIA(inspection, d);
@@ -1648,7 +1651,7 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
         return [
           {
             id: uid(),
-            title: `⚠️ Revisar ${d.hiveId}: ${motivo}`,
+            title: `⚠️ Revisar ${unitLabel(d.hiveId)}: ${motivo}`,
             description: `Inspección del ${today} con estado de ALERTA. Prioriza el diagnóstico y el tratamiento.`,
             hiveId: d.hiveId,
             colmenaId: d.hiveId,
@@ -1667,7 +1670,7 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
           {
             id,
             type: 'alert',
-            title: `Alerta en ${d.hiveId}: ${motivo}`,
+            title: `Alerta en ${unitLabel(d.hiveId)}: ${motivo}`,
             description: `Inspección ${today} con estado ALERTA. Revisa la colmena y valora tratamiento.`,
             hiveId: d.hiveId,
             read: false,

@@ -211,14 +211,14 @@ export function computeReminders({
   if (enabledKinds.breeding) {
     breedingLots.forEach((lot) => {
       if (lot.estado === 'perdidas' || lot.estado === 'aceptadas') return;
-      const lotTag = `lote #${lot.id.slice(-6).toUpperCase()}`;
+      const lotTag = `lote ${lot.tipo}`;
 
       if (lot.estado === 'enRealeras') {
         push(
           'breeding',
           parseISO(lot.fechaEnjauladoEstimada),
           `Enjaulado ${lotTag} de cría de reinas`,
-          `Lote ${lot.tipo} · donante ${lot.coloniaDonante || ''}`.trim()
+          `Lote ${lot.tipo} · donante ${hiveCode(lot.coloniaDonante) || lot.coloniaDonante || ''}`.trim()
         );
       }
       if (lot.estado === 'enRealeras' || lot.estado === 'enjauladas') {
