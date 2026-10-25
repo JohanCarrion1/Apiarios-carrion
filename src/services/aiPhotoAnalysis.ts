@@ -75,6 +75,8 @@ export interface AnalisisParams {
   contexto: string;
   /** URLs (Cloudinary) o data URLs. */
   fotos: string[];
+  /** Se llama con el motivo cuando la IA no pudo revisar las fotos. */
+  alFallar?: (motivo: string) => void;
 }
 
 /** Analiza las fotos. Devuelve null si no hay fotos, se alcanzó el tope diario o la IA no respondió. */
@@ -93,6 +95,7 @@ export async function analizarFotos(p: AnalisisParams): Promise<AnalisisFotos | 
     return interpretarAnalisis(texto, fotos.length);
   } catch (err) {
     console.warn('[IA] No se pudo analizar las fotos:', err);
+    p.alFallar?.(err instanceof Error ? err.message : 'Error desconocido');
     return null;
   }
 }

@@ -1573,7 +1573,13 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
       d.note && d.note !== 'Sin observaciones.' ? `nota del apicultor: ${d.note.slice(0, 200)}` : '',
       previa ? `Inspección anterior (${previa.date.slice(0, 10)}): cría ${previa.brood}, miel ${previa.honey}, varroa ${previa.varroa}%` : 'Sin inspecciones anteriores.',
     ].filter(Boolean).join('. ');
-    const analisis = await analizarFotos({ userId: user?.uid ?? '', sujeto, contexto, fotos });
+    const analisis = await analizarFotos({
+      userId: user?.uid ?? '',
+      sujeto,
+      contexto,
+      fotos,
+      alFallar: (motivo) => pushToast('La IA no pudo revisar las fotos', motivo),
+    });
     if (!analisis) return;
     setInspections(prev => prev.map(i => (i.id === inspection.id ? { ...i, aiAnalysis: analisis } : i)));
     avisarHallazgos(`insp_${inspection.id}`, sujeto, analisis, inspection.hiveId);
