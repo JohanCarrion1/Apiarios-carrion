@@ -587,10 +587,16 @@ export async function ejecutarConsulta(
     (m.imagenes ?? []).some((img) => !/^data:/.test(img.url))
   );
 
-  const enviar = (contents: GeminiContent[], signal: AbortSignal): Promise<Response> =>
-    fetch(AI_ENDPOINT, {
+  const enviar = async (contents: GeminiContent[], signal: AbortSignal): Promise<Response> => {
+    let token = '';
+    try {
+      token = (await auth?.currentUser?.getIdToken()) ?? '';
+    } catch {
+      token = '';
+    }
+    return fetch(AI_ENDPOINT, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: systemText }] },
         contents,
@@ -604,6 +610,7 @@ export async function ejecutarConsulta(
       }),
       signal,
     });
+  };
 
   let remotasInline = false;
   let ultimoError = AI_CONNECTION_ERROR;
