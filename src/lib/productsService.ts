@@ -7,16 +7,23 @@ import { STORE_SEED_PRODUCTS } from '../utils/storeSeed';
 import { getCurrentUserId } from '../utils/storage';
 import { normalizeProductImageUrl } from './cloudinary';
 
+let versionLocal = 0;
+let subidasEnCurso = 0;
+
+/** True mientras haya una subida al servidor sin terminar (no conviene leer del servidor entonces). */
+export const hayCambiosEnVuelo = (): boolean => subidasEnCurso > 0;
+
 const pushToCloud = (products: StoreProduct[]): void => {
+  const miVersion = ++versionLocal;
+  subidasEnCurso += 1;
   setUnsynced(true);
   void import('../services/productsSync')
     .then((m) => m.pushProductsToFirestore(products))
     .then((n) => {
       if (n > 0) {
-        setUnsynced(false);
+        if (miVersion === versionLocal) setUnsynced(false);
         emitSync({ ok: true });
       } else {
-        // 0 = sin sesión o catálogo vacío: el cambio quedó solo en este equipo.
         emitSync({ ok: false, message: 'No hay sesión de administrador activa: el cambio quedó solo en este dispositivo. Vuelve a iniciar sesión.' });
       }
     })
@@ -38,6 +45,9 @@ const pushToCloud = (products: StoreProduct[]): void => {
                     : ''
                 }. El cambio quedó solo en este dispositivo.`,
       });
+    })
+    .finally(() => {
+      subidasEnCurso = Math.max(0, subidasEnCurso - 1);
     });
 };
 
@@ -335,7 +345,7 @@ export const update = (id: string, updates: Partial<StoreProduct>): StoreProduct
     console.error(`❌ [PRODUCTS] update: no existe el producto '${id}'`);
     return null;
   }
-  const updated: StoreProduct = { ...all[index], ...updates, id };
+  const updated: StoreProduct = { ...all[index], ...updates, id, editadoEn: Date.now() };
   console.log(
     `🔍 Antes de guardar: ID: ${id}, Producto: ${updated.nombre}, Imagen: ${truncateImage(updated.imageUrl)}`
   );
@@ -351,6 +361,7 @@ export const add = (product: StoreProduct): StoreProduct => {
   const all = getAll();
   const nuevo: StoreProduct = {
     ...product,
+    editadoEn: Date.now(),
     id: product.id || `prod-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`,
   };
   console.log(
@@ -391,10 +402,38 @@ export const reset = (): StoreProduct[] => {
   return saved;
 };
 
+/**
+ * Mezcla el catálogo del servidor con el local: por producto gana la versión editada más tarde,
+ * así una lectura nunca borra un cambio que aún no terminó de subirse.
+ */
+export const mezclarCatalogos = (local: StoreProduct[], remoto: StoreProduct[]): { lista: StoreProduct[]; localGana: boolean } => {
+  const pendiente = hasUnsyncedChanges() || hayCambiosEnVuelo();
+  const porId = new Map(local.map((p) => [p.id, p]));
+  let localGana = false;
+  const lista = remoto.map((r) => {
+    const l = porId.get(r.id);
+    porId.delete(r.id);
+    if (l && (l.editadoEn ?? 0) > (r.editadoEn ?? 0)) {
+      localGana = true;
+      return l;
+    }
+    return r;
+  });
+  if (pendiente) {
+    for (const l of porId.values()) {
+      if (l.editadoEn) {
+        lista.push(l);
+        localGana = true;
+      }
+    }
+  }
+  return { lista, localGana };
+};
+
 export const refreshFromCloud = async (): Promise<boolean> => {
+  if (hayCambiosEnVuelo()) return false;
   const sync = await import('../services/productsSync');
   if (hasUnsyncedChanges()) {
-    // Reintento de subida del cambio pendiente (p. ej. se editó sin sesión).
     try {
       const n = await sync.pushProductsToFirestore(getAll());
       if (n > 0) setUnsynced(false);
@@ -405,10 +444,11 @@ export const refreshFromCloud = async (): Promise<boolean> => {
   }
   const remoto = await sync.pullProductsFromFirestore();
   if (!remoto) return false;
-  const normalizado = remoto.map(normalizeStoreProduct);
   const local = getAll();
-  if (JSON.stringify(local) === JSON.stringify(normalizado)) return false;
-  saveAll(normalizado); // guarda en local y dispara 'products-changed'
+  const { lista, localGana } = mezclarCatalogos(local, remoto.map(normalizeStoreProduct));
+  if (JSON.stringify(local) === JSON.stringify(lista)) return false;
+  saveAll(lista);
+  if (localGana) pushToCloud(lista);
   return true;
 };
 

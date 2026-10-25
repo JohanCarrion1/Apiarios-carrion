@@ -48,6 +48,8 @@ export interface StoreProduct {
   badge?: string;
   /** Productos sin precio fijo (ej: Faja de transporte): se muestra "Precio por consultar". */
   consultarPrecio?: boolean;
+  /** Momento (ms) de la última edición hecha en el panel; decide qué versión gana al sincronizar. */
+  editadoEn?: number;
 }
 
 export const esMaterialBiologico = (p: Pick<StoreProduct, 'categoria'>): boolean =>

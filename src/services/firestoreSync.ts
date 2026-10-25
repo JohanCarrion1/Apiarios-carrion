@@ -47,7 +47,7 @@ import {
   saveHydratedAt,
   HYDRATION_TTL_MS,
 } from '../utils/storage';
-import { getAll as getLocalProducts, saveAll as saveLocalProducts, hasUnsyncedChanges, refreshFromCloud } from '../lib/productsService';
+import { getAll as getLocalProducts, saveAll as saveLocalProducts, hasUnsyncedChanges, hayCambiosEnVuelo, refreshFromCloud } from '../lib/productsService';
 import { pullProductsFromFirestore, pushProductsToFirestore } from './productsSync';
 import { STORE_SEED_PRODUCTS } from '../utils/storeSeed';
 import { normalizeStoreProduct } from '../types/store';
@@ -568,21 +568,14 @@ const hydrateUserData = async (userId: string, opts: { force?: boolean } = {}): 
 };
 
 const hydrateProducts = async (): Promise<void> => {
-  if (hasUnsyncedChanges()) {
+  if (hasUnsyncedChanges() || hayCambiosEnVuelo()) {
     await refreshFromCloud();
     return;
   }
   const remoto = await pullProductsFromFirestore();
 
   if (remoto) {
-    const local = getLocalProducts();
-    const mismo =
-      local.length === remoto.length &&
-      local.every((p, i) => JSON.stringify(p) === JSON.stringify(remoto[i]));
-    if (!mismo) {
-      saveLocalProducts(remoto.map(normalizeStoreProduct));
-      console.log(`🛰️ [FIRESTORE] Catálogo hidratado: ${remoto.length} productos`);
-    }
+    await refreshFromCloud();
     return;
   }
 
