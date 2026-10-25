@@ -545,6 +545,28 @@ async function construirContents(
 }
 
 /** Estados HTTP transitorios del proxy/Gemini: vale la pena reintentar. */
+/** Traduce la respuesta de error del proxy/Gemini a un mensaje que diga qué falla de verdad. */
+async function mensajeDeError(res: Response): Promise<string> {
+  if (res.status === 429) return AI_LIMIT_ERROR;
+  let texto = '';
+  try {
+    const data = (await res.clone().json()) as { error?: unknown; mensaje?: string };
+    texto = String(data.mensaje ?? (typeof data.error === 'string' ? data.error : (data.error as { message?: string })?.message ?? ''));
+  } catch {
+    texto = '';
+  }
+  const t = texto.toLowerCase();
+  if (res.status === 401 || t.includes('sin_sesion')) return 'Tu sesión expiró. Cierra sesión y vuelve a entrar.';
+  if (t.includes('falta gemini_api_key')) return 'El asistente no tiene clave configurada en Vercel (GEMINI_API_KEY).';
+  if (t.includes('api key not valid') || t.includes('api_key_invalid') || t.includes('expired'))
+    return 'La clave de Gemini no es válida o venció. Cámbiala en Vercel (GEMINI_API_KEY).';
+  if (res.status === 404 || t.includes('is not found') || t.includes('not supported'))
+    return `El modelo de IA (${AI_MODEL}) no está disponible para tu clave.`;
+  if (res.status === 400 && texto) return `Gemini rechazó la petición: ${texto.slice(0, 140)}`;
+  if (res.status === 403) return 'Gemini negó el acceso con esa clave (permisos o región).';
+  return AI_CONNECTION_ERROR;
+}
+
 const ESTADOS_REINTENTABLES = new Set([408, 425, 429, 500, 502, 503, 504]);
 const MAX_INTENTOS = 3;
 /** Error definitivo: reintentar no sirve. */
@@ -602,7 +624,9 @@ export async function ejecutarConsulta(
       }
 
       if (!res.ok) {
-        ultimoError = res.status === 429 ? AI_LIMIT_ERROR : AI_CONNECTION_ERROR;
+        ultimoError = await mensajeDeError(res);
+        if (ESTADOS_REINTENTABLES.has(res.status) && res.status !== 500) continue;
+        if (res.status === 500 && ultimoError !== AI_CONNECTION_ERROR) throw new ErrorFatal(ultimoError);
         if (ESTADOS_REINTENTABLES.has(res.status)) continue;
         throw new ErrorFatal(ultimoError); // 400/401/403/413…: reintentar no ayuda
       }
