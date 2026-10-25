@@ -2,12 +2,12 @@
 
 import { uidDelToken, firestoreAdmin } from './_mercadopago.js';
 
-const GEMINI_MODEL = 'gemini-3.5-flash';
+const MODELOS = ['gemini-3.6-flash', 'gemini-3.8-flash', 'gemini-3.5-flash-lite'];
 
 export const config = { maxDuration: 60 };
 
-const urlGemini = (key) =>
-  `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(key)}`;
+const urlGemini = (key, modelo) =>
+  `https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent?key=${encodeURIComponent(key)}`;
 
 const listaDeClaves = () =>
   String(process.env.GEMINI_API_KEY || '')
@@ -52,20 +52,42 @@ const convieneRotar = (status, data) => {
   return false;
 };
 
-async function llamarGemini(keys, body) {
+const sinPensar = (body) => {
+  try {
+    const o = JSON.parse(body);
+    if (o?.generationConfig?.thinkingConfig) delete o.generationConfig.thinkingConfig;
+    return JSON.stringify(o);
+  } catch {
+    return body;
+  }
+};
+
+export async function llamarGemini(keys, body) {
   let ultimo = { status: 502, data: { error: 'Error de conexión con Gemini.' } };
   for (const key of keys) {
-    try {
-      const r = await fetch(urlGemini(key), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body,
-      });
-      const data = await r.json().catch(() => ({}));
-      ultimo = { status: r.status, data };
-      if (!convieneRotar(r.status, data)) return ultimo;
-    } catch {
-      ultimo = { status: 502, data: { error: 'Error de conexión con Gemini.' } };
+    for (const modelo of MODELOS) {
+      let cuerpo = body;
+      for (let intento = 0; intento < 2; intento += 1) {
+        try {
+          const r = await fetch(urlGemini(key, modelo), {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: cuerpo,
+          });
+          const data = await r.json().catch(() => ({}));
+          ultimo = { status: r.status, data };
+          if (r.status === 400 && intento === 0 && JSON.stringify(data).toLowerCase().includes('thinking')) {
+            cuerpo = sinPensar(cuerpo);
+            continue;
+          }
+          if (r.status === 404) break;
+          if (!convieneRotar(r.status, data)) return ultimo;
+        } catch {
+          ultimo = { status: 502, data: { error: 'Error de conexión con Gemini.' } };
+        }
+        break;
+      }
+      if (ultimo.status !== 404) break;
     }
   }
   return ultimo;

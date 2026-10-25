@@ -7,7 +7,7 @@ import { HIVE_STATUS_LABELS } from '../types/hive';
 import { FECUNDADOR_STATE_LABELS } from '../types/fecundador';
 import { auth } from '../lib/firebase';
 
-export const AI_MODEL = 'gemini-3.5-flash';
+export const AI_MODEL = 'gemini-3.6-flash';
 export const AI_TIMEOUT_MS = 45_000;
 export const AI_CONNECTION_ERROR = 'Error de conexión. Intenta de nuevo.';
 
