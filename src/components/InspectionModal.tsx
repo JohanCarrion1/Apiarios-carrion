@@ -6,6 +6,7 @@ import type { Hive, Inspection, BroodPattern } from '../types/hive';
 import InspectionPhotoUploader, {
   type InspectionPhotoUploaderHandle,
 } from './InspectionPhotoUploader';
+import Portal from './Portal';
 
 export interface InspectionDraft {
   hiveId: string;
@@ -296,6 +297,7 @@ export default function InspectionModal({ open, hives, inspections = [], initial
   }, [photos]);
 
   return (
+    <Portal>
     <AnimatePresence>
       {open && (
         <>
@@ -571,5 +573,6 @@ export default function InspectionModal({ open, hives, inspections = [], initial
         </>
       )}
     </AnimatePresence>
+    </Portal>
   );
 }

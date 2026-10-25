@@ -12,6 +12,7 @@ import {
 import InspectionPhotoUploader, {
   type InspectionPhotoUploaderHandle,
 } from './InspectionPhotoUploader';
+import Portal from './Portal';
 
 export interface FecundadorInspectionDraft {
   /** Fecha de la inspección (yyyy-MM-dd). */
@@ -136,6 +137,7 @@ export default function FecundadorInspectionModal({
   };
 
   return (
+    <Portal>
     <>
       {showContent && fecMostrar && (
         <>
@@ -330,5 +332,6 @@ export default function FecundadorInspectionModal({
         </>
       )}
     </>
+    </Portal>
   );
 }

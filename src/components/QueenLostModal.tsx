@@ -4,6 +4,7 @@ import { backdropVariants, modalVariants } from '../lib/motion';
 import { useScrollLock } from '../hooks/useScrollLock';
 import type { Queen } from '../types/queen';
 import { IconX } from '../ui';
+import Portal from './Portal';
 
 interface QueenLostModalProps {
   queen: Queen | null;
@@ -18,6 +19,7 @@ export default function QueenLostModal({ queen, getColonyLabel, onClose, onConfi
   useScrollLock(true);
 
   return (
+    <Portal>
     <motion.div
       variants={backdropVariants}
       initial="hidden"
@@ -83,5 +85,6 @@ export default function QueenLostModal({ queen, getColonyLabel, onClose, onConfi
         </div>
       </motion.div>
     </motion.div>
+    </Portal>
   );
 }

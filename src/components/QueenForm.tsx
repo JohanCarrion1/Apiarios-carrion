@@ -20,6 +20,7 @@ import {
 import { IconCrown, IconPlus, IconX } from '../ui';
 import { BREEDING_STATUS_LABELS } from '../types/breeding';
 import { useScrollLock } from '../hooks/useScrollLock';
+import Portal from './Portal';
 
 export interface QueenFormData {
   fechaNacimiento: string;
@@ -137,6 +138,7 @@ export default function QueenForm({
   };
 
   return (
+    <Portal>
     <motion.div
       variants={backdropVariants}
       initial="hidden"
@@ -366,5 +368,6 @@ export default function QueenForm({
         </div>
       </motion.div>
     </motion.div>
+    </Portal>
   );
 }

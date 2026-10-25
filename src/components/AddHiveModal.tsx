@@ -6,6 +6,7 @@ import { IconX } from '../ui';
 import type { Hive, HiveStatus, EntityType } from '../types/hive';
 import { HIVE_STATUS_LABELS } from '../types/hive';
 import { hiveTypeLabel } from '../types/apiary';
+import Portal from './Portal';
 
 interface AddHiveModalProps {
   open: boolean;
@@ -165,6 +166,7 @@ export default function AddHiveModal({ open, hive, existingCodes, existingLocati
   };
 
   return (
+    <Portal>
     <AnimatePresence>
       {open && (
         <>
@@ -412,5 +414,6 @@ export default function AddHiveModal({ open, hive, existingCodes, existingLocati
         </>
       )}
     </AnimatePresence>
+    </Portal>
   );
 }

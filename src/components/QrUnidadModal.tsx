@@ -6,6 +6,7 @@ import { Download, Printer, X } from 'lucide-react';
 import { backdropVariants, modalVariants } from '../lib/motion';
 import { useScrollLock } from '../hooks/useScrollLock';
 import { enlaceDeEntidad, type QrEntidad, type TipoUnidad } from '../services/qr';
+import Portal from './Portal';
 
 interface Props {
   unidad: QrEntidad | null;
@@ -101,6 +102,7 @@ export default function QrUnidadModal({ unidad, tipo, etiqueta, apiario, onCerra
   };
 
   return (
+    <Portal>
     <AnimatePresence>
       {unidad && (
         <>
@@ -175,5 +177,6 @@ export default function QrUnidadModal({ unidad, tipo, etiqueta, apiario, onCerra
         </>
       )}
     </AnimatePresence>
+    </Portal>
   );
 }

@@ -7,6 +7,7 @@ import type { Fecundador, FecundadorQueenState } from '../types/fecundador';
 import { FECUNDADOR_STATE_LABELS, FECUNDADOR_STATE_ORDER, fecundadorStateDateField } from '../types/fecundador';
 import { IconPlus, IconX } from '../ui';
 import { useScrollLock } from '../hooks/useScrollLock';
+import Portal from './Portal';
 
 export interface FecundadorFormData {
   code: string;
@@ -103,6 +104,7 @@ export default function FecundadorForm({
   useScrollLock(true);
 
   return (
+    <Portal>
     <motion.div
       variants={backdropVariants}
       initial="hidden"
@@ -278,5 +280,6 @@ export default function FecundadorForm({
         </div>
       </motion.div>
     </motion.div>
+    </Portal>
   );
 }
