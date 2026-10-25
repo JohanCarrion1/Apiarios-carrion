@@ -11,8 +11,9 @@ runCacheRefresh();
 
 window.addEventListener('vite:preloadError', (event) => {
   try {
-    if (sessionStorage.getItem('ac_chunk_reload') === '1') return;
-    sessionStorage.setItem('ac_chunk_reload', '1');
+    const ultimo = Number(sessionStorage.getItem('ac_chunk_reload') || 0);
+    if (Date.now() - ultimo < 60000) return;
+    sessionStorage.setItem('ac_chunk_reload', String(Date.now()));
     event.preventDefault();
     const limpiar = async () => {
       try {
