@@ -144,10 +144,10 @@ export default function FecundadorInspectionModal({
             variants={backdropVariants}
             initial="hidden"
             animate={closing ? 'exit' : 'visible'}
-            className="fixed inset-0 z-50 bg-ink/85 backdrop-blur-sm touch-none"
+            className="fixed inset-0 z-[70] bg-ink/85 backdrop-blur-sm touch-none"
             onClick={onClose}
           />
-          <div key="fec-insp-panel" className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div key="fec-insp-panel" className="fixed inset-0 z-[70] flex items-center justify-center p-4">
             <motion.div
               variants={modalVariants}
               initial="hidden"

@@ -304,10 +304,10 @@ export default function InspectionModal({ open, hives, inspections = [], initial
             initial="hidden"
             animate="visible"
             exit="exit"
-            className="fixed inset-0 z-50 bg-ink/95 touch-none"
+            className="fixed inset-0 z-[70] bg-ink/95 touch-none"
             onClick={onClose}
           />
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="fixed inset-0 z-[70] flex items-center justify-center p-4">
             <motion.div
               variants={modalVariants}
               initial="hidden"

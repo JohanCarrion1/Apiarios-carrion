@@ -169,7 +169,7 @@ export default function AddHiveModal({ open, hive, existingCodes, existingLocati
       {open && (
         <>
           {/* Backdrop */}
-          <Capa className="fixed inset-0 z-50 touch-none" onClick={onClose}>
+          <Capa className="fixed inset-0 z-[70] touch-none" onClick={onClose}>
             <motion.div
               variants={backdropVariants}
               initial="hidden"
@@ -180,7 +180,7 @@ export default function AddHiveModal({ open, hive, existingCodes, existingLocati
           </Capa>
 
           {/* Modal */}
-          <Capa className="fixed inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto">
+          <Capa className="fixed inset-0 z-[70] flex items-center justify-center p-4 overflow-y-auto">
             <motion.div
               variants={modalVariants}
               initial="hidden"
