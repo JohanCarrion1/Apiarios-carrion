@@ -50,7 +50,7 @@ const docUrl = (ruta) =>
   `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(proyecto())}/databases/(default)/documents/${ruta}`;
 
 /** Verifica el ID token de Firebase del cliente y devuelve su uid (o null). */
-export async function uidDelToken(idToken, fetchFn = fetch) {
+export async function datosDelToken(idToken, fetchFn = fetch) {
   const key = env('VITE_FIREBASE_API_KEY') || env('FIREBASE_API_KEY');
   if (!idToken || !key) return null;
   try {
@@ -60,11 +60,16 @@ export async function uidDelToken(idToken, fetchFn = fetch) {
       body: JSON.stringify({ idToken }),
     });
     if (!r.ok) return null;
-    const data = await r.json();
-    return data?.users?.[0]?.localId || null;
+    const u = (await r.json())?.users?.[0];
+    if (!u?.localId) return null;
+    return { uid: u.localId, email: String(u.email || '').toLowerCase(), verificado: u.emailVerified === true };
   } catch {
     return null;
   }
+}
+
+export async function uidDelToken(idToken, fetchFn = fetch) {
+  return (await datosDelToken(idToken, fetchFn))?.uid || null;
 }
 
 /** Lee el pedido COMO el cliente (las reglas solo dejan al dueño o a un admin). */

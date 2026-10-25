@@ -1,6 +1,6 @@
 
 
-import { uidDelToken, firestoreAdmin } from './_mercadopago.js';
+import { datosDelToken, firestoreAdmin, env } from './_mercadopago.js';
 
 const MODELOS = ['gemini-3.6-flash', 'gemini-3.8-flash', 'gemini-3.5-flash-lite'];
 
@@ -14,6 +14,25 @@ const listaDeClaves = () =>
     .split(/[\s,]+/)
     .map((k) => k.trim())
     .filter(Boolean);
+
+const DUENO_POR_DEFECTO = 'carrionvegajohanedinson@gmail.com';
+
+const listaEnv = (k) => env(k).toLowerCase().split(/[\s,;]+/).filter(Boolean);
+
+async function esAdministrador(email) {
+  if (!email) return false;
+  if (email === DUENO_POR_DEFECTO) return true;
+  if (['ADMIN_EMAILS', 'VITE_ADMIN_EMAILS', 'VITE_OWNER_EMAILS'].some((k) => listaEnv(k).includes(email))) return true;
+  try {
+    const admin = await firestoreAdmin();
+    if (!admin) return false;
+    const snap = await admin.db.collection('config').doc('admins').get();
+    const emails = snap.exists ? snap.data().emails : [];
+    return Array.isArray(emails) && emails.map((e) => String(e).toLowerCase()).includes(email);
+  } catch {
+    return false;
+  }
+}
 
 const MAX_POR_MINUTO = 10;
 const MAX_POR_DIA = 200;
@@ -108,7 +127,8 @@ export default async function handler(req, res) {
   }
 
   const idToken = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
-  const uid = await uidDelToken(idToken);
+  const sesion = await datosDelToken(idToken);
+  const uid = sesion?.uid;
   if (!uid) {
     res.status(401).json({ error: 'sin_sesion', mensaje: 'Inicia sesión para usar el asistente.' });
     return;
@@ -129,7 +149,8 @@ export default async function handler(req, res) {
 
   let puedeUsar = true;
   try {
-    puedeUsar = await consumirCupo(uid);
+    const admin = sesion.verificado && (await esAdministrador(sesion.email));
+    puedeUsar = admin ? true : await consumirCupo(uid);
   } catch (e) {
     console.error('[GEMINI] Error al comprobar el cupo:', e?.message);
   }

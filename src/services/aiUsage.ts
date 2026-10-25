@@ -47,6 +47,13 @@ export function registrarConsulta(userId: string, fecha: Date = new Date()): num
   return total;
 }
 
+let comprobarAdmin: () => boolean = () => false;
+
+/** La app indica aquí si el usuario actual es administrador (los administradores no tienen tope). */
+export const setAiAdminCheck = (fn: () => boolean): void => {
+  comprobarAdmin = fn;
+};
+
 export const MAX_ANALISIS_AUTO_DIA = 20;
 
 const claveAuto = (userId: string, fecha: Date = new Date()) => `ia_auto_${userId}_${fechaLocal(fecha)}`;
@@ -62,11 +69,11 @@ export function analisisAutoHoy(userId: string, fecha: Date = new Date()): numbe
 }
 
 export function analisisAutoDisponible(userId: string, fecha: Date = new Date()): boolean {
-  return analisisAutoHoy(userId, fecha) < MAX_ANALISIS_AUTO_DIA;
+  return comprobarAdmin() || analisisAutoHoy(userId, fecha) < MAX_ANALISIS_AUTO_DIA;
 }
 
 export function registrarAnalisisAuto(userId: string, fecha: Date = new Date()): void {
-  if (!userId) return;
+  if (!userId || comprobarAdmin()) return;
   try {
     window.localStorage.setItem(claveAuto(userId, fecha), String(analisisAutoHoy(userId, fecha) + 1));
   } catch {

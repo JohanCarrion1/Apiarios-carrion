@@ -6,10 +6,13 @@ import { runMigrations } from "./utils/storage";
 import { runCacheRefresh } from "./utils/pwa";
 import { auth } from "./lib/firebase";
 import { setAiTokenProvider } from "./services/aiAssistant";
+import { setAiAdminCheck } from "./services/aiUsage";
+import { isEmailAdmin } from "./lib/adminAccess";
 
 runMigrations();
 
 setAiTokenProvider(() => auth?.currentUser?.getIdToken());
+setAiAdminCheck(() => isEmailAdmin(auth?.currentUser?.email));
 
 runCacheRefresh();
 
