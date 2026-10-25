@@ -8,6 +8,7 @@ import { collectInspectionPhotos, inspectionPhotoCount } from '../services/inspe
 import { getOptimizedImageUrl } from '../lib/cloudinary';
 import { IconTrash, IconX } from '../ui';
 import AnalisisIA from './AnalisisIA';
+import DetailSheet from './DetailSheet';
 import { useScrollLock } from '../hooks/useScrollLock';
 import { backdropVariants, modalVariants, lightboxImageVariants } from '../lib/motion';
 
@@ -67,8 +68,7 @@ function renderMetricLine(i: InspectionHistoryItem): string {
   return parts.join(' · ');
 }
 
-const formatPhotoDateTime = (ts: number) =>
-  format(new Date(ts), "d 'de' MMMM 'de' yyyy, HH:mm", { locale: es });
+const formatPhotoDateTime = (ts: number) => format(new Date(ts), "d 'de' MMMM 'de' yyyy, HH:mm", { locale: es });
 
 export default function InspectionHistory({
   inspections,
@@ -79,11 +79,7 @@ export default function InspectionHistory({
   onRegisterInspection,
 }: InspectionHistoryProps) {
   const [sectionOpen, setSectionOpen] = useState(() => inspections.length > 0);
-  const [openId, setOpenId] = useState<string | null>(() =>
-    inspections.length === 0
-      ? null
-      : inspections.reduce((m, i) => (new Date(i.date).getTime() > new Date(m.date).getTime() ? i : m)).id
-  );
+  const [openId, setOpenId] = useState<string | null>(null);
   const [lightbox, setLightbox] = useState<LightboxState | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   // Inspección completa pendiente de confirmar (las fotos usan confirmDeleteId)
@@ -94,11 +90,8 @@ export default function InspectionHistory({
   useScrollLock(!!lightbox || !!inspectionToDelete);
 
   const sorted = useMemo(
-    () =>
-      inspections
-        .slice()
-        .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()),
-    [inspections]
+    () => inspections.slice().sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()),
+    [inspections],
   );
 
   // Si se registra o se elimina una inspección, la lista vuelve a las 20 últimas.
@@ -106,6 +99,7 @@ export default function InspectionHistory({
     setVisibleCount(PAGE_SIZE);
   }, [inspections.length]);
 
+  const openInspection = useMemo(() => sorted.find((x) => x.id === openId) ?? null, [sorted, openId]);
   const visible = useMemo(() => sorted.slice(0, visibleCount), [sorted, visibleCount]);
   const remaining = sorted.length - visible.length;
   const canCollapse = visibleCount > PAGE_SIZE;
@@ -153,8 +147,7 @@ export default function InspectionHistory({
         className="flex w-full items-center justify-between gap-2 py-1 text-left transition-colors hover:text-cream"
       >
         <span className="tick-label text-[11px] truncate">
-          Historial de inspecciones ({sorted.length})
-          {sorted.length > PAGE_SIZE && ` · mostrando ${visible.length}`}
+          Historial de inspecciones ({sorted.length}){sorted.length > PAGE_SIZE && ` · mostrando ${visible.length}`}
         </span>
         <span
           className={`inline-flex shrink-0 items-center justify-center text-[12px] leading-none text-husk transition-transform duration-200 ${
@@ -216,9 +209,7 @@ export default function InspectionHistory({
                           </span>
                           <span className="text-husk"> · {daysAgo(i.date)}</span>
                         </span>
-                        <span className="shrink-0 font-mono text-xs font-semibold text-honey">
-                          📷 {photos.length}
-                        </span>
+                        <span className="shrink-0 font-mono text-xs font-semibold text-honey">📷 {photos.length}</span>
                         {onDeleteInspection && (
                           <button
                             onClick={(e) => {
@@ -231,77 +222,6 @@ export default function InspectionHistory({
                           >
                             <IconTrash className="h-3.5 w-3.5" />
                           </button>
-                        )}
-                      </div>
-
-                      {/* Nivel 2: notas + datos + miniaturas de ESA inspección */}
-                      <div className={`accordion-grid ${isOpen ? 'open' : ''}`}>
-                        {isOpen && (
-                          <div>
-                            <div className="ml-7 mb-3 space-y-3 rounded-lg border border-line/70 bg-ink/30 p-3">
-                              {/* a) Notas / observaciones */}
-                              <div>
-                                <p className="mb-1 font-mono text-xs uppercase tracking-wider text-husk">
-                                  Observaciones
-                                </p>
-                                {i.note?.trim() ? (
-                                  <p className="whitespace-pre-wrap text-base italic leading-relaxed text-husk">
-                                    "{i.note}"
-                                  </p>
-                                ) : (
-                                  <p className="text-sm italic text-husk/60">
-                                    Sin observaciones
-                                  </p>
-                                )}
-                              </div>
-
-                              {/* b) Datos en una línea */}
-                              {dataLine !== '' && (
-                                <p className="text-sm font-medium leading-relaxed text-cream/90">
-                                  {dataLine}
-                                </p>
-                              )}
-
-                              {/* IA: lo que vio en las fotos */}
-                              <AnalisisIA analisis={i.aiAnalysis} />
-
-                              {/* c) Imágenes de esa inspección */}
-                              {photos.length > 0 && (
-                                <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-6">
-                                  {photos.map((photo, idx) => (
-                                    <motion.div
-                                      key={photo.id}
-                                      layout
-                                      initial={{ opacity: 0, scale: 0.8 }}
-                                      animate={{ opacity: 1, scale: 1 }}
-                                      exit={{ opacity: 0, scale: 0.8 }}
-                                      className="group relative aspect-square cursor-pointer overflow-hidden rounded-lg"
-                                      onClick={() =>
-                                        setLightbox({
-                                          photos,
-                                          index: idx,
-                                          onDelete: (photoId) =>
-                                            onDeleteInspectionPhoto?.(i.id, photoId),
-                                        })
-                                      }
-                                    >
-                                      <img
-                                        src={getOptimizedImageUrl(photo.data)}
-                                        alt="Foto de inspección"
-                                        loading="lazy"
-                                        decoding="async"
-                                        className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-110"
-                                      />
-                                      <div className="absolute inset-0 bg-black/0 transition-colors group-hover:bg-black/30" />
-                                      <p className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/70 to-transparent p-1 text-center font-mono text-[11px] text-white">
-                                        {format(new Date(photo.timestamp), 'd MMM · HH:mm', { locale: es })}
-                                      </p>
-                                    </motion.div>
-                                  ))}
-                                </div>
-                              )}
-                            </div>
-                          </div>
                         )}
                       </div>
                     </div>
@@ -383,6 +303,82 @@ export default function InspectionHistory({
         </div>
       )}
 
+      {openInspection &&
+        (() => {
+          const i = openInspection;
+          const photos = collectInspectionPhotos(i);
+          const dataLine = renderMetricLine(i);
+          return (
+            <DetailSheet onClose={() => setOpenId(null)}>
+              <div className="card space-y-3 p-4">
+                <div className="flex items-start justify-between gap-2">
+                  <p className="font-mono text-[13px] font-semibold tracking-wide text-cream">
+                    {dateRowLabel(i.date)}
+                    <span className="font-normal text-husk"> · {daysAgo(i.date)}</span>
+                  </p>
+                  <button
+                    onClick={() => setOpenId(null)}
+                    aria-label="Cerrar"
+                    className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-husk transition-colors hover:bg-ink/60 hover:text-cream"
+                  >
+                    <IconX className="h-4 w-4" />
+                  </button>
+                </div>
+                {/* a) Notas / observaciones */}
+                <div>
+                  <p className="mb-1 font-mono text-xs uppercase tracking-wider text-husk">Observaciones</p>
+                  {i.note?.trim() ? (
+                    <p className="whitespace-pre-wrap text-base italic leading-relaxed text-husk">"{i.note}"</p>
+                  ) : (
+                    <p className="text-sm italic text-husk/60">Sin observaciones</p>
+                  )}
+                </div>
+
+                {/* b) Datos en una línea */}
+                {dataLine !== '' && <p className="text-sm font-medium leading-relaxed text-cream/90">{dataLine}</p>}
+
+                {/* IA: lo que vio en las fotos */}
+                <AnalisisIA analisis={i.aiAnalysis} />
+
+                {/* c) Imágenes de esa inspección */}
+                {photos.length > 0 && (
+                  <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-6">
+                    {photos.map((photo, idx) => (
+                      <motion.div
+                        key={photo.id}
+                        layout
+                        initial={{ opacity: 0, scale: 0.8 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        exit={{ opacity: 0, scale: 0.8 }}
+                        className="group relative aspect-square cursor-pointer overflow-hidden rounded-lg"
+                        onClick={() =>
+                          setLightbox({
+                            photos,
+                            index: idx,
+                            onDelete: (photoId) => onDeleteInspectionPhoto?.(i.id, photoId),
+                          })
+                        }
+                      >
+                        <img
+                          src={getOptimizedImageUrl(photo.data)}
+                          alt="Foto de inspección"
+                          loading="lazy"
+                          decoding="async"
+                          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-110"
+                        />
+                        <div className="absolute inset-0 bg-black/0 transition-colors group-hover:bg-black/30" />
+                        <p className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/70 to-transparent p-1 text-center font-mono text-[11px] text-white">
+                          {format(new Date(photo.timestamp), 'd MMM · HH:mm', { locale: es })}
+                        </p>
+                      </motion.div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </DetailSheet>
+          );
+        })()}
+
       {/* Confirmación para eliminar la inspección completa */}
       <AnimatePresence>
         {inspectionToDelete && (
@@ -449,9 +445,7 @@ export default function InspectionHistory({
           >
             {/* Barra superior */}
             <div className="absolute left-0 right-0 top-0 z-10 flex items-center justify-between p-4">
-              <p className="font-mono text-xs text-white/80">
-                {formatPhotoDateTime(currentPhoto.timestamp)}
-              </p>
+              <p className="font-mono text-xs text-white/80">{formatPhotoDateTime(currentPhoto.timestamp)}</p>
               <div className="flex items-center gap-2">
                 <button
                   onClick={(e) => {
@@ -462,7 +456,12 @@ export default function InspectionHistory({
                   title="Eliminar foto"
                 >
                   <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
+                    />
                   </svg>
                 </button>
                 <button
@@ -551,7 +550,12 @@ export default function InspectionHistory({
                   >
                     <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-coral/20">
                       <svg className="h-6 w-6 text-coral" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
+                        />
                       </svg>
                     </div>
                     <h4 className="mb-1 font-display text-lg font-bold text-cream">Eliminar foto</h4>
