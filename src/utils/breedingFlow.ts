@@ -16,7 +16,7 @@ export interface Paso {
   destino?: BreedingStatus;
 }
 
-export const MAX_BARRAS = 8;
+export const MAX_BARRAS = 3;
 export const MAX_CELDAS_POR_BARRA = 30;
 export const CELDAS_POR_BARRA_PREDETERMINADO = 15;
 

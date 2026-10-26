@@ -1076,7 +1076,7 @@ export default function AsistenteIA({
             transition={{ duration: 0.18 }}
             ref={inlineRef}
             style={{ height: inlineH ?? 'calc(100dvh - 4.5rem)' }}
-            className="relative -mx-4 -mb-10 -mt-6 flex flex-col overflow-hidden border-t border-line/60 bg-ink/35 backdrop-blur-[2px] sm:-mx-6 sm:-mt-8 md:-mt-10 lg:-mx-12 xl:-mx-16"
+            className="relative -mx-4 -mb-10 -mt-6 flex flex-col overflow-hidden border-t border-line/60 bg-ink/35 sm:-mx-6 sm:-mt-8 md:-mt-10 lg:-mx-12 xl:-mx-16"
           >
             {chat}
           </motion.div>
@@ -1505,7 +1505,7 @@ function Burbuja({
         className={`text-[15px] leading-7 sm:text-base ${
           esUsuario
             ? 'max-w-[88%] rounded-3xl rounded-br-lg bg-white/[0.09] px-4 py-2.5 text-cream sm:max-w-[80%]'
-            : 'w-full max-w-full px-1 py-1 text-cream/95'
+            : 'w-full max-w-full rounded-2xl rounded-bl-lg border border-line bg-pane/90 px-4 py-3 text-cream/95 shadow-[0_6px_18px_rgba(0,0,0,.35)]'
         }`}
       >
         {mensaje.alerta && !esUsuario && (
