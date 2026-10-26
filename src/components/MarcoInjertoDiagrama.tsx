@@ -89,7 +89,6 @@ export default function MarcoInjertoDiagrama({ marco, dias = 0, onChange }: Prop
           </defs>
 
           <rect x="2" y="14" width={ANCHO - 4} height={alto - 28} rx="3" fill="none" stroke="url(#mj-madera)" strokeWidth="9" />
-          <rect x="2" y="14" width="26" height={alto - 28} fill="url(#mj-madera-v)" />
           <rect x="0" y="2" width={ANCHO} height="22" rx="3" fill="url(#mj-madera)" />
           <rect x="0" y="2" width={ANCHO} height="3" rx="1.5" fill="#e2b87c" opacity="0.7" />
           <rect x="0" y={alto - 22} width={ANCHO} height="18" rx="3" fill="url(#mj-madera)" />
@@ -105,7 +104,7 @@ export default function MarcoInjertoDiagrama({ marco, dias = 0, onChange }: Prop
               <g key={b}>
                 <rect x={X0 - 10} y={yBarra} width={X1 - X0 + 20} height="9" rx="2" fill="url(#mj-madera)" />
                 <rect x={X0 - 10} y={yBarra} width={X1 - X0 + 20} height="2" rx="1" fill="#e2b87c" opacity="0.6" />
-                <text x="15" y={yBarra + 9} textAnchor="middle" fontSize="13" fontWeight="800" fill="#2a1a08" fontFamily="monospace">
+                <text x="15" y={yBarra + 9} textAnchor="middle" fontSize="13" fontWeight="800" fill="#e2b87c" fontFamily="monospace">
                   {b + 1}
                 </text>
                 {Array.from({ length: marco.celdasPorBarra }, (_, c) => {
