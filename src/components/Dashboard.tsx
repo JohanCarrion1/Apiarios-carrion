@@ -12,6 +12,12 @@ import { getWeatherEmoji } from "../services/weather";
 import RemindersWidget from "./RemindersWidget";
 import type { Reminder } from "../types/reminders";
 
+/** kg "bonito": redondea el residuo flotante y muestra entero si es entero, si no 1 decimal. */
+const kgFmt = (kg: number) => {
+  const k = Math.round((Number(kg) || 0) * 10) / 10;
+  return Number.isInteger(k) ? String(k) : k.toFixed(1);
+};
+
 interface DashboardProps {
   hives: Hive[];
   tasks: Task[];
@@ -217,7 +223,7 @@ export default function Dashboard({
       activities.push({
         type: 'harvest',
         date: new Date(h.date),
-        message: `Cosecha de ${Math.round((h.honeyKg || 0) * 10) / 10} kg en ${hive?.code || 'colmena'}`,
+        message: `Cosecha de ${kgFmt(h.honeyKg)} kg en ${hive?.code || 'colmena'}`,
         icon: '🍯'
       });
     });
@@ -594,7 +600,7 @@ export default function Dashboard({
           <div className="flex items-start justify-between">
             <div>
               <p className="text-xs font-mono uppercase tracking-wider text-husk mb-2">Producción del Mes</p>
-              <p className="font-display text-4xl font-black text-honey">{monthlyProduction}</p>
+              <p className="font-display text-4xl font-black text-honey">{kgFmt(monthlyProduction)}</p>
               <p className="text-xs text-husk mt-1">kg de miel</p>
             </div>
             <div className="text-4xl">🍯</div>
