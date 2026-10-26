@@ -126,7 +126,7 @@ export default function BreedingForm({ hives, nuclei, onClose, onCreate }: Breed
         initial="hidden"
         animate="visible"
         exit="exit"
-        className="relative w-full max-w-md flex flex-col bg-[#1a140d] rounded-2xl shadow-2xl overflow-hidden max-h-[80dvh] md:max-h-[85vh] touch-auto"
+        className="relative w-full max-w-2xl flex flex-col bg-[#1a140d] rounded-2xl shadow-2xl overflow-hidden max-h-[80dvh] md:max-h-[85vh] touch-auto"
         onClick={(e) => e.stopPropagation()}
       >
 
