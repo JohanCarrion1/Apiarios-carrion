@@ -16,31 +16,30 @@ const SIGUIENTE: Record<EstadoCelda, EstadoCelda> = {
 };
 
 const ANCHO = 360;
-const X0 = 34;
-const X1 = ANCHO - 14;
-const LARGO_MAX = 30;
-const ALTO_FILA = 62;
-const TOPE = 12;
+const X0 = 40;
+const X1 = ANCHO - 18;
+const TOPE = 34;
 
-/** Etapa de la celda real según los días desde el injerto. */
+/** Etapa de la celda real según los días desde el injerto (largo en múltiplos del ancho de la celda). */
 export function etapaCelda(dias: number): { nombre: string; largo: number; operculada: boolean; lista: boolean } {
   const d = Math.max(0, dias);
-  const largo = Math.min(LARGO_MAX, 3 + d * 2.8);
-  if (d < 1) return { nombre: 'Copa con larva', largo: 0, operculada: false, lista: false };
-  if (d < 5) return { nombre: 'Celda en construcción', largo, operculada: false, lista: false };
-  if (d < 10) return { nombre: 'Celda operculada', largo, operculada: true, lista: false };
-  return { nombre: 'Celda lista para enjaular', largo: LARGO_MAX, operculada: true, lista: true };
+  if (d < 1) return { nombre: 'Copa con larva', largo: 0.3, operculada: false, lista: false };
+  if (d < 5) return { nombre: 'Celda en construcción', largo: 0.45 + d * 0.14, operculada: false, lista: false };
+  if (d < 10) return { nombre: 'Celda operculada', largo: Math.min(1.4, 0.9 + (d - 5) * 0.1), operculada: true, lista: false };
+  return { nombre: 'Celda lista para enjaular', largo: 1.45, operculada: true, lista: true };
 }
 
-/** Marco técnico dibujado: barras de madera con portacúpulas; las celdas crecen con los días. */
+/** Marco técnico dibujado: marco de madera con barras y portacúpulas amarillos; las celdas crecen con los días. */
 export default function MarcoInjertoDiagrama({ marco, dias = 0, onChange }: Props) {
   const { aceptadas, rechazadas, pendientes } = contarMarco(marco);
   const editable = Boolean(onChange);
   const etapa = etapaCelda(dias);
 
-  const alto = TOPE * 2 + marco.barras * ALTO_FILA;
   const pitch = (X1 - X0) / marco.celdasPorBarra;
-  const r = Math.max(3.2, Math.min(9, pitch * 0.38));
+  const W = Math.max(8, Math.min(24, pitch * 0.86));
+  const altoFila = 18 + W * 2.75 + 22;
+  const alto = TOPE + marco.barras * altoFila + 26;
+  const anchoMin = Math.max(330, marco.celdasPorBarra * 31);
 
   const tocar = (i: number) => {
     if (!onChange) return;
@@ -52,105 +51,133 @@ export default function MarcoInjertoDiagrama({ marco, dias = 0, onChange }: Prop
 
   return (
     <div>
-      <svg
-        viewBox={`0 0 ${ANCHO} ${alto}`}
-        className="w-full select-none rounded-xl border border-line bg-ink/40"
-        role="img"
-        aria-label={`Marco técnico de ${marco.barras} barras con ${marco.celdasPorBarra} portacúpulas cada una`}
-      >
-        <defs>
-          <linearGradient id="madera" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#c58f4e" />
-            <stop offset="1" stopColor="#8a5c2c" />
-          </linearGradient>
-          <linearGradient id="cera" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0" stopColor="#f1d27f" />
-            <stop offset="0.5" stopColor="#e2b84f" />
-            <stop offset="1" stopColor="#c99a33" />
-          </linearGradient>
-        </defs>
+      <div className="overflow-x-auto rounded-xl border border-line bg-ink/40">
+        <svg
+          viewBox={`0 0 ${ANCHO} ${alto}`}
+          style={{ minWidth: anchoMin }}
+          className="block w-full select-none"
+          role="img"
+          aria-label={`Marco técnico de ${marco.barras} barras con ${marco.celdasPorBarra} portacúpulas cada una`}
+        >
+          <defs>
+            <linearGradient id="mj-madera" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor="#d2a063" />
+              <stop offset="0.5" stopColor="#b98443" />
+              <stop offset="1" stopColor="#8f6130" />
+            </linearGradient>
+            <linearGradient id="mj-madera-v" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stopColor="#a8773a" />
+              <stop offset="0.5" stopColor="#cf9c5d" />
+              <stop offset="1" stopColor="#99682f" />
+            </linearGradient>
+            <linearGradient id="mj-amarillo" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stopColor="#c9a017" />
+              <stop offset="0.3" stopColor="#ffe680" />
+              <stop offset="0.7" stopColor="#f4c82e" />
+              <stop offset="1" stopColor="#b98f0e" />
+            </linearGradient>
+            <linearGradient id="mj-cera" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stopColor="#8a5a1c" />
+              <stop offset="0.4" stopColor="#d9a24a" />
+              <stop offset="1" stopColor="#9c6a22" />
+            </linearGradient>
+          </defs>
 
-        <rect x="4" y="3" width={ANCHO - 8} height={alto - 6} rx="5" fill="none" stroke="url(#madera)" strokeWidth="6" />
-        <rect x="4" y="3" width="22" height={alto - 6} rx="4" fill="url(#madera)" opacity="0.85" />
+          <rect x="2" y="14" width={ANCHO - 4} height={alto - 28} rx="3" fill="none" stroke="url(#mj-madera)" strokeWidth="9" />
+          <rect x="2" y="14" width="26" height={alto - 28} fill="url(#mj-madera-v)" />
+          <rect x="0" y="2" width={ANCHO} height="22" rx="3" fill="url(#mj-madera)" />
+          <rect x="0" y="2" width={ANCHO} height="3" rx="1.5" fill="#e2b87c" opacity="0.7" />
+          <rect x="0" y={alto - 22} width={ANCHO} height="18" rx="3" fill="url(#mj-madera)" />
+          {[0, 1, 2, 3, 4, 5, 6, 7].map((k) => (
+            <line key={k} x1={20 + k * 44} y1="9" x2={46 + k * 44} y2="9" stroke="#7a4f22" strokeWidth="0.6" opacity="0.45" />
+          ))}
+          <circle cx="14" cy="13" r="2" fill="#5a3a18" />
+          <circle cx={ANCHO - 14} cy="13" r="2" fill="#5a3a18" />
 
-        {Array.from({ length: marco.barras }, (_, b) => {
-          const yBarra = TOPE + b * ALTO_FILA + 4;
-          return (
-            <g key={b}>
-              <rect x={X0 - 6} y={yBarra} width={X1 - X0 + 12} height="7" rx="2" fill="url(#madera)" />
-              <text x="15" y={yBarra + 6} textAnchor="middle" fontSize="11" fontWeight="700" fill="#2a1a08" fontFamily="monospace">
-                {b + 1}
-              </text>
-              {Array.from({ length: marco.celdasPorBarra }, (_, c) => {
-                const i = b * marco.celdasPorBarra + c;
-                const estado = marco.estados[i] ?? 'pendiente';
-                const cx = X0 + pitch * (c + 0.5);
-                const yCopa = yBarra + 7;
-                const rechazada = estado === 'rechazada';
-                const largo = rechazada ? 0 : etapa.largo;
-                const yFin = yCopa + 5 + largo;
-                const aria = `Barra ${b + 1}, celda ${c + 1}: ${estado}`;
-                return (
-                  <g
-                    key={c}
-                    role={editable ? 'button' : undefined}
-                    tabIndex={editable ? 0 : undefined}
-                    aria-label={aria}
-                    onClick={editable ? () => tocar(i) : undefined}
-                    onKeyDown={
-                      editable
-                        ? (e) => {
-                            if (e.key === 'Enter' || e.key === ' ') {
-                              e.preventDefault();
-                              tocar(i);
+          {Array.from({ length: marco.barras }, (_, b) => {
+            const yBarra = TOPE + b * altoFila;
+            return (
+              <g key={b}>
+                <rect x={X0 - 10} y={yBarra} width={X1 - X0 + 20} height="9" rx="2" fill="url(#mj-madera)" />
+                <rect x={X0 - 10} y={yBarra} width={X1 - X0 + 20} height="2" rx="1" fill="#e2b87c" opacity="0.6" />
+                <text x="15" y={yBarra + 9} textAnchor="middle" fontSize="13" fontWeight="800" fill="#2a1a08" fontFamily="monospace">
+                  {b + 1}
+                </text>
+                {Array.from({ length: marco.celdasPorBarra }, (_, c) => {
+                  const i = b * marco.celdasPorBarra + c;
+                  const estado = marco.estados[i] ?? 'pendiente';
+                  const cx = X0 + pitch * (c + 0.5);
+                  const rechazada = estado === 'rechazada';
+                  const y0 = yBarra + 9;
+                  const aleta = { w: W, h: W * 0.2 };
+                  const cuerpo = { w: W * 0.86, h: W * 0.58 };
+                  const anillo = { w: W * 0.9, h: W * 0.07 };
+                  const cuello = { w: W * 0.6, h: W * 0.36 };
+                  const yCuerpo = y0 + aleta.h;
+                  const yAnillo = yCuerpo + cuerpo.h;
+                  const yCuello = yAnillo + anillo.h;
+                  const yCopa = yCuello + cuello.h;
+                  const largoCopa = rechazada ? W * 0.28 : W * etapa.largo * 0.9;
+                  const wCopa = W * 0.56;
+                  const yFin = yCopa + largoCopa;
+                  const aria = `Barra ${b + 1}, celda ${c + 1}: ${estado}`;
+                  return (
+                    <g
+                      key={c}
+                      role={editable ? 'button' : undefined}
+                      tabIndex={editable ? 0 : undefined}
+                      aria-label={aria}
+                      onClick={editable ? () => tocar(i) : undefined}
+                      onKeyDown={
+                        editable
+                          ? (e) => {
+                              if (e.key === 'Enter' || e.key === ' ') {
+                                e.preventDefault();
+                                tocar(i);
+                              }
                             }
-                          }
-                        : undefined
-                    }
-                    style={editable ? { cursor: 'pointer', touchAction: 'manipulation' } : undefined}
-                  >
-                    <rect x={cx - pitch / 2} y={yBarra} width={pitch} height={ALTO_FILA - 6} fill="transparent" />
-                    <rect x={cx - r * 0.55} y={yBarra + 6} width={r * 1.1} height="3" fill="#6d4720" />
-                    <path
-                      d={`M${cx - r} ${yCopa + 3} h${r * 2} l${-r * 0.25} ${5} h${-r * 1.5} Z`}
-                      fill={rechazada ? '#6b6254' : '#e8dcc0'}
-                      stroke="#8a7a58"
-                      strokeWidth="0.6"
-                    />
-                    {!rechazada && largo > 0 && (
+                          : undefined
+                      }
+                      style={editable ? { cursor: 'pointer', touchAction: 'manipulation' } : undefined}
+                    >
+                      <rect x={cx - pitch / 2} y={yBarra} width={pitch} height={altoFila - 4} fill="transparent" />
+                      <rect x={cx - W * 0.2} y={yBarra + 7} width={W * 0.4} height="4" fill="#6d4720" />
+                      <rect x={cx - aleta.w / 2} y={y0} width={aleta.w} height={aleta.h} rx={aleta.h / 2} fill="url(#mj-amarillo)" stroke="#a37d0a" strokeWidth="0.5" />
+                      <rect x={cx - cuerpo.w / 2} y={yCuerpo} width={cuerpo.w} height={cuerpo.h} fill="url(#mj-amarillo)" />
+                      <rect x={cx - anillo.w / 2} y={yAnillo} width={anillo.w} height={anillo.h} rx="0.8" fill="#d9ae1c" stroke="#a37d0a" strokeWidth="0.4" />
+                      <rect x={cx - cuello.w / 2} y={yCuello} width={cuello.w} height={cuello.h} fill="url(#mj-amarillo)" />
+                      <ellipse cx={cx} cy={yCopa} rx={wCopa / 2} ry={W * 0.07} fill="#a37d0a" opacity="0.6" />
                       <path
-                        d={`M${cx - r * 0.78} ${yCopa + 8} L${cx - r * 0.62} ${yFin - r * 0.6} Q${cx} ${yFin + r * 0.5} ${cx + r * 0.62} ${yFin - r * 0.6} L${cx + r * 0.78} ${yCopa + 8} Z`}
-                        fill="url(#cera)"
-                        stroke={estado === 'aceptada' ? '#93cc68' : '#a67a22'}
-                        strokeWidth={estado === 'aceptada' ? 1.4 : 0.7}
+                        d={`M${cx - wCopa / 2} ${yCopa} L${cx - wCopa / 2} ${yFin - wCopa * 0.35} Q${cx - wCopa / 2} ${yFin} ${cx} ${yFin} Q${cx + wCopa / 2} ${yFin} ${cx + wCopa / 2} ${yFin - wCopa * 0.35} L${cx + wCopa / 2} ${yCopa} Z`}
+                        fill={rechazada ? '#6b6254' : 'url(#mj-cera)'}
+                        stroke={estado === 'aceptada' ? '#93cc68' : '#6d4716'}
+                        strokeWidth={estado === 'aceptada' ? 1.5 : 0.6}
                       />
-                    )}
-                    {!rechazada && largo > 0 && etapa.operculada && (
-                      <path
-                        d={`M${cx - r * 0.6} ${yFin - r * 0.9} Q${cx} ${yFin + r * 0.2} ${cx + r * 0.6} ${yFin - r * 0.9}`}
-                        fill="none"
-                        stroke="#8a5f14"
-                        strokeWidth="1.1"
-                      />
-                    )}
-                    {!rechazada && !etapa.operculada && (
-                      <ellipse cx={cx} cy={yCopa + 4} rx={r * 0.55} ry="1.6" fill="#fff4cf" />
-                    )}
-                    {estado !== 'pendiente' && (
-                      <g>
-                        <circle cx={cx} cy={yCopa + 8 + LARGO_MAX + 9} r="5.2" fill={estado === 'aceptada' ? '#93cc68' : '#f4552b'} />
-                        <text x={cx} y={yCopa + 8 + LARGO_MAX + 12.4} textAnchor="middle" fontSize="8.5" fontWeight="800" fill="#10100a">
-                          {estado === 'aceptada' ? '✓' : '✕'}
-                        </text>
-                      </g>
-                    )}
-                  </g>
-                );
-              })}
-            </g>
-          );
-        })}
-      </svg>
+                      {!rechazada && etapa.operculada && (
+                        <>
+                          <path d={`M${cx - wCopa / 2 + 0.5} ${yFin - wCopa * 0.55} Q${cx} ${yFin - wCopa * 0.3} ${cx + wCopa / 2 - 0.5} ${yFin - wCopa * 0.55}`} fill="none" stroke="#5e3c10" strokeWidth="0.8" />
+                          <path d={`M${cx - wCopa / 2 + 1} ${yFin - wCopa * 0.25} Q${cx} ${yFin - wCopa * 0.05} ${cx + wCopa / 2 - 1} ${yFin - wCopa * 0.25}`} fill="none" stroke="#5e3c10" strokeWidth="0.6" opacity="0.7" />
+                        </>
+                      )}
+                      {!rechazada && !etapa.operculada && (
+                        <ellipse cx={cx} cy={yCopa + W * 0.1} rx={wCopa * 0.3} ry={W * 0.06} fill="#fff1c2" />
+                      )}
+                      {estado !== 'pendiente' && (
+                        <g>
+                          <circle cx={cx} cy={y0 + W * 2.75 + 10} r="6" fill={estado === 'aceptada' ? '#93cc68' : '#f4552b'} />
+                          <text x={cx} y={y0 + W * 2.75 + 13.4} textAnchor="middle" fontSize="9" fontWeight="800" fill="#10100a">
+                            {estado === 'aceptada' ? '✓' : '✕'}
+                          </text>
+                        </g>
+                      )}
+                    </g>
+                  );
+                })}
+              </g>
+            );
+          })}
+        </svg>
+      </div>
 
       <p className="mt-1 text-[11px] text-husk">
         Día {Math.max(0, Math.floor(dias))} del injerto · {etapa.nombre}
