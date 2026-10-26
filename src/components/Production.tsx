@@ -666,7 +666,8 @@ function HarvestForm({
     waxKg: harvest?.waxKg || 0,
     propolisG: harvest?.propolisG || 0,
     type: harvest?.type || 'milflores',
-    pricePerKg: harvest?.pricePerKg || basePrice,
+    // Al crear arranca en 0 (marcador gris como los demás); el precio base solo se usa si no se escribe nada.
+    pricePerKg: harvest?.pricePerKg || 0,
     notes: harvest?.notes || '',
     conditions: harvest?.conditions || '',
   });
