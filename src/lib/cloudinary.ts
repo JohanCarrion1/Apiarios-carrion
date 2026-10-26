@@ -1,3 +1,5 @@
+import { auth } from './firebase';
+
 const env = import.meta.env;
 
 export const CLOUDINARY_CLOUD_NAME: string = env.VITE_CLOUDINARY_CLOUD_NAME || '';
@@ -77,15 +79,25 @@ export interface UploadOptions {
   unidad?: string;
 }
 
+/** Uid del usuario con sesión; las fotos de cada usuario van en su propia carpeta. */
+const uidActual = (): string => limpiarSegmento(auth?.currentUser?.uid ?? '') || 'sin-sesion';
+
 /**
- * Carpeta de destino en Cloudinary:
- *  - con unidad:  inspections/C-01/2026-10-26
- *  - sin unidad:  asistente-ia/2026-10-26  (productos queda en "productos")
+ * Carpeta de destino en Cloudinary (una por usuario, luego por unidad y día):
+ *  - usuarios/{uid}/inspections/C-01/2026-10-26
+ *  - usuarios/{uid}/asistente-ia/2026-10-26
+ *  - productos  (catálogo de la tienda, compartido)
  */
-export const carpetaDestino = (folder: string, unidad?: string, fecha: string = fechaLocal()): string => {
+export const carpetaDestino = (
+  folder: string,
+  unidad?: string,
+  fecha: string = fechaLocal(),
+  uid: string = uidActual()
+): string => {
   if (folder === CLOUDINARY_PRODUCTS_FOLDER) return folder;
   const u = unidad ? limpiarSegmento(unidad) : '';
-  return u ? `${folder}/${u}/${fecha}` : `${folder}/${fecha}`;
+  const base = `usuarios/${uid}/${folder}`;
+  return u ? `${base}/${u}/${fecha}` : `${base}/${fecha}`;
 };
 
 export async function uploadImage(
@@ -117,6 +129,7 @@ export async function uploadImage(
   form.append('folder', carpetaDestino(folder, opciones.unidad, fecha));
   // Etiquetas para buscar en Cloudinary por unidad o por día.
   const etiquetas = [limpiarSegmento(folder), fecha];
+  if (folder !== CLOUDINARY_PRODUCTS_FOLDER) etiquetas.push(`usuario-${uidActual()}`);
   if (opciones.unidad) etiquetas.push(limpiarSegmento(opciones.unidad));
   form.append('tags', etiquetas.filter(Boolean).join(','));
 
