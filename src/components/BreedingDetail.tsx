@@ -205,7 +205,7 @@ export default function BreedingDetail({ lot, hives, nuclei, breedingLots = [], 
               <p className="mb-2 text-xs text-husk">
                 Marco técnico: {lot.marco.barras} barras × {lot.marco.celdasPorBarra} celdas
               </p>
-              <MarcoInjertoDiagrama marco={lot.marco} />
+              <MarcoInjertoDiagrama marco={lot.marco} dias={daysElapsed} />
             </div>
           )}
 
@@ -230,7 +230,7 @@ export default function BreedingDetail({ lot, hives, nuclei, breedingLots = [], 
               )}
               {lot.marco && (
                 <div className="mt-3">
-                  <MarcoInjertoDiagrama marco={lot.marco} />
+                  <MarcoInjertoDiagrama marco={lot.marco} dias={daysElapsed} />
                 </div>
               )}
               <motion.button

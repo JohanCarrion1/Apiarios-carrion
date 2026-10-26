@@ -83,7 +83,7 @@ export default function RegistroPasoModal({ lot, paso, donante, onClose, onConfi
             <p className="mb-2 text-xs text-husk">
               Toca cada celda: una vez = aceptada ✓, dos = rechazada ✕, tres = sin marcar. Las sin marcar cuentan como no aceptadas.
             </p>
-            <MarcoInjertoDiagrama marco={{ ...lot.marco, estados }} onChange={(e) => { setEstados(e); setError(''); }} />
+            <MarcoInjertoDiagrama marco={{ ...lot.marco, estados }} dias={Math.max(0, Math.floor((Date.now() - new Date(lot.fechaInicio).getTime()) / 86400000))} onChange={(e) => { setEstados(e); setError(''); }} />
           </div>
         ) : (
         <div className="mb-2 flex items-center gap-2">

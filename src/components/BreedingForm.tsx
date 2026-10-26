@@ -7,7 +7,7 @@ import type { BreedingLot, BreedingType, WithdrawalMethod } from '../types/breed
 import { IconPlus, IconX } from '../ui';
 import PhotoUploader from './PhotoUploader';
 import MarcoInjertoDiagrama from './MarcoInjertoDiagrama';
-import { crearMarco, MAX_BARRAS, MAX_CELDAS_POR_BARRA } from '../utils/breedingFlow';
+import { crearMarco, MAX_BARRAS, MAX_CELDAS_POR_BARRA, CELDAS_POR_BARRA_PREDETERMINADO } from '../utils/breedingFlow';
 import type { PhotoData } from '../services/photos';
 import { useScrollLock } from '../hooks/useScrollLock';
 
@@ -27,7 +27,7 @@ export default function BreedingForm({ hives, nuclei, onClose, onCreate }: Breed
   const [coloniasReceptoras, setColoniasReceptoras] = useState<string[]>([]);
 
   const [barras, setBarras] = useState<number>(3);
-  const [celdasPorBarra, setCeldasPorBarra] = useState<number>(7);
+  const [celdasPorBarra, setCeldasPorBarra] = useState<number>(CELDAS_POR_BARRA_PREDETERMINADO);
   const cantidadPortacupulas = barras * celdasPorBarra;
   const [fechaInicio, setFechaInicio] = useState<string>(toDateStr(new Date()));
   const [fechaEnjauladoEstimada, setFechaEnjauladoEstimada] = useState<string>(toDateStr(addDays(new Date(), 10)));
@@ -77,7 +77,7 @@ export default function BreedingForm({ hives, nuclei, onClose, onCreate }: Breed
     if (!coloniaDonante) errs.push('Selecciona una colonia donante');
     if (coloniasReceptoras.length < 1) errs.push('Selecciona al menos 1 colonia receptora');
     if (coloniasReceptoras.includes(coloniaDonante)) errs.push('La colonia donante no puede ser también receptora');
-    if (cantidad < 10 || cantidad > 60) errs.push('Entre barras y celdas debe haber de 10 a 60 portacúpulas');
+    if (cantidad < 1 || cantidad > MAX_BARRAS * MAX_CELDAS_POR_BARRA) errs.push('Revisa las barras y las celdas por barra');
     if (!fechaInicio) errs.push('Ingresa la fecha de inicio');
     if (!fechaEnjauladoEstimada) errs.push('Ingresa la fecha estimada de enjaulado');
 
@@ -246,7 +246,7 @@ export default function BreedingForm({ hives, nuclei, onClose, onCreate }: Breed
               </div>
             </div>
             <p className="mt-1 text-[11px] text-husk">
-              Total: <span className="font-semibold text-cream">{cantidadPortacupulas}</span> portacúpulas (de 10 a 60).
+              Total: <span className="font-semibold text-cream">{cantidadPortacupulas}</span> portacúpulas ({barras} {barras === 1 ? 'barra' : 'barras'} × {celdasPorBarra}). Las celdas del diagrama crecerán con los días, como las levantan las abejas.
               Al registrar la aceptación marcarás en este diagrama cuáles prendieron.
             </p>
             <div className="mt-2">

@@ -17,7 +17,8 @@ export interface Paso {
 }
 
 export const MAX_BARRAS = 8;
-export const MAX_CELDAS_POR_BARRA = 15;
+export const MAX_CELDAS_POR_BARRA = 30;
+export const CELDAS_POR_BARRA_PREDETERMINADO = 15;
 
 /** Marco nuevo con todas las celdas sin marcar. */
 export function crearMarco(barras: number, celdasPorBarra: number): MarcoInjerto {
