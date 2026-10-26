@@ -31,6 +31,8 @@ export interface MarcoInjerto {
 
 export interface BreedingLot {
   id: string;
+  /** Nombre legible: "Traslarve N" o "Sistema Nicot N". */
+  nombre?: string;
   tipo: BreedingType;
   coloniaDonante: string;
   coloniasReceptoras: string[];
