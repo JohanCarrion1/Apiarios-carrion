@@ -9,28 +9,11 @@ const PROVEEDORES = {
     envKey: 'MISTRAL_API_KEY',
     modelo: 'mistral-small-latest',
   },
-  deepseek: {
-    url: 'https://api.deepseek.com/chat/completions',
-    envKey: 'DEEPSEEK_API_KEY',
-    modelo: 'deepseek-flash',
-    extra: { thinking: { type: 'disabled' } },
-  },
-  grok: {
-    url: 'https://api.x.ai/v1/chat/completions',
-    envKey: 'XAI_API_KEY',
-    modelo: 'grok-4.7',
-  },
-  openrouter: {
-    url: 'https://openrouter.ai/api/v1/chat/completions',
-    envKey: 'OPENROUTER_API_KEY',
-    // Modelo de respaldo; normalmente llega el modelo elegido en body.modelo.
-    modelo: 'openrouter/free',
-  },
-  opencode: {
-    url: 'https://opencode.ai/zen/v1/chat/completions',
-    envKey: 'OPENCODE_API_KEY',
-    // Modelo de respaldo; normalmente llega el modelo elegido en body.modelo.
-    modelo: 'big-pickle',
+  qwen: {
+    // Alibaba Cloud Model Studio (antes DashScope), internacional.
+    url: 'https://dashscope-intl.aliyuncs.com/compatible-mode/v1/chat/completions',
+    envKey: 'DASHSCOPE_API_KEY',
+    modelo: 'qwen3-vl-plus',
   },
 };
 
@@ -266,19 +249,8 @@ export default async function handler(req, res) {
   }
 
   // Proveedor de IA elegido por el usuario en la app (por defecto, Gemini).
-  const esProveedor = (v) =>
-    v === 'mistral' || v === 'deepseek' || v === 'grok' || v === 'openrouter' || v === 'opencode';
-  const proveedor = esProveedor(body.proveedor) ? body.proveedor : 'gemini';
-  const modelo = typeof body.modelo === 'string' ? body.modelo : '';
-  // Copias del mismo modelo en otros gateways, por si falla el principal.
-  const alternos = [];
-  if (Array.isArray(body.alternos)) {
-    for (const a of body.alternos) {
-      if (esProveedor(a?.proveedor) && typeof a?.modelo === 'string' && a.modelo) {
-        alternos.push({ proveedor: a.proveedor, modelo: a.modelo });
-      }
-    }
-  }
+  const proveedor =
+    body.proveedor === 'mistral' || body.proveedor === 'qwen' ? body.proveedor : 'gemini';
   delete body.proveedor;
   delete body.modelo;
   delete body.alternos;
@@ -299,19 +271,8 @@ export default async function handler(req, res) {
   }
 
   if (proveedor !== 'gemini') {
-    const intentos = [{ proveedor, modelo }, ...alternos];
-    let ultimo = null;
-    for (const intento of intentos) {
-      const r = await llamarOpenAICompatible(PROVEEDORES[intento.proveedor], body, intento.modelo);
-      if (r.status === 200) {
-        res.status(200).json(r.data);
-        return;
-      }
-      ultimo = r;
-    }
-    res.status(ultimo ? ultimo.status : 500).json(
-      ultimo ? ultimo.data : { error: 'Error del proveedor de IA.' }
-    );
+    const { status, data } = await llamarOpenAICompatible(PROVEEDORES[proveedor], body, '');
+    res.status(status).json(data);
     return;
   }
 
