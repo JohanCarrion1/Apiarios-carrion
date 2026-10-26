@@ -1,5 +1,3 @@
-
-
 import { ASISTENTE_NOMBRE } from '../utils/asistente';
 import type { Hive, Inspection } from '../types/hive';
 import type { Fecundador } from '../types/fecundador';
@@ -7,6 +5,31 @@ import { HIVE_STATUS_LABELS } from '../types/hive';
 import { FECUNDADOR_STATE_LABELS } from '../types/fecundador';
 
 export const AI_MODEL = 'gemini-3.6-flash';
+
+/** Proveedores de IA que el usuario puede elegir en el asistente. */
+export type ProveedorIAId = 'gemini' | 'mistral' | 'deepseek' | 'grok';
+
+export interface ProveedorIA {
+  id: ProveedorIAId;
+  nombre: string;
+  icono: string;
+  /** true si el modelo puede analizar imágenes adjuntas. */
+  vision: boolean;
+}
+
+export const AI_PROVEEDORES: ProveedorIA[] = [
+  { id: 'gemini', nombre: 'Gemini', icono: '✨', vision: true },
+  { id: 'mistral', nombre: 'Mistral', icono: '🌬️', vision: true },
+  { id: 'deepseek', nombre: 'DeepSeek', icono: '🐋', vision: false },
+  { id: 'grok', nombre: 'Grok', icono: '🛸', vision: false },
+];
+
+export const AI_PROVEEDOR_PREDETERMINADO: ProveedorIAId = 'gemini';
+
+/** Devuelve el proveedor pedido (o Gemini si no existe). */
+export function proveedorIA(id?: string): ProveedorIA {
+  return AI_PROVEEDORES.find((p) => p.id === id) ?? AI_PROVEEDORES[0];
+}
 export const AI_TIMEOUT_MS = 45_000;
 export const AI_CONNECTION_ERROR = 'Error de conexión. Intenta de nuevo.';
 
@@ -72,6 +95,8 @@ export interface ChatParams {
   mensajes: MensajeChat[];
   /** Bloque de contexto (apiario, unidad mencionada, inspecciones, producción). */
   contexto?: string;
+  /** Proveedor de IA elegido por el usuario (Gemini por defecto). */
+  proveedor?: ProveedorIAId;
 }
 
 /** Respuesta del asistente: texto y si detectó una situación crítica. */
@@ -553,7 +578,7 @@ async function construirContents(
 
 /** Estados HTTP transitorios del proxy/Gemini: vale la pena reintentar. */
 /** Traduce la respuesta de error del proxy/Gemini a un mensaje que diga qué falla de verdad. */
-async function mensajeDeError(res: Response): Promise<string> {
+async function mensajeDeError(res: Response, nombreProveedor = 'Gemini'): Promise<string> {
   if (res.status === 429) return AI_LIMIT_ERROR;
   let texto = '';
   try {
@@ -565,10 +590,16 @@ async function mensajeDeError(res: Response): Promise<string> {
   const t = texto.toLowerCase();
   if (res.status === 401 || t.includes('sin_sesion')) return 'Tu sesión expiró. Cierra sesión y vuelve a entrar.';
   if (t.includes('falta gemini_api_key')) return 'El asistente no tiene clave configurada en Vercel (GEMINI_API_KEY).';
+  if (
+    t.includes('falta mistral_api_key') ||
+    t.includes('falta deepseek_api_key') ||
+    t.includes('falta xai_api_key')
+  )
+    return 'Esa IA aún no tiene su clave configurada en Vercel.';
   if (t.includes('api key not valid') || t.includes('api_key_invalid') || t.includes('expired'))
     return 'La clave de Gemini no es válida o venció. Cámbiala en Vercel (GEMINI_API_KEY).';
   if (res.status === 404 || t.includes('is not found') || t.includes('not supported'))
-    return `El modelo de IA (${AI_MODEL}) no está disponible para tu clave.`;
+    return 'El modelo de ' + nombreProveedor + ' no está disponible para tu clave.';
   if (res.status === 400 && texto) return `Gemini rechazó la petición: ${texto.slice(0, 140)}`;
   if (res.status === 403) return 'Gemini negó el acceso con esa clave (permisos o región).';
   return AI_CONNECTION_ERROR;
@@ -582,15 +613,34 @@ const esperar = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 export async function consultarChat(params: ChatParams): Promise<RespuestaAsistente> {
   const systemText = [SYSTEM_PROMPT, params.contexto].filter(Boolean).join('\n\n');
-  return interpretarRespuesta(await ejecutarConsulta(systemText, params.mensajes));
+  return interpretarRespuesta(
+    await ejecutarConsulta(systemText, params.mensajes, { proveedor: params.proveedor })
+  );
 }
 
 export async function ejecutarConsulta(
   systemText: string,
   mensajes: MensajeChat[],
-  opciones: { json?: boolean; temperatura?: number } = {}
+  opciones: { json?: boolean; temperatura?: number; proveedor?: ProveedorIAId } = {}
 ): Promise<string> {
-  const hayRemota = mensajes.some((m) =>
+  const prov = proveedorIA(opciones.proveedor);
+
+  // Los modelos sin visión no aceptan imágenes: se reemplazan por una nota textual.
+  let mensajesEnvio = mensajes;
+  if (!prov.vision) {
+    const hayImagenes = mensajes.some((m) => (m.imagenes ?? []).length > 0);
+    if (hayImagenes) {
+      mensajesEnvio = mensajes.map((m) => {
+        const n = (m.imagenes ?? []).length;
+        if (n === 0) return m;
+        const nota =
+          '[El usuario adjuntó ' + n + ' foto(s) de su colmena, pero este modelo no puede ver imágenes; para analizarlas pídele que use Gemini o Mistral.]';
+        return { ...m, imagenes: undefined, texto: m.texto ? m.texto + '\n\n' + nota : nota };
+      });
+    }
+  }
+
+  const hayRemota = mensajesEnvio.some((m) =>
     (m.imagenes ?? []).some((img) => !/^data:/.test(img.url))
   );
 
@@ -605,6 +655,7 @@ export async function ejecutarConsulta(
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
       body: JSON.stringify({
+        proveedor: prov.id,
         systemInstruction: { parts: [{ text: systemText }] },
         contents,
 
@@ -628,17 +679,17 @@ export async function ejecutarConsulta(
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), AI_TIMEOUT_MS);
     try {
-      let contents = await construirContents(mensajes, controller.signal, remotasInline);
+      let contents = await construirContents(mensajesEnvio, controller.signal, remotasInline);
       let res = await enviar(contents, controller.signal);
 
       if (!res.ok && hayRemota && !remotasInline) {
         remotasInline = true;
-        contents = await construirContents(mensajes, controller.signal, true);
+        contents = await construirContents(mensajesEnvio, controller.signal, true);
         res = await enviar(contents, controller.signal);
       }
 
       if (!res.ok) {
-        ultimoError = await mensajeDeError(res);
+        ultimoError = await mensajeDeError(res, prov.nombre);
         if (ESTADOS_REINTENTABLES.has(res.status) && res.status !== 500) continue;
         if (res.status === 500 && ultimoError !== AI_CONNECTION_ERROR) throw new ErrorFatal(ultimoError);
         if (ESTADOS_REINTENTABLES.has(res.status)) continue;
