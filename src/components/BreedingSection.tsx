@@ -145,7 +145,7 @@ export default function BreedingSection({
   const getLotLabel = (id: string) => {
     const lot = breedingLots.find(l => l.id === id);
     return lot
-      ? `Lote ${id.slice(-6).toUpperCase()} · ${BREEDING_TYPE_LABELS[lot.tipo]}`
+      ? lot.nombre ?? `Lote ${id.slice(-6).toUpperCase()} · ${BREEDING_TYPE_LABELS[lot.tipo]}`
       : `Lote ${id.slice(-6).toUpperCase()}`;
   };
 
@@ -253,8 +253,12 @@ export default function BreedingSection({
   const handleCreate = (draft: Omit<BreedingLot, 'id' | 'fechaCreacion' | 'estado' | 'estadoHistorial'>) => {
     const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     const now = new Date().toISOString();
+    // Nombre legible del lote: "Traslarve N" o "Sistema Nicot N", siguiendo la serie de su método.
+    const mismoTipo = breedingLots.filter(l => l.tipo === draft.tipo).length;
+    const nombre = draft.tipo === 'Nicot' ? `Sistema Nicot ${mismoTipo + 1}` : `Traslarve ${mismoTipo + 1}`;
     const newLot: BreedingLot = {
       ...draft,
+      nombre,
       id,
       fechaCreacion: now,
       estado: 'enRealeras',
@@ -508,10 +512,10 @@ export default function BreedingSection({
                       )}
                     </div>
                     <p className="font-semibold text-cream text-sm">
-                      Donante: {getColonyLabel(lot.coloniaDonante)}
+                      {lot.nombre ?? `Lote ${BREEDING_TYPE_LABELS[lot.tipo]}`}
                     </p>
                     <p className="text-xs text-husk mt-0.5">
-                      {formatDate(lot.fechaInicio)} · {daysElapsed} días transcurridos · {lot.cantidadPortacupulas} portacúpulas
+                      Donante: {getColonyLabel(lot.coloniaDonante)} · {formatDate(lot.fechaInicio)} · {daysElapsed} días transcurridos · {lot.cantidadPortacupulas} portacúpulas
                     </p>
 
                     {cicloIdx >= 0 && (
@@ -663,7 +667,7 @@ export default function BreedingSection({
                     />
                     <div className="flex-1 min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-[10px] font-mono font-semibold text-cream uppercase">{BREEDING_TYPE_LABELS[lot.tipo]}</span>
+                        <span className="text-[10px] font-mono font-semibold text-cream uppercase">{lot.nombre ?? BREEDING_TYPE_LABELS[lot.tipo]}</span>
                         <span className="text-[10px] font-mono text-husk">{getColonyLabel(lot.coloniaDonante)}</span>
                       </div>
                       <p className="text-xs text-husk">
