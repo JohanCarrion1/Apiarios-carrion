@@ -139,11 +139,11 @@ export default function Production({ hives, suffix = '', harvests: harvestsProp,
     const lastHarvest = [...filteredHarvests].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())[0];
     const daysSinceLast = lastHarvest ? differenceInDays(new Date(), new Date(lastHarvest.date)) : null;
 
-    // Progreso de meta anual
+    // Progreso de meta anual (redondeo a 1 decimal para que sumas con decimales no dejen residuo tipo 679.9999999999)
     const currentYear = new Date().getFullYear();
     const yearHarvests = harvests.filter(h => new Date(h.date).getFullYear() === currentYear);
-    const yearTotal = yearHarvests.reduce((sum, h) => sum + h.honeyKg, 0);
-    const goalProgress = (yearTotal / annualGoal) * 100;
+    const yearTotal = Math.round(yearHarvests.reduce((sum, h) => sum + h.honeyKg, 0) * 10) / 10;
+    const goalProgress = annualGoal > 0 ? (yearTotal / annualGoal) * 100 : 0;
 
     // Ranking de colmenas
     const hiveStats: Record<string, number> = {};
@@ -337,7 +337,8 @@ export default function Production({ hives, suffix = '', harvests: harvestsProp,
           <div>
             <h3 className="font-display text-lg font-bold text-cream">Meta Anual de Producción</h3>
             <p className="text-xs text-husk">
-              {stats.yearTotal.toFixed(1)} {displayUnit} de {displayValue(annualGoal)} {displayUnit} ({stats.goalProgress.toFixed(0)}%)
+              {stats.yearTotal.toFixed(1)} {displayUnit} de {displayValue(annualGoal)} {displayUnit}{' '}
+              {stats.goalProgress >= 100 ? '· ¡Meta superada! 🎉' : `(${stats.goalProgress.toFixed(0)}%)`}
             </p>
           </div>
           <button
