@@ -33,7 +33,7 @@ export default function BreedingForm({ hives, nuclei, onClose, onCreate }: Breed
 
   const [barrasTxt, setBarrasTxt] = useState<string>('');
   const [celdasTxt, setCeldasTxt] = useState<string>('');
-  const barras = Math.min(MAX_BARRAS, Math.max(1, Math.round(Number(barrasTxt)) || 3));
+  const barras = Math.min(MAX_BARRAS, Math.max(1, Math.round(Number(barrasTxt)) || 2));
   const celdasPorBarra = Math.min(MAX_CELDAS_POR_BARRA, Math.max(1, Math.round(Number(celdasTxt)) || CELDAS_POR_BARRA_PREDETERMINADO));
   const cantidadPortacupulas = barras * celdasPorBarra;
   const [fechaInicio, setFechaInicio] = useState<string>(toDateStr(new Date()));
@@ -233,7 +233,7 @@ export default function BreedingForm({ hives, nuclei, onClose, onCreate }: Breed
                   type="text"
                   inputMode="numeric"
                   value={barrasTxt}
-                  placeholder="3"
+                  placeholder="2"
                   onChange={(e) => setBarrasTxt(limitar(e.target.value, MAX_BARRAS))}
                   className={`${inputCls} placeholder:text-husk/40`}
                 />
