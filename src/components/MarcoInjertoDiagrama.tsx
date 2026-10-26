@@ -91,16 +91,22 @@ export default function MarcoInjertoDiagrama({ marco, dias = 0, onChange }: Prop
             </linearGradient>
           </defs>
 
-          <rect x="2" y="14" width={ANCHO - 4} height={alto - 28} rx="3" fill="none" stroke="url(#mj-madera)" strokeWidth="9" />
+          {/* Bastidor Langstroth: costados delgados */}
+          <rect x="4" y="24" width="7" height={alto - 36} fill="url(#mj-madera)" />
+          <rect x={ANCHO - 11} y="24" width="7" height={alto - 36} fill="url(#mj-madera)" />
+          <line x1="11" y1="24" x2="11" y2={alto - 12} stroke="#caa266" strokeWidth="1" opacity="0.9" />
+          <line x1={ANCHO - 11} y1="24" x2={ANCHO - 11} y2={alto - 12} stroke="#caa266" strokeWidth="1" opacity="0.9" />
+          {/* Barra superior gruesa, con orejitas en los extremos que apoyan en la caja */}
           <rect x="0" y="2" width={ANCHO} height="22" rx="3" fill="url(#mj-madera)" />
           <rect x="0" y="2" width={ANCHO} height="3" rx="1.5" fill="#f4e0b8" opacity="0.8" />
-          <rect x="0" y={alto - 22} width={ANCHO} height="18" rx="3" fill="url(#mj-madera)" />
+          <line x1="12" y1="24.5" x2={ANCHO - 12} y2="24.5" stroke="#a9855a" strokeWidth="0.8" opacity="0.5" />
+          {/* Barra inferior delgada */}
+          <rect x="2" y={alto - 12} width={ANCHO - 4} height="10" rx="3" fill="url(#mj-madera)" />
           {[0, 1, 2, 3, 4, 5, 6, 7].map((k) => (
             <line key={k} x1={20 + k * 44} y1="9" x2={46 + k * 44} y2="9" stroke="#b28d5c" strokeWidth="0.6" opacity="0.5" />
           ))}
-          <circle cx="14" cy="13" r="2" fill="#5a3a18" />
-          <circle cx={ANCHO - 14} cy="13" r="2" fill="#5a3a18" />
-
+          <circle cx="8" cy="14" r="1.5" fill="#8a5f2e" />
+          <circle cx={ANCHO - 8} cy="14" r="1.5" fill="#8a5f2e" />
           {Array.from({ length: marco.barras }, (_, b) => {
             const yBarra = TOPE + b * paso + (paso - altoFila) / 2;
             return (
