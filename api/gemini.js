@@ -20,6 +20,12 @@ const PROVEEDORES = {
     envKey: 'XAI_API_KEY',
     modelo: 'grok-4.7',
   },
+  openrouter: {
+    url: 'https://openrouter.ai/api/v1/chat/completions',
+    envKey: 'OPENROUTER_API_KEY',
+    // Modelo de respaldo; normalmente llega el modelo elegido en body.modelo.
+    modelo: 'openrouter/free',
+  },
 };
 
 // Convierte el cuerpo formato Gemini a mensajes formato OpenAI.
@@ -59,11 +65,11 @@ const aMensajesOpenAI = (body) => {
 
 // Llama a un proveedor OpenAI-compatible y devuelve la respuesta reconvertida a
 // formato Gemini, para que el frontend no cambie su forma de leerla.
-async function llamarOpenAICompatible(prov, body) {
+async function llamarOpenAICompatible(prov, body, modeloElegido) {
   const key = String(process.env[prov.envKey] || '').trim();
   if (!key) return { status: 500, data: { error: 'falta ' + prov.envKey + ' en Vercel' } };
   const payload = {
-    model: prov.modelo,
+    model: modeloElegido || prov.modelo,
     messages: aMensajesOpenAI(body),
     temperature: body.generationConfig?.temperature ?? 0.7,
     max_tokens: body.generationConfig?.maxOutputTokens ?? 4096,
@@ -237,10 +243,15 @@ export default async function handler(req, res) {
 
   // Proveedor de IA elegido por el usuario en la app (por defecto, Gemini).
   const proveedor =
-    body.proveedor === 'mistral' || body.proveedor === 'deepseek' || body.proveedor === 'grok'
+    body.proveedor === 'mistral' ||
+    body.proveedor === 'deepseek' ||
+    body.proveedor === 'grok' ||
+    body.proveedor === 'openrouter'
       ? body.proveedor
       : 'gemini';
+  const modelo = typeof body.modelo === 'string' ? body.modelo : '';
   delete body.proveedor;
+  delete body.modelo;
 
   let puedeUsar = true;
   try {
@@ -258,7 +269,7 @@ export default async function handler(req, res) {
   }
 
   if (proveedor !== 'gemini') {
-    const { status, data } = await llamarOpenAICompatible(PROVEEDORES[proveedor], body);
+    const { status, data } = await llamarOpenAICompatible(PROVEEDORES[proveedor], body, modelo);
     res.status(status).json(data);
     return;
   }
