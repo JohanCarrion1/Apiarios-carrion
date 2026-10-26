@@ -1369,9 +1369,11 @@ function Compositor({
         <span className="font-mono text-[10px] uppercase tracking-wide text-husk/80">IA:</span>
         {AI_PROVEEDORES.flatMap((p, i) => {
           const activo = p.id === proveedor;
-          const gratis = p.proveedor === 'openrouter';
+          const gratis = p.proveedor === 'openrouter' || p.proveedor === 'opencode';
           const title = gratis
-            ? 'Gratis vía OpenRouter' + (p.vision ? ' · puede analizar fotos' : ' · solo texto')
+            ? 'Gratis vía ' +
+              (p.proveedor === 'opencode' ? 'OpenCode' : 'OpenRouter') +
+              (p.vision ? ' · puede analizar fotos' : ' · solo texto')
             : p.vision
               ? 'Puede analizar fotos'
               : 'Solo texto (no ve fotos)';
@@ -1391,7 +1393,8 @@ function Compositor({
               <span aria-hidden>{p.icono}</span> {p.nombre}
             </button>
           );
-          const separar = i > 0 && gratis && AI_PROVEEDORES[i - 1].proveedor !== 'openrouter';
+          const separar =
+            i > 0 && (p.proveedor ?? 'pro') !== (AI_PROVEEDORES[i - 1].proveedor ?? 'pro');
           return separar
             ? [<span key={'sep-' + p.id} className="mx-0.5 h-4 w-px self-center bg-line" />, btn]
             : [btn];
