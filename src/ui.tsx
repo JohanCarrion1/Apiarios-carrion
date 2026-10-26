@@ -263,16 +263,23 @@ export function StatusPill({ status, small }: { status: 'saludable' | 'revision'
 }
 
 /** Cabecera de sección: kicker mono + título Fraunces + línea. */
-export function SectionHead({ kicker, title, right }: { kicker: string; title: string; right?: ReactNode }) {
+export function SectionHead({ kicker, title, right, afterTitle }: { kicker: string; title: string; right?: ReactNode; afterTitle?: ReactNode }) {
   const { ref, inView } = useReveal();
   return (
-    <div ref={ref} className={`reveal ${inView ? "in" : ""} mb-7 flex flex-wrap items-end justify-between gap-4`}>
+    <div ref={ref} className={`reveal ${inView ? "in" : ""} mb-7 flex ${afterTitle ? "flex-nowrap" : "flex-wrap"} items-end justify-between gap-4`}>
       <div>
         <p className="tick-label mb-2 flex items-center gap-2">
           <IconHex className="h-3 w-3 text-honey" />
           {kicker}
         </p>
-        <h2 className="font-display text-3xl font-bold tracking-tight text-cream sm:text-4xl">{title}</h2>
+        {afterTitle ? (
+          <div className="flex items-end gap-3">
+            <h2 className="font-display text-3xl font-bold tracking-tight text-cream sm:text-4xl">{title}</h2>
+            {afterTitle}
+          </div>
+        ) : (
+          <h2 className="font-display text-3xl font-bold tracking-tight text-cream sm:text-4xl">{title}</h2>
+        )}
       </div>
       {right}
     </div>
