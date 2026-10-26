@@ -890,9 +890,11 @@ function HarvestForm({
               type="number"
               step="0.01"
               min="0"
-              value={formData.pricePerKg}
+              value={formData.pricePerKg || ''}
               onChange={(e) => setFormData({ ...formData, pricePerKg: parseFloat(e.target.value) || 0 })}
+              onFocus={(e) => { if (e.target.value === '0') e.target.value = ''; }}
               className="w-full rounded-xl border border-line bg-ink px-4 py-2 text-sm text-cream"
+              placeholder="0"
             />
             <p className="text-xs text-husk mt-1">
               Valor estimado: S/ {(formData.honeyKg * formData.pricePerKg * (hiveIds.length > 1 && modoReparto === 'cada' ? hiveIds.length : 1)).toFixed(2)}
