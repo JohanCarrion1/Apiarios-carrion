@@ -38,7 +38,10 @@ export default function MarcoInjertoDiagrama({ marco, dias = 0, onChange }: Prop
   const pitch = (X1 - X0) / marco.celdasPorBarra;
   const W = Math.max(8, Math.min(24, pitch * 0.86));
   const altoFila = 18 + W * 3.25 + 22;
-  const alto = TOPE + marco.barras * altoFila + 26;
+  // El marco Langstroth tiene medida fija: siempre se dibuja del mismo alto (el de 3 barras,
+  // el máximo) y las barras que haya se reparten simétricamente dentro.
+  const alto = TOPE + 3 * altoFila + 26;
+  const paso = (alto - TOPE - 26) / marco.barras;
   const anchoMin = Math.max(330, marco.celdasPorBarra * 31);
 
   const tocar = (i: number) => {
@@ -99,7 +102,7 @@ export default function MarcoInjertoDiagrama({ marco, dias = 0, onChange }: Prop
           <circle cx={ANCHO - 14} cy="13" r="2" fill="#5a3a18" />
 
           {Array.from({ length: marco.barras }, (_, b) => {
-            const yBarra = TOPE + b * altoFila;
+            const yBarra = TOPE + b * paso + (paso - altoFila) / 2;
             return (
               <g key={b}>
                 <rect x={X0 - 10} y={yBarra} width={X1 - X0 + 20} height="9" rx="2" fill="url(#mj-madera)" />
