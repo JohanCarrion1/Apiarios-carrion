@@ -134,10 +134,10 @@ export default function BreedingDetail({ lot, hives, nuclei, breedingLots = [], 
               </span>
             </div>
             <h3 className="font-display text-xl font-bold text-cream">
-              {getColonyLabel(lot.coloniaDonante)}
+              {lot.nombre ?? `Lote ${BREEDING_TYPE_LABELS[lot.tipo]}`}
             </h3>
             <p className="text-sm text-husk">
-              Inicio {formatDate(lot.fechaInicio)} · {daysElapsed} días transcurridos
+              Donante: {getColonyLabel(lot.coloniaDonante)} · Inicio {formatDate(lot.fechaInicio)} · {daysElapsed} días transcurridos
             </p>
           </div>
           <button
@@ -174,6 +174,10 @@ export default function BreedingDetail({ lot, hives, nuclei, breedingLots = [], 
             <p className="font-display text-lg font-bold text-cream">
               {lot.metodoRetiro === 'enjaular' ? 'Enjaular' : 'Realeras'}
             </p>
+          </div>
+          <div className="card p-3">
+            <p className="text-[10px] font-mono uppercase tracking-wider text-husk mb-1">Colonia donante</p>
+            <p className="font-display text-lg font-bold text-cream">{getColonyLabel(lot.coloniaDonante)}</p>
           </div>
           <div className="card p-3">
             <p className="text-[10px] font-mono uppercase tracking-wider text-husk mb-1">Enjaulado estimado</p>
