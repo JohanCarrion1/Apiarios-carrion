@@ -9,7 +9,7 @@ import { backdropVariants, modalVariants } from '../lib/motion';
 
 // Tipos de miel con iconos y colores
 const HONEY_TYPES = [
-  { id: 'milflores', name: 'Milflores', icon: '🌸', color: '#ffa90a' },
+  { id: 'milflores', name: 'Multifloral', icon: '🌸', color: '#ffa90a' },
   { id: 'azahar', name: 'Azahar', icon: '🍊', color: '#ffb84d' },
   { id: 'romero', name: 'Romero', icon: '🌿', color: '#93cc68' },
   { id: 'eucalipto', name: 'Eucalipto', icon: '🌳', color: '#6fa8dc' },
@@ -744,7 +744,7 @@ function HarvestForm({
               <label className="block text-xs font-mono uppercase tracking-wider text-husk mb-2">
                 {harvest ? 'Colmena' : 'Colmenas (elige una o varias)'}
               </label>
-              <div className="max-h-36 overflow-y-auto rounded-xl border border-line bg-ink p-2">
+              <div className="max-h-48 overflow-y-auto rounded-xl border border-line bg-ink p-2">
                 <div className="flex flex-wrap gap-1.5">
                   {hives.map(hive => {
                     const activa = hiveIds.includes(hive.id);
