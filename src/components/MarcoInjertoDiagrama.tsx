@@ -23,8 +23,8 @@ const TOPE = 34;
 /** Etapa de la celda real según los días desde el injerto (largo en múltiplos del ancho de la celda). */
 export function etapaCelda(dias: number): { nombre: string; largo: number; operculada: boolean; lista: boolean } {
   const d = Math.max(0, dias);
-  if (d < 1) return { nombre: 'Copa con larva', largo: 0.3, operculada: false, lista: false };
-  if (d < 5) return { nombre: 'Celda en construcción', largo: 0.45 + d * 0.14, operculada: false, lista: false };
+  if (d < 1) return { nombre: 'Copa con larva', largo: 0, operculada: false, lista: false };
+  if (d < 5) return { nombre: 'Celda en construcción', largo: 0.5 + d * 0.15, operculada: false, lista: false };
   if (d < 10) return { nombre: 'Celda operculada', largo: Math.min(1.4, 0.9 + (d - 5) * 0.1), operculada: true, lista: false };
   return { nombre: 'Celda lista para enjaular', largo: 1.45, operculada: true, lista: true };
 }
@@ -37,7 +37,7 @@ export default function MarcoInjertoDiagrama({ marco, dias = 0, onChange }: Prop
 
   const pitch = (X1 - X0) / marco.celdasPorBarra;
   const W = Math.max(8, Math.min(24, pitch * 0.86));
-  const altoFila = 18 + W * 2.75 + 22;
+  const altoFila = 18 + W * 3.25 + 22;
   const alto = TOPE + marco.barras * altoFila + 26;
   const anchoMin = Math.max(330, marco.celdasPorBarra * 31);
 
@@ -75,6 +75,11 @@ export default function MarcoInjertoDiagrama({ marco, dias = 0, onChange }: Prop
               <stop offset="0.3" stopColor="#ffe680" />
               <stop offset="0.7" stopColor="#f4c82e" />
               <stop offset="1" stopColor="#b98f0e" />
+            </linearGradient>
+            <linearGradient id="mj-realera" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stopColor="#b98a3a" />
+              <stop offset="0.35" stopColor="#f0cf7e" />
+              <stop offset="1" stopColor="#b2802f" />
             </linearGradient>
             <linearGradient id="mj-cera" x1="0" y1="0" x2="1" y2="0">
               <stop offset="0" stopColor="#8a5a1c" />
@@ -117,9 +122,11 @@ export default function MarcoInjertoDiagrama({ marco, dias = 0, onChange }: Prop
                   const yAnillo = yCuerpo + cuerpo.h;
                   const yCuello = yAnillo + anillo.h;
                   const yCopa = yCuello + cuello.h;
-                  const largoCopa = rechazada ? W * 0.28 : W * etapa.largo * 0.9;
-                  const wCopa = W * 0.56;
-                  const yFin = yCopa + largoCopa;
+                  const wCopa = W * 0.64;
+                  const altoCopa = W * 0.34;
+                  const yTopeR = yCopa + altoCopa;
+                  const largoR = rechazada ? 0 : W * etapa.largo * 0.95;
+                  const anchoR = W * (0.55 + 0.32 * Math.min(1, etapa.largo / 1.3));
                   const aria = `Barra ${b + 1}, celda ${c + 1}: ${estado}`;
                   return (
                     <g
@@ -146,26 +153,38 @@ export default function MarcoInjertoDiagrama({ marco, dias = 0, onChange }: Prop
                       <rect x={cx - cuerpo.w / 2} y={yCuerpo} width={cuerpo.w} height={cuerpo.h} fill="url(#mj-amarillo)" />
                       <rect x={cx - anillo.w / 2} y={yAnillo} width={anillo.w} height={anillo.h} rx="0.8" fill="#d9ae1c" stroke="#a37d0a" strokeWidth="0.4" />
                       <rect x={cx - cuello.w / 2} y={yCuello} width={cuello.w} height={cuello.h} fill="url(#mj-amarillo)" />
-                      <ellipse cx={cx} cy={yCopa} rx={wCopa / 2} ry={W * 0.07} fill="#a37d0a" opacity="0.6" />
                       <path
-                        d={`M${cx - wCopa / 2} ${yCopa} L${cx - wCopa / 2} ${yFin - wCopa * 0.35} Q${cx - wCopa / 2} ${yFin} ${cx} ${yFin} Q${cx + wCopa / 2} ${yFin} ${cx + wCopa / 2} ${yFin - wCopa * 0.35} L${cx + wCopa / 2} ${yCopa} Z`}
-                        fill={rechazada ? '#6b6254' : 'url(#mj-cera)'}
-                        stroke={estado === 'aceptada' ? '#93cc68' : '#6d4716'}
-                        strokeWidth={estado === 'aceptada' ? 1.5 : 0.6}
+                        d={`M${cx - wCopa / 2} ${yCopa} L${cx - wCopa * 0.42} ${yTopeR - 1} Q${cx} ${yTopeR + 1.5} ${cx + wCopa * 0.42} ${yTopeR - 1} L${cx + wCopa / 2} ${yCopa} Z`}
+                        fill={rechazada ? '#6b6254' : '#7a4e17'}
+                        stroke="#4d300c"
+                        strokeWidth="0.5"
                       />
-                      {!rechazada && etapa.operculada && (
+                      <ellipse cx={cx} cy={yCopa} rx={wCopa / 2} ry={W * 0.06} fill={rechazada ? '#4a443a' : '#a8742a'} stroke="#4d300c" strokeWidth="0.4" />
+                      {!rechazada && largoR === 0 && <ellipse cx={cx} cy={yCopa} rx={wCopa * 0.22} ry={W * 0.035} fill="#fff1c2" />}
+                      {!rechazada && largoR > 0 && (
                         <>
-                          <path d={`M${cx - wCopa / 2 + 0.5} ${yFin - wCopa * 0.55} Q${cx} ${yFin - wCopa * 0.3} ${cx + wCopa / 2 - 0.5} ${yFin - wCopa * 0.55}`} fill="none" stroke="#5e3c10" strokeWidth="0.8" />
-                          <path d={`M${cx - wCopa / 2 + 1} ${yFin - wCopa * 0.25} Q${cx} ${yFin - wCopa * 0.05} ${cx + wCopa / 2 - 1} ${yFin - wCopa * 0.25}`} fill="none" stroke="#5e3c10" strokeWidth="0.6" opacity="0.7" />
+                          <path
+                            d={`M${cx - wCopa * 0.42} ${yTopeR - 1} C${cx - anchoR * 0.62} ${yTopeR + largoR * 0.3} ${cx - anchoR * 0.55} ${yTopeR + largoR * 0.78} ${cx} ${yTopeR + largoR} C${cx + anchoR * 0.55} ${yTopeR + largoR * 0.78} ${cx + anchoR * 0.62} ${yTopeR + largoR * 0.3} ${cx + wCopa * 0.42} ${yTopeR - 1} Q${cx} ${yTopeR + 1.5} ${cx - wCopa * 0.42} ${yTopeR - 1} Z`}
+                            fill="url(#mj-realera)"
+                            stroke={estado === 'aceptada' ? '#93cc68' : '#8a5a1c'}
+                            strokeWidth={estado === 'aceptada' ? 1.6 : 0.7}
+                          />
+                          {etapa.operculada ? (
+                            <>
+                              <path d={`M${cx - anchoR * 0.46} ${yTopeR + largoR * 0.4} Q${cx} ${yTopeR + largoR * 0.5} ${cx + anchoR * 0.46} ${yTopeR + largoR * 0.4}`} fill="none" stroke="#7a4e17" strokeWidth="0.7" opacity="0.8" />
+                              <path d={`M${cx - anchoR * 0.5} ${yTopeR + largoR * 0.62} Q${cx} ${yTopeR + largoR * 0.74} ${cx + anchoR * 0.5} ${yTopeR + largoR * 0.62}`} fill="none" stroke="#7a4e17" strokeWidth="0.7" opacity="0.8" />
+                              <path d={`M${cx - anchoR * 0.3} ${yTopeR + largoR * 0.86} Q${cx} ${yTopeR + largoR * 0.96} ${cx + anchoR * 0.3} ${yTopeR + largoR * 0.86}`} fill="none" stroke="#7a4e17" strokeWidth="0.6" opacity="0.7" />
+                              <ellipse cx={cx - anchoR * 0.2} cy={yTopeR + largoR * 0.3} rx={anchoR * 0.1} ry={largoR * 0.14} fill="#fff1c2" opacity="0.45" />
+                            </>
+                          ) : (
+                            <ellipse cx={cx} cy={yTopeR + 1} rx={wCopa * 0.3} ry={W * 0.05} fill="#fff1c2" />
+                          )}
                         </>
-                      )}
-                      {!rechazada && !etapa.operculada && (
-                        <ellipse cx={cx} cy={yCopa + W * 0.1} rx={wCopa * 0.3} ry={W * 0.06} fill="#fff1c2" />
                       )}
                       {estado !== 'pendiente' && (
                         <g>
-                          <circle cx={cx} cy={y0 + W * 2.75 + 10} r="6" fill={estado === 'aceptada' ? '#93cc68' : '#f4552b'} />
-                          <text x={cx} y={y0 + W * 2.75 + 13.4} textAnchor="middle" fontSize="9" fontWeight="800" fill="#10100a">
+                          <circle cx={cx} cy={y0 + W * 3.25 + 10} r="6" fill={estado === 'aceptada' ? '#93cc68' : '#f4552b'} />
+                          <text x={cx} y={y0 + W * 3.25 + 13.4} textAnchor="middle" fontSize="9" fontWeight="800" fill="#10100a">
                             {estado === 'aceptada' ? '✓' : '✕'}
                           </text>
                         </g>
