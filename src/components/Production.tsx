@@ -744,8 +744,8 @@ function HarvestForm({
               <label className="block text-xs font-mono uppercase tracking-wider text-husk mb-2">
                 {harvest ? 'Colmena' : 'Colmenas (elige una o varias)'}
               </label>
-              <div className="max-h-48 overflow-y-auto rounded-xl border border-line bg-ink p-2">
-                <div className="flex flex-wrap gap-1.5">
+              <div className="max-h-64 overflow-y-auto rounded-xl border border-line bg-ink p-2">
+                <div className="grid grid-cols-4 gap-1.5">
                   {hives.map(hive => {
                     const activa = hiveIds.includes(hive.id);
                     return (
@@ -754,7 +754,7 @@ function HarvestForm({
                         type="button"
                         aria-pressed={activa}
                         onClick={() => toggleHive(hive.id)}
-                        className={`rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors ${
+                        className={`flex h-7 items-center justify-center whitespace-nowrap rounded-lg border px-1 text-xs font-semibold transition-colors ${
                           activa ? 'border-honey bg-honey/15 text-honey' : 'border-line text-husk hover:border-honey/50'
                         }`}
                       >
