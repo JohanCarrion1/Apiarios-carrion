@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { ASISTENTE_NOMBRE } from '../utils/asistente';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
-import { IconPanel, IconHex, IconChart, IconCalendar, IconDrop, IconClipboard, IconCheck, IconQueen, IconPackage, IconLayers, IconFlower, IconTrap, IconRobot } from '../ui';
+import { IconPanel, IconHex, IconChart, IconCalendar, IconDrop, IconCheck, IconQueen, IconPackage, IconLayers, IconFlower, IconTrap, IconRobot } from '../ui';
 import { useAuth } from '../context/AuthContext';
 import { BRANDING } from '../lib/branding';
 import Logo from './Logo';
@@ -26,7 +26,6 @@ const menuItems: MenuItem[] = [
   { id: 'estadisticas', label: 'Estadísticas', icon: IconChart },
   { id: 'calendario', label: 'Calendario', icon: IconCalendar },
   { id: 'produccion', label: 'Cosecha', icon: IconDrop },
-  { id: 'registro', label: 'Cuaderno', icon: IconClipboard },
   { id: 'tareas', label: 'Tareas', icon: IconCheck },
   { id: 'inventario', label: 'Inventario', icon: IconPackage },
   { id: 'transferencias', label: 'Transferencias', icon: IconLayers },

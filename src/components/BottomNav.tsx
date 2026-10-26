@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion';
-import { IconPanel, IconHex, IconDrop, IconClipboard, IconCheck, IconChart, IconQueen, IconPackage } from '../ui';
+import { IconPanel, IconHex, IconDrop, IconCheck, IconChart, IconQueen, IconPackage } from '../ui';
 
 import { IconCalendar } from '../ui';
 
@@ -10,7 +10,6 @@ export const NAV_ITEMS = [
   { id: 'estadisticas', label: 'Estadísticas', icon: IconChart },
   { id: 'calendario', label: 'Calendario', icon: IconCalendar },
   { id: 'produccion', label: 'Cosecha', icon: IconDrop },
-  { id: 'registro', label: 'Cuaderno', icon: IconClipboard },
   { id: 'tareas', label: 'Tareas', icon: IconCheck },
   { id: 'inventario', label: 'Inventario', icon: IconPackage },
 ];

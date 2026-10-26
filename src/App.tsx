@@ -30,7 +30,6 @@ import type { QueenFormData } from './components/QueenForm';
 import QueenLostModal from './components/QueenLostModal';
 import { IconBee,
   IconCheck,
-  IconClipboard,
   IconDrop,
   IconFlower,
   IconTrap,
@@ -50,7 +49,6 @@ import { IconBee,
 } from "./ui";
 import Overview from "./components/Overview";
 import Production from "./components/Production";
-import NotebookSection from "./components/NotebookSection";
 import SelectionScreen from "./components/SelectionScreen";
 import TasksSection from "./components/TasksSection";
 import type { TaskFormData } from "./components/TaskForm";
@@ -132,7 +130,6 @@ const NAV = [
   { id: "estadisticas", label: "Estadísticas", icon: IconChart },
   { id: "calendario", label: "Calendario", icon: IconCalendar },
   { id: "produccion", label: "Cosecha", icon: IconDrop },
-  { id: "registro", label: "Cuaderno", icon: IconClipboard },
   { id: "tareas", label: "Tareas", icon: IconCheck },
   { id: "inventario", label: "Inventario", icon: IconPackage },
   { id: "transferencias", label: "Transferencias", icon: IconLayers },
@@ -2390,23 +2387,6 @@ queenAlerts={{
                   suffix={user && apiaryId ? `_${user.uid}_${apiaryId}` : ''}
                   harvests={harvests}
                   onHarvestsChange={setHarvests}
-                />
-              </section>
-            )}
-
-            {activeSection === 'registro' && (
-              <section
-                key="registro"
-              >
-                <SectionHead
-                  kicker="Diario del apicultor"
-                  title="Cuaderno de Campo"
-                  right={<p className="font-mono text-xs text-husk">inspecciones registradas</p>}
-                />
-                <NotebookSection
-                  hives={hives}
-                  cuadernoEntries={cuadernoEntries}
-                  storageSuffix={user && apiaryId ? `_${user.uid}_${apiaryId}` : ''}
                 />
               </section>
             )}
