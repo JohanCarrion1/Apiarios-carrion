@@ -16,7 +16,7 @@ const SIGUIENTE: Record<EstadoCelda, EstadoCelda> = {
 };
 
 const ANCHO = 360;
-const X0 = 40;
+const X0 = 18;
 const X1 = ANCHO - 18;
 const TOPE = 34;
 
@@ -61,9 +61,9 @@ export default function MarcoInjertoDiagrama({ marco, dias = 0, onChange }: Prop
         >
           <defs>
             <linearGradient id="mj-madera" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="#d2a063" />
-              <stop offset="0.5" stopColor="#b98443" />
-              <stop offset="1" stopColor="#8f6130" />
+              <stop offset="0" stopColor="#ecd3a3" />
+              <stop offset="0.5" stopColor="#ddba85" />
+              <stop offset="1" stopColor="#caa266" />
             </linearGradient>
             <linearGradient id="mj-madera-v" x1="0" y1="0" x2="1" y2="0">
               <stop offset="0" stopColor="#a8773a" />
@@ -90,10 +90,10 @@ export default function MarcoInjertoDiagrama({ marco, dias = 0, onChange }: Prop
 
           <rect x="2" y="14" width={ANCHO - 4} height={alto - 28} rx="3" fill="none" stroke="url(#mj-madera)" strokeWidth="9" />
           <rect x="0" y="2" width={ANCHO} height="22" rx="3" fill="url(#mj-madera)" />
-          <rect x="0" y="2" width={ANCHO} height="3" rx="1.5" fill="#e2b87c" opacity="0.7" />
+          <rect x="0" y="2" width={ANCHO} height="3" rx="1.5" fill="#f4e0b8" opacity="0.8" />
           <rect x="0" y={alto - 22} width={ANCHO} height="18" rx="3" fill="url(#mj-madera)" />
           {[0, 1, 2, 3, 4, 5, 6, 7].map((k) => (
-            <line key={k} x1={20 + k * 44} y1="9" x2={46 + k * 44} y2="9" stroke="#7a4f22" strokeWidth="0.6" opacity="0.45" />
+            <line key={k} x1={20 + k * 44} y1="9" x2={46 + k * 44} y2="9" stroke="#b28d5c" strokeWidth="0.6" opacity="0.5" />
           ))}
           <circle cx="14" cy="13" r="2" fill="#5a3a18" />
           <circle cx={ANCHO - 14} cy="13" r="2" fill="#5a3a18" />
@@ -103,10 +103,7 @@ export default function MarcoInjertoDiagrama({ marco, dias = 0, onChange }: Prop
             return (
               <g key={b}>
                 <rect x={X0 - 10} y={yBarra} width={X1 - X0 + 20} height="9" rx="2" fill="url(#mj-madera)" />
-                <rect x={X0 - 10} y={yBarra} width={X1 - X0 + 20} height="2" rx="1" fill="#e2b87c" opacity="0.6" />
-                <text x="15" y={yBarra + 9} textAnchor="middle" fontSize="13" fontWeight="800" fill="#e2b87c" fontFamily="monospace">
-                  {b + 1}
-                </text>
+                <rect x={X0 - 10} y={yBarra} width={X1 - X0 + 20} height="2" rx="1" fill="#f4e0b8" opacity="0.8" />
                 {Array.from({ length: marco.celdasPorBarra }, (_, c) => {
                   const i = b * marco.celdasPorBarra + c;
                   const estado = marco.estados[i] ?? 'pendiente';
