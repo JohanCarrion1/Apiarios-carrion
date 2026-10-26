@@ -40,5 +40,19 @@ service firebase.storage {
         && request.resource.contentType.matches('image/.*');
       allow delete: if isSignedIn();
     }
+
+    // Fotos generales de la app (\`fotos/{carpeta}/{fileName}\`): inspecciones,
+    // productos de la tienda y adjuntos del asistente IA. Las sube
+    // src/lib/cloudinary.ts (Firebase Storage primero; Cloudinary de respaldo).
+    // - write: solo usuarios autenticados, imagen <=10 MB.
+    // - read: publico (la URL lleva token de descarga).
+    // - delete: sesiones iniciadas, para no acumular huerfanos.
+    match /fotos/{carpeta}/{fileName} {
+      allow read: if true;
+      allow write: if isSignedIn()
+        && request.resource.size <= (10 * 1024 * 1024)
+        && request.resource.contentType.matches('image/.*');
+      allow delete: if isSignedIn();
+    }
   }
 }
