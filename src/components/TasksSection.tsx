@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
+import { humanizeIds } from '../utils/unitLabels';
 import { motion } from "framer-motion";
 import { useScrollLock } from "../hooks/useScrollLock";
 import type { Task, Hive } from "../types/hive";
@@ -214,6 +215,37 @@ export default function TasksSection({ tasks, hives, onToggle, onSaveTask, onDel
         </select>
       </div>
 
+      {/* Formulario para agregar tarea */}
+      <div className="card p-6">
+        <div className="mb-4">
+          <div>
+            <h3 className="font-display text-lg font-bold text-cream">Agregar Nueva Tarea</h3>
+            <p className="font-mono text-[10px] uppercase tracking-widest text-husk">
+              Crea una nueva tarea para tu colmenar
+            </p>
+          </div>
+        </div>
+        <div className="flex gap-2">
+          <input
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleQuickTask(); } }}
+            placeholder="Ej: Revisar colmena C-03, Aplicar tratamiento varroa..."
+            className="min-w-0 flex-1 rounded-xl border border-line bg-ink px-4 py-3 text-sm text-cream placeholder:text-husk/60 transition-colors focus:border-honey/70 focus:shadow-[0_0_0_3px_rgba(255,169,10,.12)]"
+          />
+          <motion.button
+            type="button"
+            onClick={openTaskForm}
+            aria-label="Crear nueva tarea"
+            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-honey text-ink transition-all hover:bg-honeysoft active:scale-95"
+            whileHover={{ scale: 1.05 }}
+            whileTap={{ scale: 0.95 }}
+          >
+            <IconPlus className="h-5 w-5" />
+          </motion.button>
+        </div>
+      </div>
+
       {/* Lista de tareas */}
       <div className="card p-6">
         <div className="mb-5 flex items-center gap-3">
@@ -257,7 +289,7 @@ export default function TasksSection({ tasks, hives, onToggle, onSaveTask, onDel
                       <span className={`block text-sm font-medium transition-all duration-300 ${
                         task.completed ? "text-husk line-through" : "text-cream"
                       }`}>
-                        {task.title}
+                        {humanizeIds(task.title)}
                       </span>
                       <span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[10px] uppercase tracking-wider text-husk">
                         <span className="flex items-center gap-1.5">
@@ -292,37 +324,6 @@ export default function TasksSection({ tasks, hives, onToggle, onSaveTask, onDel
             ))}
           </ul>
         )}
-      </div>
-
-      {/* Formulario para agregar tarea */}
-      <div className="card p-6">
-        <div className="mb-4">
-          <div>
-            <h3 className="font-display text-lg font-bold text-cream">Agregar Nueva Tarea</h3>
-            <p className="font-mono text-[10px] uppercase tracking-widest text-husk">
-              Crea una nueva tarea para tu colmenar
-            </p>
-          </div>
-        </div>
-        <div className="flex gap-2">
-          <input
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleQuickTask(); } }}
-            placeholder="Ej: Revisar colmena C-03, Aplicar tratamiento varroa..."
-            className="min-w-0 flex-1 rounded-xl border border-line bg-ink px-4 py-3 text-sm text-cream placeholder:text-husk/60 transition-colors focus:border-honey/70 focus:shadow-[0_0_0_3px_rgba(255,169,10,.12)]"
-          />
-          <motion.button
-            type="button"
-            onClick={openTaskForm}
-            aria-label="Crear nueva tarea"
-            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-honey text-ink transition-all hover:bg-honeysoft active:scale-95"
-            whileHover={{ scale: 1.05 }}
-            whileTap={{ scale: 0.95 }}
-          >
-            <IconPlus className="h-5 w-5" />
-          </motion.button>
-        </div>
       </div>
 
       {/* Modal de nueva tarea */}
