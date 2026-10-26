@@ -141,7 +141,8 @@ export default function Dashboard({
     });
 
     const total = monthHarvests.reduce((sum, h) => sum + (h.honeyKg || 0), 0);
-    return total;
+    // Redondeo a 1 decimal para que sumas con decimales no muestren residuos tipo 96.42999999999999
+    return Math.round(total * 10) / 10;
   }, [harvests, currentMonth, currentYear]);
 
   // Inspecciones esta semana
@@ -216,7 +217,7 @@ export default function Dashboard({
       activities.push({
         type: 'harvest',
         date: new Date(h.date),
-        message: `Cosecha de ${h.honeyKg || 0} kg en ${hive?.code || 'colmena'}`,
+        message: `Cosecha de ${Math.round((h.honeyKg || 0) * 10) / 10} kg en ${hive?.code || 'colmena'}`,
         icon: '🍯'
       });
     });
@@ -1114,3 +1115,4 @@ export default function Dashboard({
     </div>
   );
 }
+
