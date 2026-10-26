@@ -149,7 +149,6 @@ export default function MarcoInjertoDiagrama({ marco, dias = 0, onChange }: Prop
                     >
                       <rect x={cx - pitch / 2} y={yBarra} width={pitch} height={altoFila - 4} fill="transparent" />
                       <rect x={cx - W * 0.2} y={yBarra + 7} width={W * 0.4} height="4" fill="#6d4720" />
-                      <rect x={cx - cw(0.24)} y={y0 - cw(0.05)} width={cw(0.48)} height={cw(0.2)} rx="1.5" fill="#2f2413" stroke="#4d300c" strokeWidth="0.4" />
                       <path d={pathCopa} fill={rechazada ? '#6b6254' : 'url(#mj-amarillo)'} stroke={estado === 'aceptada' ? '#93cc68' : '#a37d0a'} strokeWidth={estado === 'aceptada' ? 1.4 : 0.5} />
                       <ellipse cx={cx} cy={y0 + Lcopa} rx={cw(0.27)} ry={W * 0.09} fill={rechazada ? '#4a443a' : '#a37d0a'} />
                       <ellipse cx={cx} cy={y0 + Lcopa} rx={cw(0.2)} ry={W * 0.065} fill={rechazada ? '#3a352c' : '#6d4720'} />
