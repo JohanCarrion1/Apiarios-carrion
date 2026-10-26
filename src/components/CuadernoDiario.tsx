@@ -9,7 +9,6 @@ const CATEGORIAS = [
   { id: 'observacion', label: 'Observación', color: 'text-honey' },
   { id: 'clima', label: 'Clima', color: 'text-sky-300' },
   { id: 'floracion', label: 'Floración', color: 'text-sage' },
-  { id: 'compra', label: 'Compra / gasto', color: 'text-amber-200' },
   { id: 'visita', label: 'Visita', color: 'text-fuchsia-300' },
   { id: 'idea', label: 'Idea', color: 'text-cream' },
 ] as const;
@@ -29,7 +28,7 @@ type Vista = 'todo' | 'notas' | 'auto';
 
 /**
  * Diario de campo: lo que NO vive en Colmenas. Notas libres del apicultor (clima, floración,
- * compras, visitas, ideas) más el registro automático de cría y traslados. Las inspecciones
+ * visitas, ideas) más el registro automático de cría y traslados. Las inspecciones
  * se ven en cada colmena, aquí no se repiten.
  */
 export default function CuadernoDiario({ entries, colonias, onAdd, onDelete }: Props) {
