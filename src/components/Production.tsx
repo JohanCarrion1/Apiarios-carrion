@@ -42,6 +42,12 @@ interface Props {
   onHarvestsChange?: (next: Harvest[]) => void;
 }
 
+/** kg "bonito": redondea el residuo flotante y muestra entero si es entero, si no 1 decimal. */
+const kgFmt = (kg: number) => {
+  const k = Math.round((Number(kg) || 0) * 10) / 10;
+  return Number.isInteger(k) ? String(k) : k.toFixed(1);
+};
+
 export default function Production({ hives, suffix = '', harvests: harvestsProp, onHarvestsChange }: Props) {
   const [harvests, setHarvests] = useState<Harvest[]>(() => harvestsProp ?? loadHarvests(suffix));
   // Si la app actualiza las cosechas (carga, sincronización, otro apiario), se reflejan aquí.
@@ -219,7 +225,7 @@ export default function Production({ hives, suffix = '', harvests: harvestsProp,
       : 0;
 
     if (thisMonthTotal < avgMonthly * 0.5 && harvests.length > 5) {
-      alertList.push(`📉 Producción mensual ${thisMonthTotal.toFixed(1)} kg es menor al promedio`);
+      alertList.push(`📉 Producción mensual ${kgFmt(thisMonthTotal)} kg es menor al promedio`);
     }
 
     return alertList;
@@ -258,7 +264,7 @@ export default function Production({ hives, suffix = '', harvests: harvestsProp,
   const handleShareHarvest = (harvest: Harvest) => {
     const hive = hives.find(h => h.id === harvest.hiveId);
     const type = HONEY_TYPES.find(t => t.id === harvest.type);
-    const text = `🍯 Cosecha ${hive?.code || ''}: ${harvest.honeyKg} kg de miel ${type?.name.toLowerCase() || ''} - ${format(new Date(harvest.date), 'dd/MM/yyyy')}`;
+    const text = `🍯 Cosecha ${hive?.code || ''}: ${kgFmt(harvest.honeyKg)} kg de miel ${type?.name.toLowerCase() || ''} - ${format(new Date(harvest.date), 'dd/MM/yyyy')}`;
     navigator.clipboard.writeText(text);
     alert('Cosecha copiada al portapapeles');
   };
@@ -308,11 +314,11 @@ export default function Production({ hives, suffix = '', harvests: harvestsProp,
       >
         <div className="card p-4">
           <p className="text-xs font-mono uppercase tracking-wider text-husk mb-1">Promedio/Cosecha</p>
-          <p className="font-display text-3xl font-black text-cream">{stats.avgPerHarvest.toFixed(1)} {displayUnit}</p>
+          <p className="font-display text-3xl font-black text-cream">{kgFmt(stats.avgPerHarvest)} {displayUnit}</p>
         </div>
         <div className="card p-4">
           <p className="text-xs font-mono uppercase tracking-wider text-husk mb-1">Cosecha Más Grande</p>
-          <p className="font-display text-3xl font-black text-honey">{stats.maxHarvest.toFixed(1)} {displayUnit}</p>
+          <p className="font-display text-3xl font-black text-honey">{kgFmt(stats.maxHarvest)} {displayUnit}</p>
         </div>
         <div className="card p-4">
           <p className="text-xs font-mono uppercase tracking-wider text-husk mb-1">Mes Más Productivo</p>
@@ -337,7 +343,7 @@ export default function Production({ hives, suffix = '', harvests: harvestsProp,
           <div>
             <h3 className="font-display text-lg font-bold text-cream">Meta Anual de Producción</h3>
             <p className="text-xs text-husk">
-              {stats.yearTotal.toFixed(1)} {displayUnit} de {displayValue(annualGoal)} {displayUnit}{' '}
+              {kgFmt(stats.yearTotal)} {displayUnit} de {kgFmt(displayValue(annualGoal))} {displayUnit}{' '}
               {stats.goalProgress >= 100 ? '· ¡Meta superada! 🎉' : `(${stats.goalProgress.toFixed(0)}%)`}
             </p>
           </div>
@@ -361,7 +367,7 @@ export default function Production({ hives, suffix = '', harvests: harvestsProp,
         </div>
         {prediction && (
           <p className="text-xs text-husk mt-2">
-            💡 Según el histórico, producirás ~{prediction} {displayUnit} el próximo mes
+            💡 Según el histórico, producirás ~{kgFmt(prediction)} {displayUnit} el próximo mes
           </p>
         )}
       </motion.div>
@@ -384,7 +390,7 @@ export default function Production({ hives, suffix = '', harvests: harvestsProp,
                   <span className="text-sm">
                     {medals[idx]} {hive?.code || "Colmena eliminada"}
                   </span>
-                  <span className="font-semibold text-honey">{total.toFixed(1)} {displayUnit}</span>
+                  <span className="font-semibold text-honey">{kgFmt(total)} {displayUnit}</span>
                 </div>
               );
             })}
@@ -408,7 +414,7 @@ export default function Production({ hives, suffix = '', harvests: harvestsProp,
             <div className="min-w-0">
               <h3 className="font-display text-xl font-bold text-cream">Registro de Cosechas</h3>
               <p className="font-mono text-[10px] uppercase tracking-widest text-husk">
-                {filteredHarvests.length} cosechas • Total: {stats.totalHoney.toFixed(1)} {displayUnit} • Valor: S/ {stats.totalValue.toFixed(2)}
+                {filteredHarvests.length} cosechas • Total: {kgFmt(stats.totalHoney)} {displayUnit} • Valor: S/ {stats.totalValue.toFixed(2)}
               </p>
             </div>
           </div>
@@ -536,7 +542,7 @@ export default function Production({ hives, suffix = '', harvests: harvestsProp,
                       <div className="flex flex-wrap gap-4 mb-2">
                         <span className="text-sm">
                           <span className="text-husk">Miel: </span>
-                          <span className="font-semibold text-honey">{displayValue(harvest.honeyKg).toFixed(1)} {displayUnit}</span>
+                          <span className="font-semibold text-honey">{kgFmt(displayValue(harvest.honeyKg))} {displayUnit}</span>
                         </span>
                         {harvest.pollenG && harvest.pollenG > 0 && (
                           <span className="text-sm">
