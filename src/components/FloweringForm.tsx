@@ -200,7 +200,7 @@ export default function FloweringForm({
               />
             </div>
 
-            {/* Color */}
+            {/* Color: btn-redondo evita el min-height 44px móvil, que volvía óvalos las muestras */}
             <div>
               <label className="block text-sm font-medium text-cream mb-2">Color</label>
               <div className="flex gap-2">
@@ -209,7 +209,7 @@ export default function FloweringForm({
                     key={c}
                     type="button"
                     onClick={() => setColor(c)}
-                    className={`w-8 h-8 rounded-full transition-all border-2 ${
+                    className={`btn-redondo w-8 h-8 rounded-full transition-all border-2 ${
                       color === c ? 'border-cream scale-110' : 'border-transparent'
                     }`}
                     style={{ backgroundColor: c }}
