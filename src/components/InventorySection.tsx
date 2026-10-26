@@ -67,10 +67,10 @@ type FormDraft = {
 const emptyDraft = (categoria: InventoryCategory = 'material'): FormDraft => ({
   nombre: '',
   categoria,
-  cantidadTotal: '0',
-  cantidadEnUso: '0',
+  cantidadTotal: '',
+  cantidadEnUso: '',
   unidad: 'unidades',
-  umbralAlerta: '10',
+  umbralAlerta: '',
   proveedor: '',
   fechaVencimiento: '',
   notas: '',
@@ -121,10 +121,10 @@ export default function InventorySection({ items, onChange, onShowToast }: Props
     setDraft({
       nombre: item.nombre,
       categoria: item.categoria,
-      cantidadTotal: String(item.cantidadTotal),
-      cantidadEnUso: String(item.cantidadEnUso),
+      cantidadTotal: item.cantidadTotal ? String(item.cantidadTotal) : '',
+      cantidadEnUso: item.cantidadEnUso ? String(item.cantidadEnUso) : '',
       unidad: item.unidad,
-      umbralAlerta: String(item.umbralAlerta),
+      umbralAlerta: item.umbralAlerta ? String(item.umbralAlerta) : '',
       proveedor: item.proveedor || '',
       fechaVencimiento: item.fechaVencimiento || '',
       notas: item.notas || '',
@@ -471,6 +471,7 @@ export default function InventorySection({ items, onChange, onShowToast }: Props
                     step={allowsDecimals(draft.unidad) ? '0.01' : '1'}
                     inputMode={allowsDecimals(draft.unidad) ? 'decimal' : 'numeric'}
                     value={draft.cantidadTotal}
+                    placeholder="0"
                     onChange={(e) => setDraft((d) => ({ ...d, cantidadTotal: e.target.value }))}
                     className={INPUT_CLS}
                   />
@@ -482,6 +483,7 @@ export default function InventorySection({ items, onChange, onShowToast }: Props
                     step={allowsDecimals(draft.unidad) ? '0.01' : '1'}
                     inputMode={allowsDecimals(draft.unidad) ? 'decimal' : 'numeric'}
                     value={draft.cantidadEnUso}
+                    placeholder="0"
                     onChange={(e) => setDraft((d) => ({ ...d, cantidadEnUso: e.target.value }))}
                     className={INPUT_CLS}
                   />
@@ -502,13 +504,14 @@ export default function InventorySection({ items, onChange, onShowToast }: Props
                     ))}
                   </select>
                 </Field>
-                <Field label="Umbral de alerta">
+                <Field label="Umbral de alerta (opcional)">
                   <input
                     type="number"
                     min={0}
                     step={allowsDecimals(draft.unidad) ? '0.01' : '1'}
                     inputMode={allowsDecimals(draft.unidad) ? 'decimal' : 'numeric'}
                     value={draft.umbralAlerta}
+                    placeholder="0"
                     onChange={(e) => setDraft((d) => ({ ...d, umbralAlerta: e.target.value }))}
                     className={INPUT_CLS}
                   />
