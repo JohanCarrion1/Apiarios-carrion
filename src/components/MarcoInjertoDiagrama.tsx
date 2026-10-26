@@ -113,10 +113,10 @@ export default function MarcoInjertoDiagrama({ marco, dias = 0, onChange }: Prop
                   const cx = X0 + pitch * (c + 0.5);
                   const rechazada = estado === 'rechazada';
                   const y0 = yBarra + 9;
-                  const aleta = { w: W, h: W * 0.2 };
-                  const cuerpo = { w: W * 0.86, h: W * 0.58 };
-                  const anillo = { w: W * 0.9, h: W * 0.07 };
-                  const cuello = { w: W * 0.6, h: W * 0.36 };
+                  const aleta = { w: W, h: W * 0.15 };
+                  const cuerpo = { w: W * 0.8, h: W * 0.62 };
+                  const anillo = { w: W * 0.94, h: W * 0.1 };
+                  const cuello = { w: W * 0.62, h: W * 0.46 };
                   const yCuerpo = y0 + aleta.h;
                   const yAnillo = yCuerpo + cuerpo.h;
                   const yCuello = yAnillo + anillo.h;
@@ -148,10 +148,17 @@ export default function MarcoInjertoDiagrama({ marco, dias = 0, onChange }: Prop
                     >
                       <rect x={cx - pitch / 2} y={yBarra} width={pitch} height={altoFila - 4} fill="transparent" />
                       <rect x={cx - W * 0.2} y={yBarra + 7} width={W * 0.4} height="4" fill="#6d4720" />
-                      <rect x={cx - aleta.w / 2} y={y0} width={aleta.w} height={aleta.h} rx={aleta.h / 2} fill="url(#mj-amarillo)" stroke="#a37d0a" strokeWidth="0.5" />
-                      <rect x={cx - cuerpo.w / 2} y={yCuerpo} width={cuerpo.w} height={cuerpo.h} fill="url(#mj-amarillo)" />
-                      <rect x={cx - anillo.w / 2} y={yAnillo} width={anillo.w} height={anillo.h} rx="0.8" fill="#d9ae1c" stroke="#a37d0a" strokeWidth="0.4" />
-                      <rect x={cx - cuello.w / 2} y={yCuello} width={cuello.w} height={cuello.h} fill="url(#mj-amarillo)" />
+                      <rect x={cx - cuerpo.w / 2} y={yCuerpo - 1} width={cuerpo.w} height={cuerpo.h + 1} rx={W * 0.07} fill="url(#mj-amarillo)" stroke="#a37d0a" strokeWidth="0.45" />
+                      <rect x={cx - cuerpo.w * 0.3} y={yCuerpo + 1} width={cuerpo.w * 0.12} height={cuerpo.h - 3} rx={cuerpo.w * 0.06} fill="#fffbe0" opacity="0.5" />
+                      <rect x={cx + cuerpo.w * 0.28} y={yCuerpo + 1} width={cuerpo.w * 0.18} height={cuerpo.h - 2} fill="#7a5a00" opacity="0.18" />
+                      <rect x={cx - aleta.w / 2} y={y0} width={aleta.w} height={aleta.h} rx={aleta.h * 0.45} fill="url(#mj-amarillo)" stroke="#a37d0a" strokeWidth="0.5" />
+                      <ellipse cx={cx} cy={y0 + 0.4} rx={aleta.w / 2 - 0.4} ry={W * 0.045} fill="#fff3a8" opacity="0.9" />
+                      <rect x={cx - anillo.w / 2} y={yAnillo - 0.5} width={anillo.w} height={anillo.h} rx={anillo.h * 0.4} fill="url(#mj-amarillo)" stroke="#a37d0a" strokeWidth="0.45" />
+                      <line x1={cx - anillo.w / 2 + 0.8} y1={yAnillo + anillo.h * 0.55} x2={cx + anillo.w / 2 - 0.8} y2={yAnillo + anillo.h * 0.55} stroke="#8a6a08" strokeWidth="0.35" opacity="0.7" />
+                      <rect x={cx - cuello.w / 2} y={yCuello} width={cuello.w} height={cuello.h} rx={W * 0.05} fill="url(#mj-amarillo)" stroke="#a37d0a" strokeWidth="0.45" />
+                      <rect x={cx - cuello.w * 0.32} y={yCuello + 1} width={cuello.w * 0.13} height={cuello.h - 3} rx={cuello.w * 0.06} fill="#fffbe0" opacity="0.5" />
+                      <rect x={cx + cuello.w * 0.2} y={yCuello + 1} width={cuello.w * 0.2} height={cuello.h - 2} fill="#7a5a00" opacity="0.18" />
+                      <rect x={cx - cuello.w * 0.56} y={yCopa - W * 0.07} width={cuello.w * 1.12} height={W * 0.09} rx={W * 0.03} fill="#d9ae1c" stroke="#a37d0a" strokeWidth="0.4" />
                       <path
                         d={`M${cx - wCopa / 2} ${yCopa} L${cx - wCopa * 0.42} ${yTopeR - 1} Q${cx} ${yTopeR + 1.5} ${cx + wCopa * 0.42} ${yTopeR - 1} L${cx + wCopa / 2} ${yCopa} Z`}
                         fill={rechazada ? '#6b6254' : '#7a4e17'}
