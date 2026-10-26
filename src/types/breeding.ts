@@ -95,4 +95,7 @@ export interface CuadernoEntry {
   text: string;
   type: 'inspection' | 'breeding' | 'general';
   breedingLotId?: string;
+  /** Nota libre del diario: categoría y colonia opcional. */
+  categoria?: string;
+  colonyId?: string;
 }

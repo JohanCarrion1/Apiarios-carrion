@@ -30,6 +30,7 @@ import type { QueenFormData } from './components/QueenForm';
 import QueenLostModal from './components/QueenLostModal';
 import { IconBee,
   IconCheck,
+  IconClipboard,
   IconDrop,
   IconFlower,
   IconTrap,
@@ -119,6 +120,7 @@ import { convertNucleoToColmena, transferHiveToApiary, transferNucleoToApiary, t
 import { usePolinizacion } from "./lib/polinizacionService";
 import { sortByEntityCode } from "./utils/entityCode";
 import { isStoragePhotoId } from "./services/inspectionPhotos";
+import CuadernoDiario from "./components/CuadernoDiario";
 import type { BreedingLot, CuadernoEntry } from "./types/breeding";
 import type { Fecundador } from "./types/fecundador";
 import { differenceInDays } from "date-fns";
@@ -130,6 +132,7 @@ const NAV = [
   { id: "estadisticas", label: "Estadísticas", icon: IconChart },
   { id: "calendario", label: "Calendario", icon: IconCalendar },
   { id: "produccion", label: "Cosecha", icon: IconDrop },
+  { id: "registro", label: "Cuaderno", icon: IconClipboard },
   { id: "tareas", label: "Tareas", icon: IconCheck },
   { id: "inventario", label: "Inventario", icon: IconPackage },
   { id: "transferencias", label: "Transferencias", icon: IconLayers },
@@ -2387,6 +2390,29 @@ queenAlerts={{
                   suffix={user && apiaryId ? `_${user.uid}_${apiaryId}` : ''}
                   harvests={harvests}
                   onHarvestsChange={setHarvests}
+                />
+              </section>
+            )}
+
+            {activeSection === 'registro' && (
+              <section
+                key="registro"
+              >
+                <SectionHead
+                  kicker="Diario del apicultor"
+                  title="Cuaderno de Campo"
+                  right={<p className="font-mono text-xs text-husk">notas del apiario</p>}
+                />
+                <CuadernoDiario
+                  entries={cuadernoEntries}
+                  colonias={allColonies}
+                  onAdd={(n) =>
+                    setCuadernoEntries(prev => [
+                      { id: uid(), date: n.date, text: n.text, type: 'general', categoria: n.categoria, colonyId: n.colonyId },
+                      ...prev,
+                    ])
+                  }
+                  onDelete={(id) => setCuadernoEntries(prev => prev.filter(e => e.id !== id))}
                 />
               </section>
             )}
