@@ -95,10 +95,20 @@ async function llamarOpenAICompatible(prov, body, modeloElegido) {
       console.error('[IA] ' + prov.envKey + ' respondio ' + r.status + ':', msg);
       return { status: r.status, data: { error: msg || 'Error del proveedor de IA.' } };
     }
-    const texto = data?.choices?.[0]?.message?.content || '';
+    const crudo = data?.choices?.[0]?.message?.content;
+    const texto = Array.isArray(crudo)
+      ? crudo.map((p) => (typeof p === 'string' ? p : p?.text || '')).join('')
+      : String(crudo || '');
+    if (!texto) {
+      console.error('[IA] ' + prov.envKey + ' respondio 200 sin texto:', JSON.stringify(data).slice(0, 300));
+      return {
+        status: 502,
+        data: { error: 'La IA devolvio una respuesta vacia. Reintenta o prueba otra IA.' },
+      };
+    }
     return {
       status: 200,
-      data: { candidates: [{ content: { parts: texto ? [{ text: texto }] : [] } }] },
+      data: { candidates: [{ content: { parts: [{ text: texto }] } }] },
     };
   } catch (e) {
     console.error('[IA] ' + prov.envKey + ' no respondio:', e?.message);
