@@ -92,6 +92,7 @@ async function llamarOpenAICompatible(prov, body, modeloElegido) {
     const data = await r.json().catch(() => ({}));
     if (!r.ok) {
       const msg = typeof data?.error === 'string' ? data.error : data?.error?.message;
+      console.error('[IA] ' + prov.envKey + ' respondio ' + r.status + ':', msg);
       return { status: r.status, data: { error: msg || 'Error del proveedor de IA.' } };
     }
     const texto = data?.choices?.[0]?.message?.content || '';
@@ -99,8 +100,14 @@ async function llamarOpenAICompatible(prov, body, modeloElegido) {
       status: 200,
       data: { candidates: [{ content: { parts: texto ? [{ text: texto }] : [] } }] },
     };
-  } catch {
-    return { status: 502, data: { error: 'Error de conexión con el proveedor de IA.' } };
+  } catch (e) {
+    console.error('[IA] ' + prov.envKey + ' no respondio:', e?.message);
+    return {
+      status: 502,
+      data: {
+        error: 'La IA no respondio (' + prov.envKey + '). Puede estar lenta o saturada: prueba otra o reintenta.',
+      },
+    };
   }
 }
 
@@ -201,8 +208,9 @@ export async function llamarGemini(keys, body) {
           }
           if (r.status === 404) break;
           if (!convieneRotar(r.status, data)) return ultimo;
-        } catch {
-          ultimo = { status: 502, data: { error: 'Error de conexión con Gemini.' } };
+        } catch (e) {
+          console.error('[GEMINI] sin respuesta:', e?.message);
+          ultimo = { status: 502, data: { error: 'Gemini no respondio. Reintenta o prueba otra IA.' } };
         }
         break;
       }
