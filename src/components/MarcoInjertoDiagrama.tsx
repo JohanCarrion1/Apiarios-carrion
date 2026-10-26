@@ -33,6 +33,69 @@ export function etapaCelda(dias: number): { nombre: string; largo: number; operc
   return { nombre: 'Celda lista para enjaular', largo: 1.45, operculada: true, lista: true };
 }
 
+/**
+ * Pieza de madera de pino como la corta un carpintero: veta que sigue el largo de la pieza,
+ * canto biselado (luz arriba/izquierda, sombra abajo/derecha) y, en las tablas horizontales,
+ * testa (corte de las puntas) más oscura con anillos de crecimiento.
+ */
+function Madera({ x, y, w, h, vertical = false, testa = false, radio = 1 }: {
+  x: number; y: number; w: number; h: number; vertical?: boolean; testa?: boolean; radio?: number;
+}) {
+  const T = Math.min(3.2, w * 0.2);
+  return (
+    <g>
+      <rect x={x} y={y} width={w} height={h} rx={radio} fill={vertical ? 'url(#mj-pino-v)' : 'url(#mj-pino-h)'} />
+      <rect x={x} y={y} width={w} height={h} rx={radio} filter={vertical ? 'url(#mj-veta-v)' : 'url(#mj-veta-h)'} opacity="0.85" />
+      {vertical ? (
+        <>
+          <rect x={x} y={y} width="0.9" height={h} fill="#fff4d6" opacity="0.7" />
+          <rect x={x + w - 1.1} y={y} width="1.1" height={h} fill="#5e3a14" opacity="0.4" />
+        </>
+      ) : (
+        <>
+          <rect x={x} y={y} width={w} height="1" fill="#fff4d6" opacity="0.75" />
+          <rect x={x} y={y + h - 1.2} width={w} height="1.2" fill="#5e3a14" opacity="0.4" />
+        </>
+      )}
+      {testa && !vertical && (
+        <>
+          {[x, x + w - T].map((tx, k) => (
+            <g key={k}>
+              <rect x={tx} y={y} width={T} height={h} fill="#b98a4e" opacity="0.8" />
+              <ellipse cx={tx + T / 2} cy={y + h / 2} rx={T * 0.34} ry={h * 0.34} fill="none" stroke="#7a4f22" strokeWidth="0.4" opacity="0.75" />
+              <ellipse cx={tx + T / 2} cy={y + h / 2} rx={T * 0.14} ry={h * 0.14} fill="none" stroke="#7a4f22" strokeWidth="0.35" opacity="0.7" />
+            </g>
+          ))}
+        </>
+      )}
+    </g>
+  );
+}
+
+/** Nudo de la madera: anillos concéntricos que se estiran siguiendo la veta. */
+function Nudo({ cx, cy, r = 2.4, vertical = false }: { cx: number; cy: number; r?: number; vertical?: boolean }) {
+  const rx = vertical ? r * 0.75 : r * 1.45;
+  const ry = vertical ? r * 1.45 : r * 0.75;
+  return (
+    <g>
+      <ellipse cx={cx} cy={cy} rx={rx * 1.5} ry={ry * 1.5} fill="none" stroke="#a97a3f" strokeWidth="0.35" opacity="0.55" />
+      <ellipse cx={cx} cy={cy} rx={rx} ry={ry} fill="#8a5a2a" stroke="#6b4220" strokeWidth="0.4" />
+      <ellipse cx={cx} cy={cy} rx={rx * 0.55} ry={ry * 0.55} fill="#5e3a14" />
+    </g>
+  );
+}
+
+/** Clavo con cabeza redonda y brillo. */
+function Clavo({ cx, cy }: { cx: number; cy: number }) {
+  return (
+    <g>
+      <circle cx={cx + 0.25} cy={cy + 0.35} r="1.25" fill="#3b2410" opacity="0.5" />
+      <circle cx={cx} cy={cy} r="1.1" fill="#8d8d8a" stroke="#4d4d4a" strokeWidth="0.3" />
+      <circle cx={cx - 0.35} cy={cy - 0.35} r="0.35" fill="#f2f2ee" />
+    </g>
+  );
+}
+
 /** Marco técnico dibujado: marco de madera con barras y portacúpulas amarillos; las celdas crecen con los días. */
 export default function MarcoInjertoDiagrama({ marco, dias = 0, onChange }: Props) {
   const { aceptadas, rechazadas, pendientes } = contarMarco(marco);
@@ -82,6 +145,34 @@ export default function MarcoInjertoDiagrama({ marco, dias = 0, onChange }: Prop
               <stop offset="0.5" stopColor="#cf9c5d" />
               <stop offset="1" stopColor="#99682f" />
             </linearGradient>
+            <linearGradient id="mj-pino-h" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor="#f0d9a8" />
+              <stop offset="0.55" stopColor="#e2c28a" />
+              <stop offset="1" stopColor="#cfa86c" />
+            </linearGradient>
+            <linearGradient id="mj-pino-v" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stopColor="#e9cf9c" />
+              <stop offset="0.5" stopColor="#e0bf86" />
+              <stop offset="1" stopColor="#c99f62" />
+            </linearGradient>
+            {/* Veta: ruido estirado a lo largo de la pieza y ondulado con un segundo ruido suave */}
+            <filter id="mj-veta-h" x="0" y="0" width="100%" height="100%">
+              <feTurbulence type="fractalNoise" baseFrequency="0.006 0.12" numOctaves="2" seed="7" result="onda" />
+              <feTurbulence type="fractalNoise" baseFrequency="0.018 0.75" numOctaves="3" seed="3" result="ruido" />
+              <feDisplacementMap in="ruido" in2="onda" scale="5" xChannelSelector="R" yChannelSelector="G" result="veta" />
+              <feColorMatrix in="veta" type="matrix" values="0 0 0 0 0.42  0 0 0 0 0.25  0 0 0 0 0.09  2.6 0 0 0 -1.05" result="marron" />
+              <feComposite in="marron" in2="SourceGraphic" operator="in" />
+            </filter>
+            <filter id="mj-veta-v" x="0" y="0" width="100%" height="100%">
+              <feTurbulence type="fractalNoise" baseFrequency="0.12 0.006" numOctaves="2" seed="11" result="onda" />
+              <feTurbulence type="fractalNoise" baseFrequency="0.75 0.018" numOctaves="3" seed="5" result="ruido" />
+              <feDisplacementMap in="ruido" in2="onda" scale="5" xChannelSelector="R" yChannelSelector="G" result="veta" />
+              <feColorMatrix in="veta" type="matrix" values="0 0 0 0 0.42  0 0 0 0 0.25  0 0 0 0 0.09  2.6 0 0 0 -1.05" result="marron" />
+              <feComposite in="marron" in2="SourceGraphic" operator="in" />
+            </filter>
+            <filter id="mj-sombra" x="-5%" y="-100%" width="110%" height="300%">
+              <feGaussianBlur stdDeviation="1.2" />
+            </filter>
             <linearGradient id="mj-amarillo" x1="0" y1="0" x2="1" y2="0">
               <stop offset="0" stopColor="#c9a017" />
               <stop offset="0.3" stopColor="#ffe680" />
@@ -100,27 +191,36 @@ export default function MarcoInjertoDiagrama({ marco, dias = 0, onChange }: Prop
             </linearGradient>
           </defs>
 
-          {/* Bastidor Langstroth: costados delgados entre las orejitas, barra superior con orejitas y barra inferior fina */}
-          <rect x={OREJA} y="16" width={LADO} height={alto - 16 - 3} fill="url(#mj-madera-v2)" />
-          <rect x={ANCHO - OREJA - LADO} y="16" width={LADO} height={alto - 16 - 3} fill="url(#mj-madera-v2)" />
-          <line x1={OREJA + LADO * 0.35} y1="18" x2={OREJA + LADO * 0.35} y2={alto - 6} stroke="#b88f55" strokeWidth="0.5" opacity="0.6" />
-          <line x1={ANCHO - OREJA - LADO * 0.35} y1="18" x2={ANCHO - OREJA - LADO * 0.35} y2={alto - 6} stroke="#b88f55" strokeWidth="0.5" opacity="0.6" />
-          <rect x={OREJA} y={alto - 10} width={ANCHO - 2 * OREJA} height="7" rx="1.2" fill="url(#mj-madera)" />
-          <rect x={OREJA} y={alto - 10} width={ANCHO - 2 * OREJA} height="1.6" rx="0.8" fill="#f4e0b8" opacity="0.7" />
-          <rect x="0" y="3" width={ANCHO} height="15" rx="2" fill="url(#mj-madera)" />
-          <rect x="0" y="3" width={ANCHO} height="2.2" rx="1" fill="#f4e0b8" opacity="0.8" />
-          <rect x="0" y="16" width={ANCHO} height="2" rx="1" fill="#a9855a" opacity="0.35" />
-          <line x1={OREJA} y1="3" x2={OREJA} y2="18" stroke="#a9855a" strokeWidth="0.7" opacity="0.55" />
-          <line x1={ANCHO - OREJA} y1="3" x2={ANCHO - OREJA} y2="18" stroke="#a9855a" strokeWidth="0.7" opacity="0.55" />
-          {[0, 1, 2, 3, 4, 5, 6].map((k) => (
-            <line key={k} x1={OREJA + 14 + k * 44} y1="10.5" x2={OREJA + 36 + k * 44} y2="10.5" stroke="#b28d5c" strokeWidth="0.5" opacity="0.45" />
-          ))}
+          {/* Bastidor Langstroth de pino: costados delgados entre las orejitas, barra superior con orejitas y barra inferior fina */}
+          <rect x={OREJA + 2} y="16" width={LADO + 2} height={alto - 18} fill="#000" opacity="0.35" filter="url(#mj-sombra)" />
+          <Madera x={OREJA} y={16} w={LADO} h={alto - 16 - 3} vertical radio={0.6} />
+          <Madera x={ANCHO - OREJA - LADO} y={16} w={LADO} h={alto - 16 - 3} vertical radio={0.6} />
+          <Madera x={OREJA} y={alto - 10} w={ANCHO - 2 * OREJA} h={7} radio={0.8} />
+          <rect x={OREJA} y={alto - 3} width={ANCHO - 2 * OREJA} height="3" fill="#000" opacity="0.35" filter="url(#mj-sombra)" />
+          <rect x="1" y="17" width={ANCHO - 2} height="3.5" fill="#000" opacity="0.45" filter="url(#mj-sombra)" />
+          <Madera x={0} y={3} w={ANCHO} h={15} testa radio={1.4} />
+          {/* junta de la barra superior con los costados */}
+          <line x1={OREJA} y1="3.5" x2={OREJA} y2="17.5" stroke="#6b4220" strokeWidth="0.5" opacity="0.55" />
+          <line x1={ANCHO - OREJA} y1="3.5" x2={ANCHO - OREJA} y2="17.5" stroke="#6b4220" strokeWidth="0.5" opacity="0.55" />
+          {/* nudos */}
+          <Nudo cx={ANCHO * 0.34} cy={10.8} r={2.2} />
+          <Nudo cx={ANCHO * 0.71} cy={9.8} r={1.7} />
+          <Nudo cx={OREJA + LADO / 2} cy={alto * 0.62} r={1.8} vertical />
+          <Nudo cx={ANCHO * 0.58} cy={alto - 6.5} r={1.1} />
+          {/* clavos que sujetan la barra superior y la inferior a los costados */}
+          <Clavo cx={OREJA + LADO / 2} cy={7} />
+          <Clavo cx={OREJA + LADO / 2} cy={13} />
+          <Clavo cx={ANCHO - OREJA - LADO / 2} cy={7} />
+          <Clavo cx={ANCHO - OREJA - LADO / 2} cy={13} />
+          <Clavo cx={OREJA + LADO / 2} cy={alto - 6.5} />
+          <Clavo cx={ANCHO - OREJA - LADO / 2} cy={alto - 6.5} />
           {Array.from({ length: marco.barras }, (_, b) => {
             const yBarra = TOPE + b * paso + (paso - altoFila) / 2;
             return (
               <g key={b}>
-                <rect x={X0 - 10} y={yBarra} width={X1 - X0 + 20} height="9" rx="2" fill="url(#mj-madera)" />
-                <rect x={X0 - 10} y={yBarra} width={X1 - X0 + 20} height="2" rx="1" fill="#f4e0b8" opacity="0.8" />
+                <rect x={X0 - 10} y={yBarra + 6} width={X1 - X0 + 20} height="5" fill="#000" opacity="0.4" filter="url(#mj-sombra)" />
+                <Madera x={X0 - 10} y={yBarra} w={X1 - X0 + 20} h={9} radio={0.8} />
+                {b === 0 && <Nudo cx={X0 + (X1 - X0) * 0.82} cy={yBarra + 4.5} r={1.2} />}
                 {Array.from({ length: marco.celdasPorBarra }, (_, c) => {
                   const i = b * marco.celdasPorBarra + c;
                   const estado = marco.estados[i] ?? 'pendiente';
