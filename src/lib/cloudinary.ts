@@ -1,4 +1,5 @@
-
+import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
+import { storage } from './firebase';
 
 const env = import.meta.env;
 
@@ -16,6 +17,26 @@ export const CLOUDINARY_PRODUCTS_FOLDER = 'productos';
 export const MAX_CLOUDINARY_FILE_MB = 10;
 
 export const CLOUDINARY_UPLOAD_URL = `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/image/upload`;
+
+/** Prefijo de las URLs de descarga de Firebase Storage. */
+const FIREBASE_STORAGE_URL_PREFIX = 'https://firebasestorage.googleapis.com/';
+
+/** true si la URL apunta al bucket de Firebase Storage. */
+export const isFirebaseStorageUrl = (url: string): boolean =>
+  url.trim().toLowerCase().startsWith(FIREBASE_STORAGE_URL_PREFIX);
+
+/**
+ * Sube la foto al bucket de Firebase Storage y devuelve su URL de descarga.
+ * Es el destino principal: las fotos quedan consolidadas en Firebase.
+ */
+const subirAFirebase = async (payload: Blob, fileName: string, folder: string): Promise<string> => {
+  if (!storage) throw new Error('Firebase Storage no está inicializado.');
+  const contentType = (payload instanceof File && payload.type) || 'image/jpeg';
+  const nombre = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}-${fileName}`;
+  const referencia = ref(storage, `fotos/${folder}/${nombre}`);
+  await uploadBytes(referencia, payload, { contentType });
+  return await getDownloadURL(referencia);
+};
 
 /** Preset unsigned que corresponde a una carpeta de destino. */
 export const uploadPresetForFolder = (folder: string): string =>
@@ -41,6 +62,7 @@ export function normalizeProductImageUrl(url: string | null | undefined): string
   if (!raw) return '';
   if (raw.startsWith('data:')) return raw;
   if (raw.startsWith('/')) return raw;
+  if (isFirebaseStorageUrl(raw)) return raw;
   if (isCloudinaryDeliveryUrl(raw)) return getOptimizedImageUrl(raw);
   if (!/^https?:\/\//i.test(raw)) return '';
   console.warn(
@@ -59,7 +81,6 @@ const assertUploadable = (file: File): void => {
 };
 
 export async function uploadImage(file: File, folder: string = CLOUDINARY_INSPECTIONS_FOLDER): Promise<string> {
-  assertConfigured(folder);
   assertUploadable(file);
 
   let payload: Blob = file;
@@ -71,8 +92,18 @@ export async function uploadImage(file: File, folder: string = CLOUDINARY_INSPEC
       fileName = file.name.replace(/\.[a-z0-9]+$/i, '') + '.jpg';
     }
   } catch (err) {
-    console.warn('[CLOUDINARY] Compresión omitida, se sube el original:', err);
+    console.warn('[FOTOS] Compresión omitida, se sube el original:', err);
   }
+
+  // 1) Firebase Storage: destino principal (todo queda en Firebase).
+  try {
+    return await subirAFirebase(payload, fileName, folder);
+  } catch (err) {
+    console.warn('[FOTOS] Firebase Storage no disponible, se intenta Cloudinary:', err);
+  }
+
+  // 2) Respaldo: Cloudinary (mientras el bucket no exista o Storage falle).
+  assertConfigured(folder);
 
   const form = new FormData();
   form.append('file', payload, fileName);
