@@ -619,15 +619,19 @@ async function mensajeDeError(res: Response, nombreProveedor = 'Gemini'): Promis
   )
     return 'Esa IA aún no tiene su clave configurada en Vercel.';
   if (t.includes('api key not valid') || t.includes('api_key_invalid') || t.includes('expired'))
-    return 'La clave de Gemini no es válida o venció. Cámbiala en Vercel (GEMINI_API_KEY).';
+    return 'La clave de ' + nombreProveedor + ' no es válida o venció. Revísala en Vercel.';
   if (res.status === 404 || t.includes('is not found') || t.includes('not supported'))
     return 'El modelo de ' + nombreProveedor + ' no está disponible para tu clave.';
   if (res.status === 400 && texto)
     return nombreProveedor + ' rechazó la petición: ' + texto.slice(0, 140);
   if (res.status === 403) return nombreProveedor + ' negó el acceso con esa clave (permisos o región).';
+  if (res.status === 402)
+    return nombreProveedor + ' es de pago por uso y tu cuenta no tiene saldo. Agrégale créditos o usa una IA gratis (🆓 o 🥒).';
   if (res.status === 504)
     return 'La IA tardó demasiado en responder. Las gratuitas a veces van lentas: prueba otra o reintenta.';
   if (res.status >= 500 && texto) return texto.slice(0, 160);
+  // Mensaje real del proveedor que no supimos clasificar: mejor mostrarlo tal cual.
+  if (texto) return texto.slice(0, 160);
   return AI_CONNECTION_ERROR;
 }
 
