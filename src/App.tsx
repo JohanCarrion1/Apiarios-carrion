@@ -1785,12 +1785,18 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
         return next;
       });
 
-      if (newTask.colmenaId) {
-        const colony = allColonies.find(c => c.id === newTask.colmenaId);
-        addCuadernoEntry(`📋 Nueva tarea creada para ${colony ? `colmena ${colony.code}` : 'una colmena'}: ${title}`);
+      const lote = data.lote;
+      if (!lote || lote.total <= 1) {
+        if (newTask.colmenaId) {
+          const colony = allColonies.find(c => c.id === newTask.colmenaId);
+          addCuadernoEntry(`📋 Nueva tarea creada para ${colony ? `colmena ${colony.code}` : 'una colmena'}: ${title}`);
+        }
+        pushToast("Tarea creada", title);
+      } else if (lote.indice === lote.total - 1) {
+        // Varias a la vez: un solo aviso y una sola nota en el cuaderno.
+        addCuadernoEntry(`📋 ${lote.total} tareas creadas (una por colmena): ${title}`);
+        pushToast(`${lote.total} tareas creadas`, title);
       }
-
-      pushToast("Tarea creada", title);
       return true;
     } catch (error) {
       console.error('[TASK] Error al crear la tarea:', error);

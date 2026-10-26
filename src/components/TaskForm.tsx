@@ -13,6 +13,8 @@ export interface TaskFormData {
   recurrencia?: number;
   colmenaId?: string;
   asignado?: string;
+  /** Al crear varias tareas de una vez (una por colmena): posición y total, para avisar una sola vez. */
+  lote?: { indice: number; total: number };
 }
 
 interface TaskFormProps {
@@ -52,7 +54,7 @@ export default function TaskForm({ hives, onClose, onSave, initialTitle }: TaskF
   const [priority, setPriority] = useState<TaskFormData['priority']>('media');
   const [tipo, setTipo] = useState<TaskFormData['tipo']>('simple');
   const [recurrencia, setRecurrencia] = useState<number>(7);
-  const [colmenaId, setColmenaId] = useState('');
+  const [colmenaIds, setColmenaIds] = useState<string[]>([]);
   const [asignado, setAsignado] = useState('');
   const [error, setError] = useState('');
 
@@ -66,16 +68,21 @@ export default function TaskForm({ hives, onClose, onSave, initialTitle }: TaskF
       return;
     }
 
-    onSave({
+    const base = {
       title: trimmedTitle,
       description: description.trim() || undefined,
       dueDate,
       priority,
       tipo,
       recurrencia: tipo === 'recurrente' ? recurrencia : undefined,
-      colmenaId: colmenaId || undefined,
       asignado: asignado.trim() || undefined,
-    });
+    };
+    // Varias colmenas elegidas: se crea una tarea por cada una.
+    if (colmenaIds.length === 0) {
+      onSave(base);
+      return;
+    }
+    colmenaIds.forEach((id, indice) => onSave({ ...base, colmenaId: id, lote: { indice, total: colmenaIds.length } }));
   };
 
   return (
@@ -232,20 +239,38 @@ export default function TaskForm({ hives, onClose, onSave, initialTitle }: TaskF
         {/* Colmena asociada */}
         <div>
           <label className={labelClass}>
-            Colmena asociada (opcional)
+            Colmenas asociadas (opcional, elige una o varias)
           </label>
-          <select
-            value={colmenaId}
-            onChange={(e) => setColmenaId(e.target.value)}
-            className={inputClass}
-          >
-            <option value="">Sin colmena asociada</option>
-            {hives.map((hive) => (
-              <option key={hive.id} value={hive.id}>
-                {hive.code}{hive.name ? ` · ${hive.name}` : ''} ({getEntityType(hive) === 'nucleo' ? 'núcleo' : 'colmena'})
-              </option>
-            ))}
-          </select>
+          <div className="max-h-48 overflow-y-auto rounded-xl border border-[#4A3A24] bg-[#1F1811] p-2">
+            <div className="grid grid-cols-5 gap-1.5">
+              {hives.map((hive) => {
+                const activa = colmenaIds.includes(hive.id);
+                return (
+                  <button
+                    key={hive.id}
+                    type="button"
+                    aria-pressed={activa}
+                    title={`${hive.code}${hive.name ? ` · ${hive.name}` : ''} (${getEntityType(hive) === 'nucleo' ? 'núcleo' : 'colmena'})`}
+                    onClick={() => setColmenaIds((prev) => (prev.includes(hive.id) ? prev.filter((x) => x !== hive.id) : [...prev, hive.id]))}
+                    className={`flex h-8 items-center justify-center whitespace-nowrap rounded-lg border px-0.5 text-xs font-semibold transition-colors ${
+                      activa ? 'border-[#F5A623] bg-[#F5A623]/15 text-[#F5A623]' : 'border-[#4A3A24] text-[#B8A888] hover:border-[#F5A623]/50'
+                    }`}
+                  >
+                    {activa ? '✓ ' : ''}{hive.code}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+          <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px]">
+            {hives.length > 1 && (
+              <button type="button" onClick={() => setColmenaIds(hives.map((h) => h.id))} className="font-semibold text-[#F5A623] hover:underline">Todas</button>
+            )}
+            <button type="button" onClick={() => setColmenaIds([])} className="text-[#B8A888] hover:underline">Ninguna</button>
+            <span className="text-[#B8A888]">
+              {colmenaIds.length === 0 ? 'Sin colmena asociada' : `${colmenaIds.length} seleccionada${colmenaIds.length === 1 ? '' : 's'}${colmenaIds.length > 1 ? ' · se crea una tarea por cada una' : ''}`}
+            </span>
+          </div>
         </div>
 
         {/* Asignado a */}
