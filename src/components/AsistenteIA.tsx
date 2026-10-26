@@ -1,5 +1,3 @@
-
-
 import { ASISTENTE_NOMBRE } from '../utils/asistente';
 import {
   useEffect,
@@ -35,6 +33,10 @@ import {
   AI_CONNECTION_ERROR,
   AI_LIMIT_ERROR,
   AI_BLOCKED_ERROR,
+  AI_PROVEEDORES,
+  AI_PROVEEDOR_PREDETERMINADO,
+  proveedorIA,
+  type ProveedorIAId,
   type ApiarioContexto,
   type MensajeChat,
   type SujetoContexto,
@@ -126,6 +128,18 @@ interface EstadoChat {
 }
 
 const avisoKey = (userId: string) => `ia_aviso_aceptado_${userId}`;
+const proveedorKey = (userId: string) => `ia_proveedor_${userId}`;
+
+/** IA elegida por el usuario, guardada en el dispositivo. */
+const leerProveedor = (userId: string): ProveedorIAId => {
+  try {
+    const v = window.localStorage.getItem(proveedorKey(userId));
+    if (v && AI_PROVEEDORES.some((p) => p.id === v)) return v as ProveedorIAId;
+  } catch {
+    /* sin localStorage se usa el predeterminado */
+  }
+  return AI_PROVEEDOR_PREDETERMINADO;
+};
 const avisoYaAceptado = (userId: string): boolean => {
   try {
     return window.localStorage.getItem(avisoKey(userId)) === '1';
@@ -277,6 +291,16 @@ export default function AsistenteIA({
   const [historialAbierto, setHistorialAbierto] = useState(false);
   // Aviso de uso: el usuario debe aceptarlo una vez antes de chatear.
   const [avisoAceptado, setAvisoAceptado] = useState(() => avisoYaAceptado(userId));
+  // IA elegida por el usuario (persistida en el dispositivo).
+  const [proveedor, setProveedor] = useState<ProveedorIAId>(() => leerProveedor(userId));
+  const elegirProveedor = (id: ProveedorIAId) => {
+    setProveedor(id);
+    try {
+      window.localStorage.setItem(proveedorKey(userId), id);
+    } catch {
+      /* sin localStorage solo cambia en esta sesión */
+    }
+  };
   const aceptarAviso = () => {
     try {
       window.localStorage.setItem(avisoKey(userId), '1');
@@ -440,6 +464,10 @@ export default function AsistenteIA({
   }, [unidadActiva]);
 
   const agregarAdjunto = (img: ImagenUI) => {
+    const prov = proveedorIA(proveedor);
+    if (!prov.vision) {
+      onShowToast?.(prov.nombre + ' no puede ver fotos', 'Para analizar imágenes usa Gemini o Mistral.', 'error');
+    }
     setAdjuntos((prev) => {
       if (prev.length >= MAX_ADJUNTOS) {
         onShowToast?.(`Máximo ${MAX_ADJUNTOS} imágenes por mensaje`, undefined, 'error');
@@ -707,7 +735,7 @@ export default function AsistenteIA({
         }),
       });
 
-      const resultado = await consultarChat({ mensajes: mensajesApi, contexto });
+      const resultado = await consultarChat({ mensajes: mensajesApi, contexto, proveedor });
       const modelMsg: ChatMsg = {
         id: nuevoId(),
         rol: 'model',
@@ -847,6 +875,8 @@ export default function AsistenteIA({
       <Compositor
         input={input}
         setInput={setInput}
+        proveedor={proveedor}
+        onElegirProveedor={elegirProveedor}
         adjuntos={adjuntos}
         enviando={enviando}
         bloqueado={bloqueado}
@@ -1289,6 +1319,8 @@ const IconMenu = ({ className }: { className?: string }) => (
 function Compositor({
   input,
   setInput,
+  proveedor,
+  onElegirProveedor,
   adjuntos,
   enviando,
   bloqueado,
@@ -1306,6 +1338,8 @@ function Compositor({
 }: {
   input: string;
   setInput: (v: string) => void;
+  proveedor: ProveedorIAId;
+  onElegirProveedor: (id: ProveedorIAId) => void;
   adjuntos: ImagenUI[];
   enviando: boolean;
   bloqueado: boolean;
@@ -1331,6 +1365,29 @@ function Compositor({
           </button>
         </div>
       )}
+      <div className="mx-auto mb-2 flex w-full max-w-3xl flex-wrap items-center gap-1.5">
+        <span className="font-mono text-[10px] uppercase tracking-wide text-husk/80">IA:</span>
+        {AI_PROVEEDORES.map((p) => {
+          const activo = p.id === proveedor;
+          return (
+            <button
+              key={p.id}
+              type="button"
+              onClick={() => onElegirProveedor(p.id)}
+              aria-pressed={activo}
+              title={p.vision ? 'Puede analizar fotos' : 'Solo texto (no ve fotos)'}
+              className={
+                activo
+                  ? 'rounded-full border border-honey/60 bg-honey/15 px-2.5 py-1 text-[11px] font-semibold text-honey'
+                  : 'rounded-full border border-line bg-ink/60 px-2.5 py-1 text-[11px] font-semibold text-husk transition-colors hover:border-honey/40 hover:text-cream'
+              }
+            >
+              <span aria-hidden>{p.icono}</span> {p.nombre}
+            </button>
+          );
+        })}
+      </div>
+
       {adjuntos.length > 0 && (
         <div className="mx-auto mb-2.5 flex w-full max-w-3xl flex-wrap gap-2">
           {adjuntos.map((img, i) => (
