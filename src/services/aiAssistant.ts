@@ -7,7 +7,7 @@ import { FECUNDADOR_STATE_LABELS } from '../types/fecundador';
 export const AI_MODEL = 'gemini-3.6-flash';
 
 /** Proveedores de IA que el usuario puede elegir en el asistente. */
-export type ProveedorIAId = 'gemini' | 'mistral' | 'deepseek' | 'grok';
+export type ProveedorIAId = 'gemini' | 'mistral' | 'deepseek' | 'grok' | (string & {});
 
 export interface ProveedorIA {
   id: ProveedorIAId;
@@ -15,6 +15,10 @@ export interface ProveedorIA {
   icono: string;
   /** true si el modelo puede analizar imágenes adjuntas. */
   vision: boolean;
+  /** Gateway al que enruta el proxy cuando el id no es el proveedor directo. */
+  proveedor?: 'mistral' | 'deepseek' | 'grok' | 'openrouter';
+  /** Modelo concreto para proveedores con varios modelos. */
+  modelo?: string;
 }
 
 export const AI_PROVEEDORES: ProveedorIA[] = [
@@ -22,6 +26,12 @@ export const AI_PROVEEDORES: ProveedorIA[] = [
   { id: 'mistral', nombre: 'Mistral', icono: '🌬️', vision: true },
   { id: 'deepseek', nombre: 'DeepSeek', icono: '🐋', vision: false },
   { id: 'grok', nombre: 'Grok', icono: '🛸', vision: false },
+  // Modelos gratis vía OpenRouter (solo necesitan OPENROUTER_API_KEY, costo $0).
+  { id: 'nemotron-ultra', nombre: 'Nemotron Ultra', icono: '🆓', vision: false, proveedor: 'openrouter', modelo: 'nvidia/nemotron-3-ultra-550b-a55b:free' },
+  { id: 'nemotron-vl', nombre: 'Nemotron VL', icono: '🆓', vision: true, proveedor: 'openrouter', modelo: 'nvidia/nemotron-3.5-super-vl:free' },
+  { id: 'inkling', nombre: 'Inkling', icono: '🆓', vision: true, proveedor: 'openrouter', modelo: 'thinkingmachines/inkling-small:free' },
+  { id: 'gemma-4', nombre: 'Gemma 4', icono: '🆓', vision: true, proveedor: 'openrouter', modelo: 'google/gemma-4-26b-a4b-it:free' },
+  { id: 'nemotron-lightning', nombre: 'N. Lightning', icono: '🆓', vision: false, proveedor: 'openrouter', modelo: 'nvidia/nemotron-3.5-lightning:free' },
 ];
 
 export const AI_PROVEEDOR_PREDETERMINADO: ProveedorIAId = 'gemini';
@@ -593,7 +603,8 @@ async function mensajeDeError(res: Response, nombreProveedor = 'Gemini'): Promis
   if (
     t.includes('falta mistral_api_key') ||
     t.includes('falta deepseek_api_key') ||
-    t.includes('falta xai_api_key')
+    t.includes('falta xai_api_key') ||
+    t.includes('falta openrouter_api_key')
   )
     return 'Esa IA aún no tiene su clave configurada en Vercel.';
   if (t.includes('api key not valid') || t.includes('api_key_invalid') || t.includes('expired'))
@@ -655,7 +666,8 @@ export async function ejecutarConsulta(
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
       body: JSON.stringify({
-        proveedor: prov.id,
+        proveedor: prov.proveedor ?? prov.id,
+        ...(prov.modelo ? { modelo: prov.modelo } : {}),
         systemInstruction: { parts: [{ text: systemText }] },
         contents,
 
