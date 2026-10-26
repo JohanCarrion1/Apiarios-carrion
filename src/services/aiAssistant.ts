@@ -607,7 +607,8 @@ async function mensajeDeError(res: Response, nombreProveedor = 'Gemini'): Promis
     texto = '';
   }
   const t = texto.toLowerCase();
-  if (res.status === 401 || t.includes('sin_sesion')) return 'Tu sesión expiró. Cierra sesión y vuelve a entrar.';
+  if (t.includes('sin_sesion')) return 'Tu sesión expiró. Cierra sesión y vuelve a entrar.';
+  if (res.status === 401) return 'La clave de esa IA no es válida. Revísala en Vercel.';
   if (t.includes('falta gemini_api_key')) return 'El asistente no tiene clave configurada en Vercel (GEMINI_API_KEY).';
   if (
     t.includes('falta mistral_api_key') ||
@@ -621,8 +622,12 @@ async function mensajeDeError(res: Response, nombreProveedor = 'Gemini'): Promis
     return 'La clave de Gemini no es válida o venció. Cámbiala en Vercel (GEMINI_API_KEY).';
   if (res.status === 404 || t.includes('is not found') || t.includes('not supported'))
     return 'El modelo de ' + nombreProveedor + ' no está disponible para tu clave.';
-  if (res.status === 400 && texto) return `Gemini rechazó la petición: ${texto.slice(0, 140)}`;
-  if (res.status === 403) return 'Gemini negó el acceso con esa clave (permisos o región).';
+  if (res.status === 400 && texto)
+    return nombreProveedor + ' rechazó la petición: ' + texto.slice(0, 140);
+  if (res.status === 403) return nombreProveedor + ' negó el acceso con esa clave (permisos o región).';
+  if (res.status === 504)
+    return 'La IA tardó demasiado en responder. Las gratuitas a veces van lentas: prueba otra o reintenta.';
+  if (res.status >= 500 && texto) return texto.slice(0, 160);
   return AI_CONNECTION_ERROR;
 }
 
