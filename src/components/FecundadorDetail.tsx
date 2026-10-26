@@ -373,6 +373,7 @@ export default function FecundadorDetail({
           <div>
             <p className="tick-label mb-2">Fotos</p>
             <InspectionPhotoUploader
+              unidad={fecundador.code}
               value={photos}
               onChange={onPhotosChange}
             />

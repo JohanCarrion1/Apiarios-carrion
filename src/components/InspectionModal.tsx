@@ -549,6 +549,7 @@ export default function InspectionModal({ open, hives, inspections = [], initial
                 <div className="border-t border-line pt-6">
                   <InspectionPhotoUploader
                     ref={photoUploaderRef}
+                    unidad={elementoSeleccionado?.code}
                     value={photos}
                     onChange={setPhotos}
                     onUploadingChange={setPhotosUploading}

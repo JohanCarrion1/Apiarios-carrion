@@ -308,6 +308,7 @@ export default function FecundadorInspectionModal({
                   <div className="border-t border-line pt-6">
                     <InspectionPhotoUploader
                       ref={photoUploaderRef}
+                      unidad={fecundador?.code ?? lastFecRef.current?.code}
                       value={photos}
                       onChange={setPhotos}
                       onUploadingChange={setPhotosUploading}

@@ -1,6 +1,3 @@
-import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
-import { storage } from './firebase';
-
 const env = import.meta.env;
 
 export const CLOUDINARY_CLOUD_NAME: string = env.VITE_CLOUDINARY_CLOUD_NAME || '';
@@ -24,19 +21,6 @@ const FIREBASE_STORAGE_URL_PREFIX = 'https://firebasestorage.googleapis.com/';
 /** true si la URL apunta al bucket de Firebase Storage. */
 export const isFirebaseStorageUrl = (url: string): boolean =>
   url.trim().toLowerCase().startsWith(FIREBASE_STORAGE_URL_PREFIX);
-
-/**
- * Sube la foto al bucket de Firebase Storage y devuelve su URL de descarga.
- * Es el destino principal: las fotos quedan consolidadas en Firebase.
- */
-const subirAFirebase = async (payload: Blob, fileName: string, folder: string): Promise<string> => {
-  if (!storage) throw new Error('Firebase Storage no está inicializado.');
-  const contentType = (payload instanceof File && payload.type) || 'image/jpeg';
-  const nombre = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}-${fileName}`;
-  const referencia = ref(storage, `fotos/${folder}/${nombre}`);
-  await uploadBytes(referencia, payload, { contentType });
-  return await getDownloadURL(referencia);
-};
 
 /** Preset unsigned que corresponde a una carpeta de destino. */
 export const uploadPresetForFolder = (folder: string): string =>
@@ -80,7 +64,35 @@ const assertUploadable = (file: File): void => {
   }
 };
 
-export async function uploadImage(file: File, folder: string = CLOUDINARY_INSPECTIONS_FOLDER): Promise<string> {
+/** Texto seguro para nombre de carpeta/etiqueta de Cloudinary (sin espacios ni símbolos raros). */
+const limpiarSegmento = (t: string): string =>
+  t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().replace(/[^A-Za-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
+
+/** yyyy-MM-dd en hora local (Perú), no UTC. */
+const fechaLocal = (d: Date = new Date()): string =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+export interface UploadOptions {
+  /** Código de la colmena, núcleo o fecundador (el "hexágono"): crea una carpeta propia. */
+  unidad?: string;
+}
+
+/**
+ * Carpeta de destino en Cloudinary:
+ *  - con unidad:  inspections/C-01/2026-10-26
+ *  - sin unidad:  asistente-ia/2026-10-26  (productos queda en "productos")
+ */
+export const carpetaDestino = (folder: string, unidad?: string, fecha: string = fechaLocal()): string => {
+  if (folder === CLOUDINARY_PRODUCTS_FOLDER) return folder;
+  const u = unidad ? limpiarSegmento(unidad) : '';
+  return u ? `${folder}/${u}/${fecha}` : `${folder}/${fecha}`;
+};
+
+export async function uploadImage(
+  file: File,
+  folder: string = CLOUDINARY_INSPECTIONS_FOLDER,
+  opciones: UploadOptions = {}
+): Promise<string> {
   assertUploadable(file);
 
   let payload: Blob = file;
@@ -95,20 +107,18 @@ export async function uploadImage(file: File, folder: string = CLOUDINARY_INSPEC
     console.warn('[FOTOS] Compresión omitida, se sube el original:', err);
   }
 
-  // 1) Firebase Storage: destino principal (todo queda en Firebase).
-  try {
-    return await subirAFirebase(payload, fileName, folder);
-  } catch (err) {
-    console.warn('[FOTOS] Firebase Storage no disponible, se intenta Cloudinary:', err);
-  }
-
-  // 2) Respaldo: Cloudinary (mientras el bucket no exista o Storage falle).
+  // Las fotos se guardan solo en Cloudinary, ordenadas por unidad (hexágono) y fecha.
   assertConfigured(folder);
 
   const form = new FormData();
   form.append('file', payload, fileName);
   form.append('upload_preset', uploadPresetForFolder(folder));
-  form.append('folder', folder);
+  const fecha = fechaLocal();
+  form.append('folder', carpetaDestino(folder, opciones.unidad, fecha));
+  // Etiquetas para buscar en Cloudinary por unidad o por día.
+  const etiquetas = [limpiarSegmento(folder), fecha];
+  if (opciones.unidad) etiquetas.push(limpiarSegmento(opciones.unidad));
+  form.append('tags', etiquetas.filter(Boolean).join(','));
 
   let res: Response;
   try {

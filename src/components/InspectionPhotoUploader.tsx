@@ -13,6 +13,8 @@ interface InspectionPhotoUploaderProps {
   maxPhotos?: number;
   disabled?: boolean;
   onUploadingChange?: (uploading: boolean) => void;
+  /** Código de la colmena/núcleo/fecundador: las fotos se guardan en su propia carpeta. */
+  unidad?: string;
 }
 
 export const INSPECTION_MAX_PHOTOS = 5;
@@ -35,6 +37,7 @@ const InspectionPhotoUploader = forwardRef<
     maxPhotos = INSPECTION_MAX_PHOTOS,
     disabled = false,
     onUploadingChange,
+    unidad,
   },
   ref
 ) {
@@ -79,7 +82,7 @@ const InspectionPhotoUploader = forwardRef<
     try {
       const uploaded: string[] = [];
       for (let i = 0; i < pending.length; i++) {
-        uploaded.push(await uploadImage(pending[i].file));
+        uploaded.push(await uploadImage(pending[i].file, undefined, { unidad }));
         setProgress(Math.round(((i + 1) / pending.length) * 100));
       }
       const merged = [...value, ...uploaded];
