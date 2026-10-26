@@ -26,6 +26,12 @@ const PROVEEDORES = {
     // Modelo de respaldo; normalmente llega el modelo elegido en body.modelo.
     modelo: 'openrouter/free',
   },
+  opencode: {
+    url: 'https://opencode.ai/zen/v1/chat/completions',
+    envKey: 'OPENCODE_API_KEY',
+    // Modelo de respaldo; normalmente llega el modelo elegido en body.modelo.
+    modelo: 'big-pickle',
+  },
 };
 
 // Convierte el cuerpo formato Gemini a mensajes formato OpenAI.
@@ -242,16 +248,22 @@ export default async function handler(req, res) {
   }
 
   // Proveedor de IA elegido por el usuario en la app (por defecto, Gemini).
-  const proveedor =
-    body.proveedor === 'mistral' ||
-    body.proveedor === 'deepseek' ||
-    body.proveedor === 'grok' ||
-    body.proveedor === 'openrouter'
-      ? body.proveedor
-      : 'gemini';
+  const esProveedor = (v) =>
+    v === 'mistral' || v === 'deepseek' || v === 'grok' || v === 'openrouter' || v === 'opencode';
+  const proveedor = esProveedor(body.proveedor) ? body.proveedor : 'gemini';
   const modelo = typeof body.modelo === 'string' ? body.modelo : '';
+  // Copias del mismo modelo en otros gateways, por si falla el principal.
+  const alternos = [];
+  if (Array.isArray(body.alternos)) {
+    for (const a of body.alternos) {
+      if (esProveedor(a?.proveedor) && typeof a?.modelo === 'string' && a.modelo) {
+        alternos.push({ proveedor: a.proveedor, modelo: a.modelo });
+      }
+    }
+  }
   delete body.proveedor;
   delete body.modelo;
+  delete body.alternos;
 
   let puedeUsar = true;
   try {
@@ -269,8 +281,19 @@ export default async function handler(req, res) {
   }
 
   if (proveedor !== 'gemini') {
-    const { status, data } = await llamarOpenAICompatible(PROVEEDORES[proveedor], body, modelo);
-    res.status(status).json(data);
+    const intentos = [{ proveedor, modelo }, ...alternos];
+    let ultimo = null;
+    for (const intento of intentos) {
+      const r = await llamarOpenAICompatible(PROVEEDORES[intento.proveedor], body, intento.modelo);
+      if (r.status === 200) {
+        res.status(200).json(r.data);
+        return;
+      }
+      ultimo = r;
+    }
+    res.status(ultimo ? ultimo.status : 500).json(
+      ultimo ? ultimo.data : { error: 'Error del proveedor de IA.' }
+    );
     return;
   }
 
