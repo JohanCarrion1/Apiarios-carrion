@@ -7,7 +7,7 @@ import { FECUNDADOR_STATE_LABELS } from '../types/fecundador';
 export const AI_MODEL = 'gemini-3.6-flash';
 
 /** Proveedores de IA que el usuario puede elegir en el asistente. */
-export type ProveedorIAId = 'gemini' | 'mistral' | 'deepseek' | 'grok' | (string & {});
+export type ProveedorIAId = 'gemini' | 'mistral' | 'qwen';
 
 export interface ProveedorIA {
   id: ProveedorIAId;
@@ -15,32 +15,13 @@ export interface ProveedorIA {
   icono: string;
   /** true si el modelo puede analizar imágenes adjuntas. */
   vision: boolean;
-  /** Gateway al que enruta el proxy cuando el id no es el proveedor directo. */
-  proveedor?: 'mistral' | 'deepseek' | 'grok' | 'openrouter' | 'opencode';
-  /** Modelo concreto para proveedores con varios modelos. */
-  modelo?: string;
-  /** Copias del mismo modelo en otro gateway, por si falla el principal. */
-  alternos?: Array<{ proveedor: 'openrouter' | 'opencode'; modelo: string }>;
 }
 
 export const AI_PROVEEDORES: ProveedorIA[] = [
   { id: 'gemini', nombre: 'Gemini', icono: '✨', vision: true },
   { id: 'mistral', nombre: 'Mistral', icono: '🌬️', vision: true },
-  { id: 'deepseek', nombre: 'DeepSeek', icono: '🐋', vision: false },
-  { id: 'grok', nombre: 'Grok', icono: '🛸', vision: false },
-  // Modelos gratis vía OpenRouter (solo necesitan OPENROUTER_API_KEY, costo $0).
-  { id: 'nemotron-ultra', nombre: 'Nemotron Ultra', icono: '🆓', vision: false, proveedor: 'openrouter', modelo: 'nvidia/nemotron-3-ultra-550b-a55b:free', alternos: [{ proveedor: 'opencode', modelo: 'nemotron-3-ultra-free' }] },
-  { id: 'nemotron-vl', nombre: 'Nemotron VL', icono: '🆓', vision: true, proveedor: 'openrouter', modelo: 'nvidia/nemotron-3.5-super-vl:free', alternos: [{ proveedor: 'opencode', modelo: 'nemotron-3.5-super-vl-free' }] },
-  { id: 'inkling', nombre: 'Inkling', icono: '🆓', vision: true, proveedor: 'openrouter', modelo: 'thinkingmachines/inkling-small:free' },
-  { id: 'gemma-4', nombre: 'Gemma 4', icono: '🆓', vision: true, proveedor: 'openrouter', modelo: 'google/gemma-4-26b-a4b-it:free' },
-  { id: 'nemotron-lightning', nombre: 'N. Lightning', icono: '🆓', vision: false, proveedor: 'openrouter', modelo: 'nvidia/nemotron-3.5-lightning:free', alternos: [{ proveedor: 'opencode', modelo: 'nemotron-3.5-lightning-free' }] },
-  // Modelos gratis vía OpenCode Zen (solo necesitan OPENCODE_API_KEY, costo $0).
-  { id: 'big-pickle', nombre: 'Big Pickle', icono: '🥒', vision: false, proveedor: 'opencode', modelo: 'big-pickle' },
-  { id: 'glm-flash', nombre: 'GLM 5.3 Flash', icono: '🆓', vision: false, proveedor: 'opencode', modelo: 'glm-5.3-flash-free' },
-  { id: 'deepseek-flash', nombre: 'DeepSeek V4.1', icono: '🆓', vision: false, proveedor: 'opencode', modelo: 'deepseek-v4.1-flash-free' },
-  { id: 'mimo', nombre: 'MiMo', icono: '🆓', vision: false, proveedor: 'opencode', modelo: 'mimo-v2.6-flash-free' },
-  { id: 'beam', nombre: 'Beam', icono: '🆓', vision: false, proveedor: 'opencode', modelo: 'beam-free' },
-  { id: 'flint', nombre: 'Flint 40B', icono: '🆓', vision: false, proveedor: 'opencode', modelo: 'flint-40b-free' },
+  // Qwen (Alibaba Cloud Model Studio): cada modelo trae 1M de tokens gratis por 90 días.
+  { id: 'qwen', nombre: 'Qwen', icono: '🐉', vision: true },
 ];
 
 export const AI_PROVEEDOR_PREDETERMINADO: ProveedorIAId = 'gemini';
@@ -610,13 +591,7 @@ async function mensajeDeError(res: Response, nombreProveedor = 'Gemini'): Promis
   if (t.includes('sin_sesion')) return 'Tu sesión expiró. Cierra sesión y vuelve a entrar.';
   if (res.status === 401) return 'La clave de esa IA no es válida. Revísala en Vercel.';
   if (t.includes('falta gemini_api_key')) return 'El asistente no tiene clave configurada en Vercel (GEMINI_API_KEY).';
-  if (
-    t.includes('falta mistral_api_key') ||
-    t.includes('falta deepseek_api_key') ||
-    t.includes('falta xai_api_key') ||
-    t.includes('falta openrouter_api_key') ||
-    t.includes('falta opencode_api_key')
-  )
+  if (t.includes('falta mistral_api_key') || t.includes('falta dashscope_api_key'))
     return 'Esa IA aún no tiene su clave configurada en Vercel.';
   if (t.includes('api key not valid') || t.includes('api_key_invalid') || t.includes('expired'))
     return 'La clave de ' + nombreProveedor + ' no es válida o venció. Revísala en Vercel.';
@@ -626,7 +601,7 @@ async function mensajeDeError(res: Response, nombreProveedor = 'Gemini'): Promis
     return nombreProveedor + ' rechazó la petición: ' + texto.slice(0, 140);
   if (res.status === 403) return nombreProveedor + ' negó el acceso con esa clave (permisos o región).';
   if (res.status === 402)
-    return nombreProveedor + ' es de pago por uso y tu cuenta no tiene saldo. Agrégale créditos o usa una IA gratis (🆓 o 🥒).';
+    return nombreProveedor + ' es de pago por uso y tu cuenta no tiene saldo. Agrégale créditos o usa otra IA.';
   if (res.status === 504)
     return 'La IA tardó demasiado en responder. Las gratuitas a veces van lentas: prueba otra o reintenta.';
   if (res.status >= 500 && texto) return texto.slice(0, 160);
@@ -685,9 +660,7 @@ export async function ejecutarConsulta(
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
       body: JSON.stringify({
-        proveedor: prov.proveedor ?? prov.id,
-        ...(prov.modelo ? { modelo: prov.modelo } : {}),
-        ...(prov.alternos ? { alternos: prov.alternos } : {}),
+        proveedor: prov.id,
         systemInstruction: { parts: [{ text: systemText }] },
         contents,
 
