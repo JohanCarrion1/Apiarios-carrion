@@ -263,23 +263,32 @@ export function StatusPill({ status, small }: { status: 'saludable' | 'revision'
 }
 
 /** Cabecera de sección: kicker mono + título Fraunces + línea. */
-export function SectionHead({ kicker, title, right, afterTitle }: { kicker: string; title: string; right?: ReactNode; afterTitle?: ReactNode }) {
+export function SectionHead({ kicker, title, right, nowrap }: { kicker: string; title: string; right?: ReactNode; nowrap?: boolean }) {
   const { ref, inView } = useReveal();
+  const kickerEl = (
+    <p className="tick-label mb-2 flex items-center gap-2">
+      <IconHex className="h-3 w-3 shrink-0 text-honey" />
+      {kicker}
+    </p>
+  );
+  const h2 = <h2 className="font-display text-3xl font-bold tracking-tight text-cream sm:text-4xl">{title}</h2>;
+  // nowrap: el kicker ocupa su propia línea y el título comparte fila con `right` sin bajarlo.
+  if (nowrap) {
+    return (
+      <div ref={ref} className={`reveal ${inView ? "in" : ""} mb-7`}>
+        {kickerEl}
+        <div className="flex items-end justify-between gap-4">
+          {h2}
+          {right}
+        </div>
+      </div>
+    );
+  }
   return (
-    <div ref={ref} className={`reveal ${inView ? "in" : ""} mb-7 flex ${afterTitle ? "flex-nowrap" : "flex-wrap"} items-end justify-between gap-4`}>
+    <div ref={ref} className={`reveal ${inView ? "in" : ""} mb-7 flex flex-wrap items-end justify-between gap-4`}>
       <div>
-        <p className="tick-label mb-2 flex items-center gap-2">
-          <IconHex className="h-3 w-3 text-honey" />
-          {kicker}
-        </p>
-        {afterTitle ? (
-          <div className="flex items-end gap-3">
-            <h2 className="font-display text-3xl font-bold tracking-tight text-cream sm:text-4xl">{title}</h2>
-            {afterTitle}
-          </div>
-        ) : (
-          <h2 className="font-display text-3xl font-bold tracking-tight text-cream sm:text-4xl">{title}</h2>
-        )}
+        {kickerEl}
+        {h2}
       </div>
       {right}
     </div>

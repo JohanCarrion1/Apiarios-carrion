@@ -268,24 +268,25 @@ export default function InventorySection({ items, onChange, onShowToast }: Props
       <SectionHead
         kicker="Material, herramientas e insumos"
         title="Inventario"
-        afterTitle={
-          <p className="pb-1 font-mono text-[11px] leading-tight text-husk">
-            {items.length} ítems
-            <br />
-            {lowStockCount} con stock bajo
-          </p>
-        }
+        nowrap
         right={
-          <motion.button
-            onClick={openNew}
-            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-honey text-ink shadow-[0_8px_22px_rgba(255,169,10,.4)] transition-all hover:bg-honeysoft active:scale-95"
-            whileHover={{ scale: 1.08 }}
-            whileTap={{ scale: 0.92 }}
-            aria-label="Agregar ítem"
-            title="Agregar ítem"
-          >
-            <IconPlus className="h-6 w-6" />
-          </motion.button>
+          <div className="flex shrink-0 items-center gap-3">
+            <p className="text-right font-mono text-[11px] leading-tight text-husk">
+              {items.length} ítems
+              <br />
+              {lowStockCount} con stock bajo
+            </p>
+            <motion.button
+              onClick={openNew}
+              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-honey text-ink shadow-[0_8px_22px_rgba(255,169,10,.4)] transition-all hover:bg-honeysoft active:scale-95"
+              whileHover={{ scale: 1.08 }}
+              whileTap={{ scale: 0.92 }}
+              aria-label="Agregar ítem"
+              title="Agregar ítem"
+            >
+              <IconPlus className="h-6 w-6" />
+            </motion.button>
+          </div>
         }
       />
 
