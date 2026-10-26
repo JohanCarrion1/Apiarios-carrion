@@ -1367,15 +1367,21 @@ function Compositor({
       )}
       <div className="mx-auto mb-2 flex w-full max-w-3xl flex-wrap items-center gap-1.5">
         <span className="font-mono text-[10px] uppercase tracking-wide text-husk/80">IA:</span>
-        {AI_PROVEEDORES.map((p) => {
+        {AI_PROVEEDORES.flatMap((p, i) => {
           const activo = p.id === proveedor;
-          return (
+          const gratis = p.proveedor === 'openrouter';
+          const title = gratis
+            ? 'Gratis vía OpenRouter' + (p.vision ? ' · puede analizar fotos' : ' · solo texto')
+            : p.vision
+              ? 'Puede analizar fotos'
+              : 'Solo texto (no ve fotos)';
+          const btn = (
             <button
               key={p.id}
               type="button"
               onClick={() => onElegirProveedor(p.id)}
               aria-pressed={activo}
-              title={p.vision ? 'Puede analizar fotos' : 'Solo texto (no ve fotos)'}
+              title={title}
               className={
                 activo
                   ? 'rounded-full border border-honey/60 bg-honey/15 px-2.5 py-1 text-[11px] font-semibold text-honey'
@@ -1385,6 +1391,10 @@ function Compositor({
               <span aria-hidden>{p.icono}</span> {p.nombre}
             </button>
           );
+          const separar = i > 0 && gratis && AI_PROVEEDORES[i - 1].proveedor !== 'openrouter';
+          return separar
+            ? [<span key={'sep-' + p.id} className="mx-0.5 h-4 w-px self-center bg-line" />, btn]
+            : [btn];
         })}
       </div>
 
