@@ -16,9 +16,11 @@ export interface ProveedorIA {
   /** true si el modelo puede analizar imágenes adjuntas. */
   vision: boolean;
   /** Gateway al que enruta el proxy cuando el id no es el proveedor directo. */
-  proveedor?: 'mistral' | 'deepseek' | 'grok' | 'openrouter';
+  proveedor?: 'mistral' | 'deepseek' | 'grok' | 'openrouter' | 'opencode';
   /** Modelo concreto para proveedores con varios modelos. */
   modelo?: string;
+  /** Copias del mismo modelo en otro gateway, por si falla el principal. */
+  alternos?: Array<{ proveedor: 'openrouter' | 'opencode'; modelo: string }>;
 }
 
 export const AI_PROVEEDORES: ProveedorIA[] = [
@@ -27,11 +29,18 @@ export const AI_PROVEEDORES: ProveedorIA[] = [
   { id: 'deepseek', nombre: 'DeepSeek', icono: '🐋', vision: false },
   { id: 'grok', nombre: 'Grok', icono: '🛸', vision: false },
   // Modelos gratis vía OpenRouter (solo necesitan OPENROUTER_API_KEY, costo $0).
-  { id: 'nemotron-ultra', nombre: 'Nemotron Ultra', icono: '🆓', vision: false, proveedor: 'openrouter', modelo: 'nvidia/nemotron-3-ultra-550b-a55b:free' },
-  { id: 'nemotron-vl', nombre: 'Nemotron VL', icono: '🆓', vision: true, proveedor: 'openrouter', modelo: 'nvidia/nemotron-3.5-super-vl:free' },
+  { id: 'nemotron-ultra', nombre: 'Nemotron Ultra', icono: '🆓', vision: false, proveedor: 'openrouter', modelo: 'nvidia/nemotron-3-ultra-550b-a55b:free', alternos: [{ proveedor: 'opencode', modelo: 'nemotron-3-ultra-free' }] },
+  { id: 'nemotron-vl', nombre: 'Nemotron VL', icono: '🆓', vision: true, proveedor: 'openrouter', modelo: 'nvidia/nemotron-3.5-super-vl:free', alternos: [{ proveedor: 'opencode', modelo: 'nemotron-3.5-super-vl-free' }] },
   { id: 'inkling', nombre: 'Inkling', icono: '🆓', vision: true, proveedor: 'openrouter', modelo: 'thinkingmachines/inkling-small:free' },
   { id: 'gemma-4', nombre: 'Gemma 4', icono: '🆓', vision: true, proveedor: 'openrouter', modelo: 'google/gemma-4-26b-a4b-it:free' },
-  { id: 'nemotron-lightning', nombre: 'N. Lightning', icono: '🆓', vision: false, proveedor: 'openrouter', modelo: 'nvidia/nemotron-3.5-lightning:free' },
+  { id: 'nemotron-lightning', nombre: 'N. Lightning', icono: '🆓', vision: false, proveedor: 'openrouter', modelo: 'nvidia/nemotron-3.5-lightning:free', alternos: [{ proveedor: 'opencode', modelo: 'nemotron-3.5-lightning-free' }] },
+  // Modelos gratis vía OpenCode Zen (solo necesitan OPENCODE_API_KEY, costo $0).
+  { id: 'big-pickle', nombre: 'Big Pickle', icono: '🥒', vision: false, proveedor: 'opencode', modelo: 'big-pickle' },
+  { id: 'glm-flash', nombre: 'GLM 5.3 Flash', icono: '🆓', vision: false, proveedor: 'opencode', modelo: 'glm-5.3-flash-free' },
+  { id: 'deepseek-flash', nombre: 'DeepSeek V4.1', icono: '🆓', vision: false, proveedor: 'opencode', modelo: 'deepseek-v4.1-flash-free' },
+  { id: 'mimo', nombre: 'MiMo', icono: '🆓', vision: false, proveedor: 'opencode', modelo: 'mimo-v2.6-flash-free' },
+  { id: 'beam', nombre: 'Beam', icono: '🆓', vision: false, proveedor: 'opencode', modelo: 'beam-free' },
+  { id: 'flint', nombre: 'Flint 40B', icono: '🆓', vision: false, proveedor: 'opencode', modelo: 'flint-40b-free' },
 ];
 
 export const AI_PROVEEDOR_PREDETERMINADO: ProveedorIAId = 'gemini';
@@ -604,7 +613,8 @@ async function mensajeDeError(res: Response, nombreProveedor = 'Gemini'): Promis
     t.includes('falta mistral_api_key') ||
     t.includes('falta deepseek_api_key') ||
     t.includes('falta xai_api_key') ||
-    t.includes('falta openrouter_api_key')
+    t.includes('falta openrouter_api_key') ||
+    t.includes('falta opencode_api_key')
   )
     return 'Esa IA aún no tiene su clave configurada en Vercel.';
   if (t.includes('api key not valid') || t.includes('api_key_invalid') || t.includes('expired'))
@@ -668,6 +678,7 @@ export async function ejecutarConsulta(
       body: JSON.stringify({
         proveedor: prov.proveedor ?? prov.id,
         ...(prov.modelo ? { modelo: prov.modelo } : {}),
+        ...(prov.alternos ? { alternos: prov.alternos } : {}),
         systemInstruction: { parts: [{ text: systemText }] },
         contents,
 
