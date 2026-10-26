@@ -1,8 +1,96 @@
-
-
 import { datosDelToken, firestoreAdmin, env } from './_mercadopago.js';
 
 const MODELOS = ['gemini-3.6-flash', 'gemini-3.8-flash', 'gemini-3.5-flash-lite'];
+
+// Proveedores alternativos (API compatible con OpenAI) que el usuario puede elegir en la app.
+const PROVEEDORES = {
+  mistral: {
+    url: 'https://api.mistral.ai/v1/chat/completions',
+    envKey: 'MISTRAL_API_KEY',
+    modelo: 'mistral-small-latest',
+  },
+  deepseek: {
+    url: 'https://api.deepseek.com/chat/completions',
+    envKey: 'DEEPSEEK_API_KEY',
+    modelo: 'deepseek-flash',
+    extra: { thinking: { type: 'disabled' } },
+  },
+  grok: {
+    url: 'https://api.x.ai/v1/chat/completions',
+    envKey: 'XAI_API_KEY',
+    modelo: 'grok-4.7',
+  },
+};
+
+// Convierte el cuerpo formato Gemini a mensajes formato OpenAI.
+const aMensajesOpenAI = (body) => {
+  const mensajes = [];
+  const system = (body.systemInstruction?.parts || [])
+    .map((p) => p.text || '')
+    .filter(Boolean)
+    .join('\n\n');
+  if (system) mensajes.push({ role: 'system', content: system });
+  for (const c of body.contents || []) {
+    const role = c.role === 'model' ? 'assistant' : 'user';
+    const partes = [];
+    for (const p of c.parts || []) {
+      if (p.text) partes.push({ type: 'text', text: p.text });
+      else if (p.inline_data)
+        partes.push({
+          type: 'image_url',
+          image_url: {
+            url: 'data:' + (p.inline_data.mime_type || 'image/jpeg') + ';base64,' + p.inline_data.data,
+          },
+        });
+      else if (p.file_data) partes.push({ type: 'image_url', image_url: { url: p.file_data.file_uri } });
+    }
+    const texto = partes.filter((x) => x.type === 'text').map((x) => x.text).join('');
+    const imagenes = partes.filter((x) => x.type === 'image_url');
+    mensajes.push({
+      role,
+      content:
+        imagenes.length > 0
+          ? [...(texto ? [{ type: 'text', text: texto }] : []), ...imagenes]
+          : texto,
+    });
+  }
+  return mensajes;
+};
+
+// Llama a un proveedor OpenAI-compatible y devuelve la respuesta reconvertida a
+// formato Gemini, para que el frontend no cambie su forma de leerla.
+async function llamarOpenAICompatible(prov, body) {
+  const key = String(process.env[prov.envKey] || '').trim();
+  if (!key) return { status: 500, data: { error: 'falta ' + prov.envKey + ' en Vercel' } };
+  const payload = {
+    model: prov.modelo,
+    messages: aMensajesOpenAI(body),
+    temperature: body.generationConfig?.temperature ?? 0.7,
+    max_tokens: body.generationConfig?.maxOutputTokens ?? 4096,
+    ...(prov.extra || {}),
+  };
+  if (body.generationConfig?.responseMimeType === 'application/json')
+    payload.response_format = { type: 'json_object' };
+  try {
+    const r = await fetch(prov.url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
+      body: JSON.stringify(payload),
+    });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) {
+      const msg = typeof data?.error === 'string' ? data.error : data?.error?.message;
+      return { status: r.status, data: { error: msg || 'Error del proveedor de IA.' } };
+    }
+    const texto = data?.choices?.[0]?.message?.content || '';
+    return {
+      status: 200,
+      data: { candidates: [{ content: { parts: texto ? [{ text: texto }] : [] } }] },
+    };
+  } catch {
+    return { status: 502, data: { error: 'Error de conexión con el proveedor de IA.' } };
+  }
+}
 
 export const config = { maxDuration: 60 };
 
@@ -147,6 +235,13 @@ export default async function handler(req, res) {
     return;
   }
 
+  // Proveedor de IA elegido por el usuario en la app (por defecto, Gemini).
+  const proveedor =
+    body.proveedor === 'mistral' || body.proveedor === 'deepseek' || body.proveedor === 'grok'
+      ? body.proveedor
+      : 'gemini';
+  delete body.proveedor;
+
   let puedeUsar = true;
   try {
     const admin = sesion.verificado && (await esAdministrador(sesion.email));
@@ -159,6 +254,12 @@ export default async function handler(req, res) {
       error: 'limite',
       mensaje: 'Alcanzaste el límite del asistente. Intenta más tarde.',
     });
+    return;
+  }
+
+  if (proveedor !== 'gemini') {
+    const { status, data } = await llamarOpenAICompatible(PROVEEDORES[proveedor], body);
+    res.status(status).json(data);
     return;
   }
 
