@@ -20,14 +20,21 @@ interface BreedingFormProps {
 
 const toDateStr = (date: Date) => format(date, 'yyyy-MM-dd');
 
+const limitar = (v: string, max: number): string => {
+  const d = v.replace(/\D/g, '').replace(/^0+/, '');
+  return d !== '' && Number(d) > max ? String(max) : d;
+};
+
 export default function BreedingForm({ hives, nuclei, onClose, onCreate }: BreedingFormProps) {
   const allColonies = [...hives, ...nuclei];
   const [tipo, setTipo] = useState<BreedingType>('Traslarve');
   const [coloniaDonante, setColoniaDonante] = useState<string>('');
   const [coloniasReceptoras, setColoniasReceptoras] = useState<string[]>([]);
 
-  const [barras, setBarras] = useState<number>(3);
-  const [celdasPorBarra, setCeldasPorBarra] = useState<number>(CELDAS_POR_BARRA_PREDETERMINADO);
+  const [barrasTxt, setBarrasTxt] = useState<string>('');
+  const [celdasTxt, setCeldasTxt] = useState<string>('');
+  const barras = Math.min(MAX_BARRAS, Math.max(1, Math.round(Number(barrasTxt)) || 3));
+  const celdasPorBarra = Math.min(MAX_CELDAS_POR_BARRA, Math.max(1, Math.round(Number(celdasTxt)) || CELDAS_POR_BARRA_PREDETERMINADO));
   const cantidadPortacupulas = barras * celdasPorBarra;
   const [fechaInicio, setFechaInicio] = useState<string>(toDateStr(new Date()));
   const [fechaEnjauladoEstimada, setFechaEnjauladoEstimada] = useState<string>(toDateStr(addDays(new Date(), 10)));
@@ -223,25 +230,23 @@ export default function BreedingForm({ hives, nuclei, onClose, onCreate }: Breed
               <div>
                 <p className="mb-1 text-[11px] text-husk">Barras</p>
                 <input
-                  type="number"
+                  type="text"
                   inputMode="numeric"
-                  min={1}
-                  max={MAX_BARRAS}
-                  value={barras}
-                  onChange={(e) => setBarras(Math.min(MAX_BARRAS, Math.max(1, Math.round(Number(e.target.value)) || 1)))}
-                  className={inputCls}
+                  value={barrasTxt}
+                  placeholder="3"
+                  onChange={(e) => setBarrasTxt(limitar(e.target.value, MAX_BARRAS))}
+                  className={`${inputCls} placeholder:text-husk/40`}
                 />
               </div>
               <div>
                 <p className="mb-1 text-[11px] text-husk">Celdas por barra</p>
                 <input
-                  type="number"
+                  type="text"
                   inputMode="numeric"
-                  min={1}
-                  max={MAX_CELDAS_POR_BARRA}
-                  value={celdasPorBarra}
-                  onChange={(e) => setCeldasPorBarra(Math.min(MAX_CELDAS_POR_BARRA, Math.max(1, Math.round(Number(e.target.value)) || 1)))}
-                  className={inputCls}
+                  value={celdasTxt}
+                  placeholder={String(CELDAS_POR_BARRA_PREDETERMINADO)}
+                  onChange={(e) => setCeldasTxt(limitar(e.target.value, MAX_CELDAS_POR_BARRA))}
+                  className={`${inputCls} placeholder:text-husk/40`}
                 />
               </div>
             </div>
