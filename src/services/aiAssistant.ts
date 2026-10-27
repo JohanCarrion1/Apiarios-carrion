@@ -24,8 +24,8 @@ export interface ProveedorIA {
 }
 
 export const AI_PROVEEDORES: ProveedorIA[] = [
-  // Enjambre (equipo): consulta a todas las IA a la vez (con fotos, solo las que ven imágenes) y entrega UNA respuesta.
-  { id: 'equipo', nombre: 'Enjambre', icono: '🐝', vision: true },
+  // Cónclave (equipo): consulta a todas las IA a la vez (con fotos, solo las que ven imágenes) y entrega UNA respuesta.
+  { id: 'equipo', nombre: 'Cónclave', icono: '🕯️', vision: true },
   { id: 'gemini', nombre: 'Gemini', icono: '✨', vision: true },
   // NVIDIA Nemotron gratis vía OpenRouter. Ultra (550B MoE): razonamiento potente, solo texto.
   { id: 'nemotron-ultra', nombre: 'Nemotron Ultra', icono: '🛡️', vision: false },
