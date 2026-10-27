@@ -9,12 +9,7 @@ const PROVEEDORES = {
     envKey: 'MISTRAL_API_KEY',
     modelo: 'mistral-small-latest',
   },
-  qwen: {
-    // Alibaba Cloud Model Studio (antes DashScope), internacional.
-    url: 'https://dashscope-intl.aliyuncs.com/compatible-mode/v1/chat/completions',
-    envKey: 'DASHSCOPE_API_KEY',
-    modelo: 'qwen3.8-max',
-  },
+  qwen: { url: 'https://openrouter.ai/api/v1/chat/completions', envKey: 'OPENROUTER_API_KEY', modelo: 'qwen/qwen3.8-27b:free' },
 };
 
 // Convierte el cuerpo formato Gemini a mensajes formato OpenAI.
