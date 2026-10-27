@@ -10,7 +10,6 @@ type Snapshot = {
   bodyPaddingRight: string;
 };
 
-/** Estado capturado ANTES del primer lock. null = no hay bloqueo activo. */
 let snapshot: Snapshot | null = null;
 
 export function scrollLocksActivos(): number {
@@ -23,7 +22,7 @@ export function adquirirScrollLock(): () => void {
 
   if (locks === 0) {
     snapshot = {
-      // Posición en la que debe congelarse (y a la que debe volver).
+
       scrollY: window.scrollY,
       htmlOverflow: html.style.overflow,
       htmlScrollBehavior: html.style.scrollBehavior,
@@ -46,7 +45,6 @@ export function adquirirScrollLock(): () => void {
     if (locks === 0) return;
     locks -= 1;
 
-    // Sigue habiendo otro componente con el bloqueo: no restaurar nada.
     if (locks > 0) return;
 
     const prev = snapshot;

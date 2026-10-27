@@ -1,6 +1,3 @@
-// Diccionario ES → EN para el traductor en vivo (ver runtimeTranslator.ts).
-// Formato: "texto en español => English text". Se compara sin distinguir espacios de los bordes.
-// Los textos legales (Términos, Privacidad, Cookies) se dejan en español a propósito.
 export const DICCIONARIO_RAW = `
 Panel => Dashboard
 Colmenas => Hives

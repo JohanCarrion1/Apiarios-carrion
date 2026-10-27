@@ -121,7 +121,6 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     saveSettings(settings, { sync: hydratedRef.current });
 
-    // Aplicar tema
     const root = document.documentElement;
     if (settings.theme === 'dark') {
       root.classList.add('dark');
@@ -130,7 +129,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       root.classList.add('light');
       root.classList.remove('dark');
     } else {
-      // Auto
+
       const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
       if (prefersDark) {
         root.classList.add('dark');
@@ -141,7 +140,6 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       }
     }
 
-    // Aplicar tamaño de fuente
     root.style.fontSize = settings.fontSize === 'small' ? '14px' : settings.fontSize === 'large' ? '18px' : '16px';
   }, [settings]);
 

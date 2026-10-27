@@ -36,7 +36,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [error, setError] = useState<string | null>(null);
   const firebaseAvailable = isFirebaseAvailable();
 
-  // Detectar sesión activa al recargar y actualizar el UID
   useEffect(() => {
     if (import.meta.env.DEV) console.log('🟡 [AUTH] useEffect de onAuthStateChanged montado');
 
@@ -61,14 +60,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       };
       seguro('setupAdminAccess', () => setupAdminAccess(user ? { uid: user.uid, email: user.email } : null));
 
-// Ejecutar migración de datos si es necesario
         if (user) {
           seguro('migrateOldData', () => migrateOldData());
-          // Habilitar el puente storage → Firestore (si aún no está registrado).
+
           seguro('enableFirestoreSync', () => enableFirestoreSync());
-          // Crear/actualizar el perfil users/{uid} (rol, lastLogin, apiario).
+
           seguro('ensureUserProfile', () => { void ensureUserProfile(user); });
-          // Hidratar Firestore → caché local para este usuario (sin bloquear).
+
           seguro('getHydrationPromise', () => { void getHydrationPromise(user.uid); });
           if (import.meta.env.DEV) console.log('✅ [AUTH] UID establecido para usuario:', user.uid);
         } else {
@@ -88,7 +86,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  // Login con email y contraseña
   const login = async (email: string, password: string) => {
     if (import.meta.env.DEV) console.log('🟡 [AUTH] login() iniciado');
     if (!auth) {
@@ -109,7 +106,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  // Registro con email y contraseña
   const register = async (email: string, password: string) => {
     if (!auth) {
       const errorMsg = 'Firebase no está configurado. Por favor configura las variables de entorno.';
@@ -126,7 +122,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  // Login con Google
   const loginWithGoogle = async () => {
     if (!auth || !googleProvider) {
       const errorMsg = 'Firebase no está configurado. Por favor configura las variables de entorno.';
@@ -168,7 +163,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  // Cerrar sesión
   const logout = async () => {
     if (!auth) {
       const errorMsg = 'Firebase no está configurado.';
@@ -188,7 +182,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  // Limpiar error
   const clearError = () => setError(null);
 
   return (

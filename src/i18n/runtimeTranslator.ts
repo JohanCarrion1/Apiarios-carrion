@@ -1,5 +1,3 @@
-// Traductor en vivo ES → EN: recorre el DOM (textos y atributos) y reemplaza con el diccionario.
-// Guarda el original de cada nodo para poder volver a español al instante.
 import { DICCIONARIO_RAW } from './diccionario';
 
 const SEP = ' => ';
@@ -35,7 +33,6 @@ const DIAS: Record<string, string> = {
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-/** Plurales y frases con números: "3 colmenas" → "3 hives". */
 const PATRONES: Array<[RegExp, (m: RegExpMatchArray) => string]> = [
   [/^(\d+(?:[.,]\d+)?)\s*colmenas?$/i, (m) => `${m[1]} ${Number(m[1]) === 1 ? 'hive' : 'hives'}`],
   [/^(\d+)\s*núcleos?$/i, (m) => `${m[1]} ${Number(m[1]) === 1 ? 'nuc' : 'nucs'}`],
@@ -63,25 +60,25 @@ const PATRONES: Array<[RegExp, (m: RegExpMatchArray) => string]> = [
   [/^Semana\s+(\d+)$/i, (m) => `Week ${m[1]}`],
   [/^Lote\s+(.+)$/i, (m) => `Batch ${m[1]}`],
   [/^Hola,?\s+(.+)$/i, (m) => `Hello, ${m[1]}`],
-  // Fechas: "14 de octubre de 2026", "14 de oct", "lunes 14 de octubre"
+
   [/^(?:([a-záéíóú]+),?\s+)?(\d{1,2})\s+de\s+([a-záéíóú]+)(?:\s+de\s+(\d{4}))?$/i, (m) => {
     const mes = MESES[m[3].toLowerCase()] ?? MESES_CORTOS[m[3].toLowerCase().replace('.', '')];
     if (!mes) return m[0];
     const dia = m[1] ? DIAS[m[1].toLowerCase()] : '';
     return `${dia ? dia + ', ' : ''}${mes} ${m[2]}${m[4] ? ', ' + m[4] : ''}`;
   }],
-  // "14 oct 2026", "14 oct", "14 oct."
+
   [/^(\d{1,2})\s+([a-záéíóú]{3,4})\.?(?:\s+(\d{4}))?(,?\s+\d{1,2}:\d{2})?$/i, (m) => {
     const mes = MESES_CORTOS[m[2].toLowerCase()];
     if (!mes) return m[0];
     return `${mes} ${m[1]}${m[3] ? ', ' + m[3] : ''}${m[4] ?? ''}`;
   }],
-  // "octubre 2026", "octubre de 2026"
+
   [/^([a-záéíóú]+)\s+(?:de\s+)?(\d{4})$/i, (m) => {
     const mes = MESES[m[1].toLowerCase()];
     return mes ? `${mes} ${m[2]}` : m[0];
   }],
-  // "lunes 14 de octubre"
+
   [/^([a-záéíóú]+)\s+(\d{1,2})\s+de\s+([a-záéíóú]+)$/i, (m) => {
     const dia = DIAS[m[1].toLowerCase()]; const mes = MESES[m[3].toLowerCase()];
     return dia && mes ? `${dia}, ${mes} ${m[2]}` : m[0];
@@ -104,7 +101,6 @@ function traducirExacto(t: string): string | null {
   return null;
 }
 
-/** Traduce un texto; conserva espacios de los bordes y puntuación final (: * … ! . ?). */
 export function traducirTexto(texto: string): string {
   if (!texto || !/[A-Za-zÁÉÍÓÚáéíóúñÑ]/.test(texto)) return texto;
   const lead = texto.match(/^\s*/)![0];
@@ -114,7 +110,7 @@ export function traducirTexto(texto: string): string {
 
   let r = traducirExacto(core);
   if (r == null) {
-    // Quitar puntuación final y reintentar
+
     const m = core.match(/^(.*?)([:*…!?.]+)$/s);
     if (m) {
       const x = traducirExacto(m[1].trim());
@@ -122,7 +118,7 @@ export function traducirTexto(texto: string): string {
     }
   }
   if (r == null) {
-    // Partes separadas por " · ", " — ", " | " o saltos de línea
+
     const partes = core.split(/(\s·\s|\s—\s|\s\|\s|\n)/);
     if (partes.length > 1) {
       let alguno = false;
@@ -136,7 +132,7 @@ export function traducirTexto(texto: string): string {
     }
   }
   if (r == null) {
-    // Emoji / símbolo delante: "🌸 Floración"
+
     const m = core.match(/^([^A-Za-zÁÉÍÓÚáéíóúñÑ0-9]+)\s*(.+)$/s);
     if (m) {
       const x = traducirExacto(m[2].trim());
@@ -144,7 +140,7 @@ export function traducirTexto(texto: string): string {
     }
   }
   if (r == null) {
-    // Prefijo con número: "3 Colmenas saludables"
+
     const m = core.match(/^(\d+(?:[.,]\d+)?\s*(?:%|kg|g|S\/)?)\s+(.+)$/);
     if (m) {
       const x = traducirExacto(m[2].trim());
@@ -157,7 +153,6 @@ export function traducirTexto(texto: string): string {
 const ATRIBUTOS = ['placeholder', 'title', 'aria-label', 'alt'];
 const IGNORAR = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'CODE', 'PRE', 'TEXTAREA']);
 
-// Originales para poder revertir
 const origTexto = new WeakMap<Text, string>();
 const origAttr = new WeakMap<Element, Record<string, string>>();
 const tocados = new Set<Text>();
