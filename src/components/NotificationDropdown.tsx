@@ -179,7 +179,7 @@ export default function NotificationDropdown({
           style={{ top: position.top, left: position.left, width: position.width }}
           className="fixed z-50 overflow-hidden rounded-xl border border-honey/40 bg-ink shadow-[0_10px_40px_rgba(0,0,0,0.6)]"
         >
-          {/* Header */}
+
           <div className="flex items-center justify-between gap-3 border-b border-line bg-pane px-4 py-3">
             <div className="flex items-center gap-2 min-w-0">
               <h3 className="font-display text-sm font-bold text-cream truncate">
@@ -204,7 +204,6 @@ export default function NotificationDropdown({
             </motion.button>
           </div>
 
-          {/* Lista */}
           <div className="max-h-[400px] overflow-y-auto">
             {recent.length === 0 ? (
               <div className="px-4 py-10 text-center">
@@ -261,7 +260,6 @@ export default function NotificationDropdown({
             )}
           </div>
 
-          {/* Footer */}
           <div className="border-t border-line bg-pane px-3 py-2.5">
             {onViewAll && (
               <button

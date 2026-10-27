@@ -35,20 +35,18 @@ export default function Overview({ hives, tasks }: { hives: Hive[]; tasks: Task[
       animate={{ opacity: 1 }}
       transition={{ duration: 0.5 }}
     >
-      {/* Estado del colmenar - Card principal */}
+
       <Card className="col-span-1 sm:col-span-1 lg:col-span-7" delay={0}>
         <motion.p className="tick-label" initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.2 }}>
           Estado del Colmenar
         </motion.p>
-        
-        {/* Porcentaje grande */}
+
         <motion.div className="mt-3 flex items-end gap-3" initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.3, type: "spring", stiffness: 200 }}>
           <span className="font-display text-6xl font-black leading-none text-cream sm:text-7xl">{healthAnim}</span>
           <span className="font-display text-3xl font-bold text-honey">%</span>
           <span className="pb-1.5 text-sm text-husk">de colmenas en forma</span>
         </motion.div>
 
-        {/* Barra de progreso */}
         <motion.div 
           className="mt-5 flex h-4 overflow-hidden rounded-full border border-line bg-ink"
           initial={{ scaleX: 0 }}
@@ -66,7 +64,6 @@ export default function Overview({ hives, tasks }: { hives: Hive[]; tasks: Task[
           ))}
         </motion.div>
 
-        {/* Contadores por estado */}
         <motion.div 
           className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4"
           initial={{ opacity: 0 }}
@@ -91,7 +88,6 @@ export default function Overview({ hives, tasks }: { hives: Hive[]; tasks: Task[
         </motion.div>
       </Card>
 
-      {/* Tareas pendientes */}
       <Card className="col-span-1 sm:col-span-1 lg:col-span-5" delay={0.1}>
         <motion.p className="tick-label" initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.3 }}>
           Tareas Pendientes
@@ -102,7 +98,6 @@ export default function Overview({ hives, tasks }: { hives: Hive[]; tasks: Task[
           <span className="pb-1 text-sm text-husk">tareas por completar</span>
         </motion.div>
 
-        {/* Barra de progreso de tareas */}
         <motion.div 
           className="mt-4 h-2 overflow-hidden rounded-full bg-ink"
           initial={{ scaleX: 0 }}
@@ -116,7 +111,6 @@ export default function Overview({ hives, tasks }: { hives: Hive[]; tasks: Task[
           />
         </motion.div>
 
-        {/* Próxima tarea */}
         {nextTask && (
           <motion.div 
             className="mt-4 rounded-lg border border-line bg-ink/50 p-3"

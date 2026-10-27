@@ -22,7 +22,6 @@ export default function Login() {
   const [avisoLegal, setAvisoLegal] = useState<string | null>(null);
   const [loadingProvider, setLoadingProvider] = useState<string | null>(null);
 
-  // Lista viva de administradores (Firestore config/admins).
   const { status: adminStatus } = useAdminList();
 
   const onAdminRoute = location.pathname.startsWith('/tienda/admin');
@@ -39,7 +38,7 @@ export default function Login() {
 
     clearUltimaVista(user.uid);
     if (onAdminRoute && !admin) {
-      // No-admin tocando el panel admin → /seleccionar con aviso de denegado.
+
       navigate('/seleccionar', {
         replace: true,
         state: { accessDenied: 'Solo personal autorizado puede gestionar el panel de la tienda.' },
@@ -51,7 +50,6 @@ export default function Login() {
     navigate('/seleccionar', { replace: true });
   }, [user, adminStatus, navigate, onAdminRoute, location.pathname]);
 
-  // Mostrar mensaje de error si Firebase no está disponible
   if (!firebaseAvailable) {
     return (
       <div className="min-h-screen flex items-center justify-center p-4 bg-ink">
@@ -136,7 +134,7 @@ export default function Login() {
       }
     } catch (error) {
       console.error('❌ [LOGIN] Error en handleSubmit:', error);
-      // El error ya está manejado en el contexto
+
     } finally {
       setLoading(false);
       console.log('🔵 [LOGIN] Loading state desactivado');
@@ -175,7 +173,6 @@ export default function Login() {
       <SelectionBackdrop fixed />
       <LivingHive bees={false} />
 
-      {/* Panel de marca: solo en pantallas grandes (PC) */}
       <aside className="relative z-10 hidden flex-col justify-center px-14 xl:px-24 lg:flex">
         <motion.div
           initial={{ opacity: 0, x: -24 }}
@@ -214,7 +211,7 @@ export default function Login() {
         className="relative w-full sm:max-w-md"
       >
         <div className="sm:rounded-2xl sm:border sm:border-line sm:bg-ink/50 sm:p-10 sm:backdrop-blur-sm sm:shadow-[0_24px_70px_rgba(0,0,0,.5),0_0_60px_rgba(255,169,10,.08)] lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none lg:backdrop-blur-none">
-          {/* Encabezado solo en PC */}
+
           <div className="mb-8 hidden lg:block">
             <h2 className="font-display text-3xl font-black tracking-tight text-cream">
               {isRegistering ? 'Crea tu cuenta' : 'Bienvenido de nuevo'}
@@ -224,7 +221,6 @@ export default function Login() {
             </p>
           </div>
 
-          {/* Logo (móvil y tablet) */}
           <div className="mb-8 flex flex-col items-center lg:hidden">
             <motion.div
               initial={{ scale: 0.8, opacity: 0 }}
@@ -252,7 +248,6 @@ export default function Login() {
             </motion.p>
           </div>
 
-          {/* Aviso de consentimiento (no viene de Firebase) */}
           {avisoLegal && (
             <motion.div
               initial={{ opacity: 0, height: 0 }}
@@ -265,7 +260,7 @@ export default function Login() {
             </motion.div>
           )}
 
-          {/* Error message */}
+          { }
           {error && (
             <motion.div
               initial={{ opacity: 0, height: 0 }}
@@ -285,9 +280,9 @@ export default function Login() {
             </motion.div>
           )}
 
-          {/* Botones de redes sociales */}
+          { }
           <div className="space-y-3 mb-6">
-            {/* Google */}
+
             <motion.button
               onClick={handleGoogleLogin}
               disabled={loading || loadingProvider !== null}
@@ -312,7 +307,6 @@ export default function Login() {
               Continuar con Google
             </motion.button>
 
-            {/* X (Twitter) — diseño oficial: fondo negro, marca blanca */}
             <motion.button
               onClick={handleTwitterLogin}
               disabled={loading || loadingProvider !== null}
@@ -328,7 +322,7 @@ export default function Login() {
                   className="w-5 h-5 border-2 border-white border-t-transparent rounded-full"
                 />
               ) : (
-                /* Logotipo oficial de X (no el pájaro antiguo de Twitter). */
+
                 <svg className="w-[18px] h-[18px]" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                   <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231 5.45-6.231Zm-1.161 17.52h1.833L7.084 4.126H5.117L17.083 19.77Z" />
                 </svg>
@@ -337,7 +331,6 @@ export default function Login() {
             </motion.button>
           </div>
 
-          {/* Separador */}
           <div className="relative my-6">
             <div className="absolute inset-0 flex items-center">
               <div className="w-full border-t border-line"></div>
@@ -347,7 +340,6 @@ export default function Login() {
             </div>
           </div>
 
-          {/* Formulario email/contraseña */}
           <motion.form
             onSubmit={handleSubmit}
             initial={{ opacity: 0 }}
@@ -416,7 +408,6 @@ export default function Login() {
             </motion.button>
           </motion.form>
 
-          {/* Toggle registro/login */}
           <div className="mt-6 text-center">
             <button
               onClick={() => {
@@ -429,7 +420,6 @@ export default function Login() {
             </button>
           </div>
 
-          {/* Aviso legal permanente: alcanzable incluso sin sesión. */}
           <p className="mt-5 text-center text-[11px] leading-relaxed text-husk/70">
             Al continuar aceptas nuestros{' '}
             <Link to="/terminos" className="text-husk underline underline-offset-2 transition-colors hover:text-honey">

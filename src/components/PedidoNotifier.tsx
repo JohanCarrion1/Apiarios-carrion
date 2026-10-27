@@ -39,7 +39,7 @@ export default function PedidoNotifier() {
     }
 
     pedidos.forEach((p) => {
-      // Cambio de estado (para el cliente / para el admin al aprobar).
+
       const prev = estadoPrev.current.get(p.numero);
       if (prev && prev !== p.estado) {
         if (p.estado === 'pagado') {
@@ -56,7 +56,6 @@ export default function PedidoNotifier() {
       }
       estadoPrev.current.set(p.numero, p.estado);
 
-      // Pedido NUEVO (para el admin de la tienda).
       if (!visto.current.has(p.numero) && p.estado === 'pendiente_pago') {
         emitGlobalToast(
           'Nuevo pedido por confirmar',

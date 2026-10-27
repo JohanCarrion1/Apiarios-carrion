@@ -28,7 +28,6 @@ const VITE_MAPBOX = String(
     ?.VITE_MAPBOX_ACCESS_TOKEN || '',
 ).trim();
 
-/** URL de tiles satélite según lo disponible. */
 function satelliteTileConfig(): { url: string; attribution: string; maxNativeZoom?: number } {
   if (VITE_MAPBOX) {
     return {

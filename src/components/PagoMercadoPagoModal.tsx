@@ -17,7 +17,7 @@ interface Props {
   userEmail: string | null;
   userId: string;
   initialNombre?: string;
-  /** Cambia al flujo de Yape (alternativa). */
+
   onUsarYape: () => void;
 }
 
@@ -92,7 +92,7 @@ export default function PagoMercadoPagoModal({
         numero
       );
       const url = await crearEnlaceMercadoPago(pedido.numero);
-      // Redirección completa: Mercado Pago devuelve al cliente a /tienda?mp=...
+
       window.location.assign(url);
     } catch (err) {
       console.error('[MP] No se pudo iniciar el pago:', err);

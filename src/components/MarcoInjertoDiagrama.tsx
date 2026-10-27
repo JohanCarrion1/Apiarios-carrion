@@ -3,9 +3,9 @@ import { contarMarco } from '../utils/breedingFlow';
 
 interface Props {
   marco: MarcoInjerto;
-  /** Días desde el injerto: las celdas reales crecen (copa → abierta → operculada → lista). */
+
   dias?: number;
-  /** Si se pasa, las celdas se pueden tocar para marcarlas como aceptadas o rechazadas. */
+
   onChange?: (estados: EstadoCelda[]) => void;
 }
 
@@ -16,15 +16,14 @@ const SIGUIENTE: Record<EstadoCelda, EstadoCelda> = {
 };
 
 const ANCHO = 360;
-// Marco Langstroth profundo (≈48 × 23 cm con orejitas): más ancho que alto. Medida fija siempre.
+
 const ALTO = 215;
-const OREJA = 13; // lo que sobresale la barra superior a cada lado
-const LADO = 7; // grosor de los costados
+const OREJA = 13; 
+const LADO = 7; 
 const X0 = OREJA + LADO + 10;
 const X1 = ANCHO - (OREJA + LADO + 10);
-const TOPE = 22; // donde acaba la barra superior
+const TOPE = 22; 
 
-/** Etapa de la celda real según los días desde el injerto (largo en múltiplos del ancho de la celda). */
 export function etapaCelda(dias: number): { nombre: string; largo: number; operculada: boolean; lista: boolean } {
   const d = Math.max(0, dias);
   if (d < 1) return { nombre: 'Copa con larva', largo: 0, operculada: false, lista: false };
@@ -33,11 +32,6 @@ export function etapaCelda(dias: number): { nombre: string; largo: number; operc
   return { nombre: 'Celda lista para enjaular', largo: 1.45, operculada: true, lista: true };
 }
 
-/**
- * Pieza de madera de pino como la corta un carpintero: veta que sigue el largo de la pieza,
- * canto biselado (luz arriba/izquierda, sombra abajo/derecha) y, en las tablas horizontales,
- * testa (corte de las puntas) más oscura con anillos de crecimiento.
- */
 function Madera({ x, y, w, h, vertical = false, testa = false, radio = 1 }: {
   x: number; y: number; w: number; h: number; vertical?: boolean; testa?: boolean; radio?: number;
 }) {
@@ -72,7 +66,6 @@ function Madera({ x, y, w, h, vertical = false, testa = false, radio = 1 }: {
   );
 }
 
-/** Nudo de la madera: anillos concéntricos que se estiran siguiendo la veta. */
 function Nudo({ cx, cy, r = 2.4, vertical = false }: { cx: number; cy: number; r?: number; vertical?: boolean }) {
   const rx = vertical ? r * 0.75 : r * 1.45;
   const ry = vertical ? r * 1.45 : r * 0.75;
@@ -85,7 +78,6 @@ function Nudo({ cx, cy, r = 2.4, vertical = false }: { cx: number; cy: number; r
   );
 }
 
-/** Clavo con cabeza redonda y brillo. */
 function Clavo({ cx, cy }: { cx: number; cy: number }) {
   return (
     <g>
@@ -96,7 +88,6 @@ function Clavo({ cx, cy }: { cx: number; cy: number }) {
   );
 }
 
-/** Marco técnico dibujado: marco de madera con barras y portacúpulas amarillos; las celdas crecen con los días. */
 export default function MarcoInjertoDiagrama({ marco, dias = 0, onChange }: Props) {
   const { aceptadas, rechazadas, pendientes } = contarMarco(marco);
   const editable = Boolean(onChange);
@@ -104,9 +95,9 @@ export default function MarcoInjertoDiagrama({ marco, dias = 0, onChange }: Prop
 
   const pitch = (X1 - X0) / marco.celdasPorBarra;
   const W = Math.max(7, Math.min(13.5, pitch * 0.86));
-  const altoCelda = W * 2.72; // portacúpula + copa + realera más larga
-  const altoFila = 9 + altoCelda + 14; // barra + celda + marcador
-  // El marco tiene medida fija: con 1, 2 o 3 barras no cambia de tamaño, solo se reparte el espacio.
+  const altoCelda = W * 2.72; 
+  const altoFila = 9 + altoCelda + 14; 
+
   const alto = ALTO;
   const paso = (ALTO - TOPE - 12) / marco.barras;
   const anchoMin = Math.max(330, marco.celdasPorBarra * 31);
@@ -155,7 +146,7 @@ export default function MarcoInjertoDiagrama({ marco, dias = 0, onChange }: Prop
               <stop offset="0.5" stopColor="#e0bf86" />
               <stop offset="1" stopColor="#c99f62" />
             </linearGradient>
-            {/* Veta: ruido estirado a lo largo de la pieza y ondulado con un segundo ruido suave */}
+
             <filter id="mj-veta-h" x="0" y="0" width="100%" height="100%">
               <feTurbulence type="fractalNoise" baseFrequency="0.006 0.12" numOctaves="2" seed="7" result="onda" />
               <feTurbulence type="fractalNoise" baseFrequency="0.018 0.75" numOctaves="3" seed="3" result="ruido" />
@@ -191,7 +182,6 @@ export default function MarcoInjertoDiagrama({ marco, dias = 0, onChange }: Prop
             </linearGradient>
           </defs>
 
-          {/* Bastidor Langstroth de pino: costados delgados entre las orejitas, barra superior con orejitas y barra inferior fina */}
           <rect x={OREJA + 2} y="16" width={LADO + 2} height={alto - 18} fill="#000" opacity="0.35" filter="url(#mj-sombra)" />
           <Madera x={OREJA} y={16} w={LADO} h={alto - 16 - 3} vertical radio={0.6} />
           <Madera x={ANCHO - OREJA - LADO} y={16} w={LADO} h={alto - 16 - 3} vertical radio={0.6} />
@@ -199,15 +189,15 @@ export default function MarcoInjertoDiagrama({ marco, dias = 0, onChange }: Prop
           <rect x={OREJA} y={alto - 3} width={ANCHO - 2 * OREJA} height="3" fill="#000" opacity="0.35" filter="url(#mj-sombra)" />
           <rect x="1" y="17" width={ANCHO - 2} height="3.5" fill="#000" opacity="0.45" filter="url(#mj-sombra)" />
           <Madera x={0} y={3} w={ANCHO} h={15} testa radio={1.4} />
-          {/* junta de la barra superior con los costados */}
+
           <line x1={OREJA} y1="3.5" x2={OREJA} y2="17.5" stroke="#6b4220" strokeWidth="0.5" opacity="0.55" />
           <line x1={ANCHO - OREJA} y1="3.5" x2={ANCHO - OREJA} y2="17.5" stroke="#6b4220" strokeWidth="0.5" opacity="0.55" />
-          {/* nudos */}
+
           <Nudo cx={ANCHO * 0.34} cy={10.8} r={2.2} />
           <Nudo cx={ANCHO * 0.71} cy={9.8} r={1.7} />
           <Nudo cx={OREJA + LADO / 2} cy={alto * 0.62} r={1.8} vertical />
           <Nudo cx={ANCHO * 0.58} cy={alto - 6.5} r={1.1} />
-          {/* clavos que sujetan la barra superior y la inferior a los costados */}
+
           <Clavo cx={OREJA + LADO / 2} cy={7} />
           <Clavo cx={OREJA + LADO / 2} cy={13} />
           <Clavo cx={ANCHO - OREJA - LADO / 2} cy={7} />

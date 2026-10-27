@@ -26,9 +26,9 @@ interface PagoYapeModalProps {
   userId: string;
   whatsappUrl: string;
   onCompletado: (numero: string) => void;
-  /** Registra el pedido en el panel antes de abrir WhatsApp. */
+
   onWhatsapp?: () => void;
-  /** Nombre para prellenar el formulario (displayName del usuario). */
+
   initialNombre?: string;
 }
 
@@ -44,7 +44,7 @@ export default function PagoYapeModal({
   onWhatsapp,
   initialNombre,
 }: PagoYapeModalProps) {
-  // Número Yape: teléfono comercial configurado en el .env.
+
   const yapeNumero = WHATSAPP_LABEL || '';
   const yapeNumeroLimpio = yapeNumero.replace(/\s+/g, '');
 
@@ -62,7 +62,6 @@ export default function PagoYapeModal({
   const inputRef = useRef<HTMLInputElement>(null);
   const prevObjectUrl = useRef<string | null>(null);
 
-  // Prefill: datos del usuario autenticado cada vez que se abre.
   useEffect(() => {
     if (!open) return;
     setNombre((prev) => prev || initialNombre || '');
@@ -82,7 +81,6 @@ export default function PagoYapeModal({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
-  // Limpiar el object URL del preview al cambiar/cerrar.
   useEffect(() => {
     return () => {
       if (prevObjectUrl.current) URL.revokeObjectURL(prevObjectUrl.current);
@@ -181,7 +179,7 @@ export default function PagoYapeModal({
       setCopiado(true);
       window.setTimeout(() => setCopiado(false), 1800);
     } catch {
-      /* clipboard no disponible */
+
     }
   };
 
@@ -216,7 +214,7 @@ export default function PagoYapeModal({
               role="dialog"
               aria-modal="true"
             >
-              {/* Cabecera */}
+
               <div className="flex items-center justify-between border-b border-line bg-ink/40 px-5 py-4">
                 <h2 className="font-display text-lg font-bold text-cream">Pagar con Yape</h2>
                 {!exito && (
@@ -231,7 +229,6 @@ export default function PagoYapeModal({
                 )}
               </div>
 
-              {/* Pantalla de éxito animada */}
               {exito ? (
                 <div className="flex flex-col items-center gap-4 px-6 py-10 text-center">
                   <motion.div
@@ -293,7 +290,7 @@ export default function PagoYapeModal({
                 </div>
               ) : (
                 <div className="modal-cuerpo max-h-[calc(100vh-10rem)] overflow-y-auto p-5">
-                  {/* QR + monto + número */}
+
                   <div className="flex flex-col items-center gap-3">
                     <div className="relative w-full">
                       <img
@@ -326,7 +323,6 @@ export default function PagoYapeModal({
                     </p>
                   </div>
 
-                  {/* Pasos */}
                   <ol className="mt-5 space-y-2 text-sm text-husk">
                     {[
                       'Abre la app Yape en tu celular.',
@@ -343,7 +339,6 @@ export default function PagoYapeModal({
                     ))}
                   </ol>
 
-                  {/* Datos del cliente */}
                   <div className="mt-6 rounded-xl border border-line bg-ink/30 p-4">
                     <h3 className="mb-3 font-display text-sm font-bold uppercase tracking-wide text-cream">
                       Tus datos
@@ -393,7 +388,6 @@ export default function PagoYapeModal({
                     </div>
                   </div>
 
-                  {/* Comprobante */}
                   <div className="mt-4 rounded-xl border border-line bg-ink/30 p-4">
                     <h3 className="mb-3 font-display text-sm font-bold uppercase tracking-wide text-cream">
                       Comprobante de pago
@@ -444,7 +438,6 @@ export default function PagoYapeModal({
                     {errores.file && <p className="mt-2 text-xs text-coral">{errores.file}</p>}
                   </div>
 
-                  {/* Acciones */}
                   <div className="mt-5 space-y-2">
                     <button
                       onClick={confirmarPago}

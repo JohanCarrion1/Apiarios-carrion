@@ -1,17 +1,16 @@
 interface LogoProps {
   variant?: 'full' | 'compact' | 'icon' | 'horizontal' | 'compact-inline';
   className?: string;
-  /** Nombre comercial del cliente (aparece en las variantes con texto). */
+
   label?: string;
-  /** URL de un logo personalizado (reemplaza el ícono de abeja si se indica). */
+
   logoUrl?: string;
-  /** Lema/tagline bajo el nombre (variante full). */
+
   tagline?: string;
 }
 
 const DEFAULT_LABEL = 'Apiarios Carrión';
 
-/** Divide el nombre en dos líneas equilibradas para el texto del logo. */
 function splitLabelWords(label: string): [string, string] {
   const words = (label || '').trim().split(/\s+/).filter(Boolean);
   if (words.length <= 1) return [words[0] || '', ''];
@@ -61,7 +60,6 @@ export default function Logo({ variant = 'compact', className = '', label, logoU
     );
   }
 
-  // Versión icon - solo el ícono de la abeja (para Login)
   if (variant === 'icon') {
     return (
       <svg 
@@ -78,33 +76,26 @@ export default function Logo({ variant = 'compact', className = '', label, logoU
           </linearGradient>
         </defs>
         <g fill="none" stroke="url(#oro-icon)" strokeLinecap="round" strokeLinejoin="round">
-          {/* Alas izquierdas */}
+
           <path strokeWidth="4" d="M42 28 L18 8 L25 31 Z"/>
           <path strokeWidth="4" d="M39 37 L10 24 L23 43 Z"/>
           <path strokeWidth="3.5" d="M40 45 L18 48 L31 57 Z"/>
-          
-          {/* Cuerpo central (hexágono) */}
+
           <path strokeWidth="4" d="M42 26 L56 21 L64 34 L56 46 L42 46 L36 36 Z"/>
-          
-          {/* Cabeza */}
+
           <path strokeWidth="4" d="M62 18 Q74 15 76 27 Q77 36 67 38 Q60 39 59 30 Q58 22 62 18 Z"/>
-          
-          {/* Antenas */}
+
           <path strokeWidth="3.5" d="M66 15 L72 5"/>
           <path strokeWidth="3.5" d="M73 17 L81 9"/>
-          
-          {/* Abdomen */}
+
           <path strokeWidth="4" d="M38 48 Q27 58 29 74 L31 85 Q44 75 46 59 L46 50"/>
-          
-          {/* Líneas del abdomen */}
+
           <path strokeWidth="3" d="M32 60 L45 58"/>
           <path strokeWidth="3" d="M31 68 L43 66"/>
           <path strokeWidth="3" d="M33 76 L40 74"/>
-          
-          {/* Aguijón (arco) */}
+
           <path strokeWidth="5" d="M86 58 A16 16 0 1 0 86 80"/>
-          
-          {/* Patas */}
+
           <path strokeWidth="4" d="M60 86 L53 100"/>
           <path strokeWidth="4" d="M67 91 L73 100"/>
         </g>
@@ -112,7 +103,6 @@ export default function Logo({ variant = 'compact', className = '', label, logoU
     );
   }
 
-  // Versión horizontal - ícono + texto horizontal (para SelectionScreen)
   if (variant === 'horizontal') {
     return (
       <div className={`flex flex-row items-center gap-3 ${className}`}>
@@ -166,7 +156,6 @@ export default function Logo({ variant = 'compact', className = '', label, logoU
     );
   }
 
-  // Versión compact-inline - ícono + texto corto en una línea (para header)
   if (variant === 'compact-inline') {
     return (
       <div className={`flex flex-row items-center gap-2 ${className}`}>
@@ -217,7 +206,6 @@ export default function Logo({ variant = 'compact', className = '', label, logoU
     );
   }
 
-  // Versión compacta - solo el ícono de la abeja (default)
   return (
     <svg 
       xmlns="http://www.w3.org/2000/svg" 
@@ -233,33 +221,26 @@ export default function Logo({ variant = 'compact', className = '', label, logoU
         </linearGradient>
       </defs>
       <g fill="none" stroke="url(#oro-compact)" strokeLinecap="round" strokeLinejoin="round">
-        {/* Alas izquierdas */}
+
         <path strokeWidth="4" d="M42 28 L18 8 L25 31 Z"/>
         <path strokeWidth="4" d="M39 37 L10 24 L23 43 Z"/>
         <path strokeWidth="3.5" d="M40 45 L18 48 L31 57 Z"/>
-        
-        {/* Cuerpo central (hexágono) */}
+
         <path strokeWidth="4" d="M42 26 L56 21 L64 34 L56 46 L42 46 L36 36 Z"/>
-        
-        {/* Cabeza */}
+
         <path strokeWidth="4" d="M62 18 Q74 15 76 27 Q77 36 67 38 Q60 39 59 30 Q58 22 62 18 Z"/>
-        
-        {/* Antenas */}
+
         <path strokeWidth="3.5" d="M66 15 L72 5"/>
         <path strokeWidth="3.5" d="M73 17 L81 9"/>
-        
-        {/* Abdomen */}
+
         <path strokeWidth="4" d="M38 48 Q27 58 29 74 L31 85 Q44 75 46 59 L46 50"/>
-        
-        {/* Líneas del abdomen */}
+
         <path strokeWidth="3" d="M32 60 L45 58"/>
         <path strokeWidth="3" d="M31 68 L43 66"/>
         <path strokeWidth="3" d="M33 76 L40 74"/>
-        
-        {/* Aguijón (arco) */}
+
         <path strokeWidth="5" d="M86 58 A16 16 0 1 0 86 80"/>
-        
-        {/* Patas */}
+
         <path strokeWidth="4" d="M60 86 L53 100"/>
         <path strokeWidth="4" d="M67 91 L73 100"/>
       </g>
