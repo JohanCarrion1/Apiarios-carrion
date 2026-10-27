@@ -166,9 +166,12 @@ export function temporadaActual(fecha: Date = new Date()): string {
 
 function formatearFecha(iso: string): string {
   if (!iso) return 'sin fecha';
+  // Fecha calendario LOCAL del dispositivo (Perú, UTC-5): toISOString daría el día
+  // en UTC y de tarde/noche se correría un día.
+  if (/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso;
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso.slice(0, 10);
-  return d.toISOString().slice(0, 10);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
 /** Contexto de una colmena o núcleo, con su última inspección. */
