@@ -13,7 +13,7 @@ const PROVEEDORES = {
     // Alibaba Cloud Model Studio (antes DashScope), internacional.
     url: 'https://dashscope-intl.aliyuncs.com/compatible-mode/v1/chat/completions',
     envKey: 'DASHSCOPE_API_KEY',
-    modelo: 'qwen3-vl-plus',
+    modelo: 'qwen3.8-max',
   },
 };
 
