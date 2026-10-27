@@ -276,6 +276,7 @@ export function armarUnion(body, borradores) {
     '- Quédate con lo que coincide entre varios borradores; si se contradicen, elige lo más prudente y coherente con los datos de la conversación.\n' +
     '- Suma los detalles útiles que solo aparezcan en un borrador, sin repetir ni alargar sin necesidad.\n' +
     '- No inventes nada que no esté en la conversación o en los borradores.\n' +
+    '- Al unir, prioriza lo que se apoye en los datos e inspecciones registradas del sistema; descarta de los borradores cualquier cifra o afirmación que los contradiga.\n' +
     '- Nunca menciones los borradores, ni que hay varias IA, modelos o un equipo. Responde directo al usuario, en su idioma, respetando las reglas y el formato de arriba.\n' +
     (json ? '- Devuelve UN solo objeto JSON con exactamente los mismos campos que pide el formato de arriba.\n' : '');
   const usuario =
