@@ -30,8 +30,8 @@ export const AI_PROVEEDORES: ProveedorIA[] = [
   { id: 'nemotron-vl', nombre: 'Nemotron VL', icono: '👁️', vision: true },
   // Nemotron 3.5 Lightning (30B MoE): rápido y ligero, solo texto.
   { id: 'nemotron-lightning', nombre: 'N. Lightning', icono: '⚡', vision: false },
-  // Xiaomi MiMo (Token Plan de pago, clave XIAOMI_API_KEY en Vercel). Por ahora solo texto: si tu modelo ve fotos, cambia vision a true.
-  { id: 'mimo', nombre: 'MiMo', icono: '🟠', vision: false },
+  // Xiaomi MiMo V2.6 (Token Plan de pago, clave XIAOMI_API_KEY en Vercel): omnimodal, ve fotos, contexto 1M.
+  { id: 'mimo', nombre: 'MiMo', icono: '🟠', vision: true },
 ];
 
 export const AI_PROVEEDOR_PREDETERMINADO: ProveedorIAId = 'gemini';
@@ -650,7 +650,7 @@ export async function ejecutarConsulta(
         const n = (m.imagenes ?? []).length;
         if (n === 0) return m;
         const nota =
-          '[El usuario adjuntó ' + n + ' foto(s) de su colmena, pero este modelo no puede ver imágenes; para analizarlas pídele que use una IA con visión (Gemini o Nemotron VL).]';
+          '[El usuario adjuntó ' + n + ' foto(s) de su colmena, pero este modelo no puede ver imágenes; para analizarlas pídele que use una IA con visión (Gemini, MiMo o Nemotron VL).]';
         return { ...m, imagenes: undefined, texto: m.texto ? m.texto + '\n\n' + nota : nota };
       });
     }
