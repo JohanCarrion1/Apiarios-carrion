@@ -39,13 +39,6 @@ export default function IaIcono({ id, tam = 20 }: { id: ProveedorIAId; tam?: num
       </defs>
       <rect x="0.5" y="0.5" width="23" height="23" rx="7" fill={`url(#${grad})`} />
       <rect x="0.5" y="0.5" width="23" height="11" rx="7" fill="#fff" opacity="0.14" />
-      {id === 'equipo' && (
-        <g fill="none" stroke="#2a1700" strokeWidth="1.6">
-          <circle cx="9" cy="10" r="4.2" />
-          <circle cx="15" cy="10" r="4.2" />
-          <circle cx="12" cy="15" r="4.2" />
-        </g>
-      )}
       {id === 'nemotron-lightning' && <path d="M13.5 3.5 6.5 13h4.4l-1.4 7.5L17.5 10.8h-4.6z" fill="#143300" />}
       {ins.texto && (
         <text
