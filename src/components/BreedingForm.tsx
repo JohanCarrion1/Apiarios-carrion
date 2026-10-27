@@ -93,7 +93,7 @@ export default function BreedingForm({ hives, nuclei, onClose, onCreate }: Breed
       return;
     }
 
-    const fechaNacimientoEstimada = toDateStr(addDays(parseISO(fechaInicio), 11));
+    const fechaNacimientoEstimada = toDateStr(addDays(parseISO(fechaInicio), 9));
 
     onCreate({
       tipo,
