@@ -229,3 +229,83 @@ test('asistente: MiMo usa la URL, la clave y el modelo de Vercel (Token Plan reg
     delete process.env.XIAOMI_MODEL;
   }
 });
+
+test('asistente en equipo: consulta a varias IA y entrega una sola respuesta', async () => {
+  const { consultarEquipo } = await carga('api/gemini.js');
+  const guardado = { ...process.env };
+  const fetchOriginal = globalThis.fetch;
+  const configurar = (extra = {}) => {
+    process.env.GEMINI_API_KEY = 'g-clave';
+    process.env.XIAOMI_API_KEY = 'tp-clave';
+    process.env.OPENROUTER_API_KEY = 'or-clave';
+    Object.assign(process.env, extra);
+  };
+  let llamadas = [];
+  const simular = ({ mimo = 200, unionGemini = 200 } = {}) => {
+    llamadas = [];
+    globalThis.fetch = async (url, init) => {
+      const cuerpo = String(init?.body || '');
+      llamadas.push({ url: String(url), cuerpo });
+      const ok = (texto) => ({ ok: true, status: 200, json: async () => ({ choices: [{ message: { content: texto } }] }) });
+      if (String(url).includes('generativelanguage')) {
+        if (cuerpo.includes('TU TAREA AHORA')) {
+          return unionGemini === 200
+            ? { ok: true, status: 200, json: async () => ({ candidates: [{ content: { parts: [{ text: 'RESPUESTA FINAL' }] } }] }) }
+            : { ok: false, status: 500, json: async () => ({ error: 'caído' }) };
+        }
+        return { ok: true, status: 200, json: async () => ({ candidates: [{ content: { parts: [{ text: 'borrador gemini' }] } }] }) };
+      }
+      if (String(url).includes('xiaomimimo')) {
+        return mimo === 200 ? ok('borrador mimo') : { ok: false, status: mimo, json: async () => ({ error: 'fallo' }) };
+      }
+      return ok('borrador nemotron');
+    };
+  };
+  const texto = { contents: [{ role: 'user', parts: [{ text: '¿Cuántas colmenas tengo?' }] }], systemInstruction: { parts: [{ text: 'Eres un asistente apícola.' }] } };
+  const conFoto = {
+    contents: [{ role: 'user', parts: [{ text: 'Mira esta foto' }, { inline_data: { mime_type: 'image/jpeg', data: 'AAAABASE64' } }] }],
+    systemInstruction: { parts: [{ text: 'Eres un asistente apícola.' }] },
+  };
+  const leer = (r) => r.data.candidates[0].content.parts[0].text;
+  try {
+    // Solo texto: Gemini + MiMo + 3 Nemotron, y una llamada final para unir.
+    configurar();
+    simular();
+    let r = await consultarEquipo(texto, ['g-clave']);
+    assert.equal(r.status, 200);
+    assert.equal(leer(r), 'RESPUESTA FINAL');
+    assert.equal(llamadas.length, 6);
+    const union = llamadas.find((l) => l.cuerpo.includes('TU TAREA AHORA'));
+    assert.ok(union.cuerpo.includes('borrador gemini') && union.cuerpo.includes('borrador mimo'));
+    assert.ok(union.cuerpo.includes('Eres un asistente apícola.'), 'conserva las reglas del asistente');
+
+    // Con fotos: solo las IA que ven imágenes (Gemini, MiMo y Nemotron VL) y la unión sin la imagen.
+    simular();
+    r = await consultarEquipo(conFoto, ['g-clave']);
+    assert.equal(leer(r), 'RESPUESTA FINAL');
+    assert.equal(llamadas.length, 4);
+    const unionFoto = llamadas.find((l) => l.cuerpo.includes('TU TAREA AHORA'));
+    assert.ok(!unionFoto.cuerpo.includes('AAAABASE64'), 'la unión no reenvía la imagen');
+    assert.ok(unionFoto.cuerpo.includes('[foto adjunta]'));
+
+    // Una IA caída no rompe nada.
+    simular({ mimo: 500 });
+    r = await consultarEquipo(texto, ['g-clave']);
+    assert.equal(leer(r), 'RESPUESTA FINAL');
+
+    // Si falla la unión, se entrega el borrador de Gemini.
+    simular({ unionGemini: 500 });
+    r = await consultarEquipo(texto, ['g-clave']);
+    assert.equal(r.status, 200);
+    assert.equal(leer(r), 'borrador gemini');
+
+    // Sin ninguna clave, error claro.
+    for (const k of ['GEMINI_API_KEY', 'XIAOMI_API_KEY', 'OPENROUTER_API_KEY']) delete process.env[k];
+    r = await consultarEquipo(texto, []);
+    assert.equal(r.status, 500);
+  } finally {
+    globalThis.fetch = fetchOriginal;
+    for (const k of Object.keys(process.env)) if (!(k in guardado)) delete process.env[k];
+    Object.assign(process.env, guardado);
+  }
+});

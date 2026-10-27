@@ -8,6 +8,7 @@ export const AI_MODEL = 'gemini-3.6-flash';
 
 /** Proveedores de IA que el usuario puede elegir en el asistente. */
 export type ProveedorIAId =
+  | 'equipo'
   | 'gemini'
   | 'nemotron-ultra'
   | 'nemotron-vl'
@@ -23,6 +24,8 @@ export interface ProveedorIA {
 }
 
 export const AI_PROVEEDORES: ProveedorIA[] = [
+  // En equipo: consulta a todas las IA a la vez (con fotos, solo las que ven imágenes) y entrega UNA respuesta.
+  { id: 'equipo', nombre: 'En equipo', icono: '👥', vision: true },
   { id: 'gemini', nombre: 'Gemini', icono: '✨', vision: true },
   // NVIDIA Nemotron gratis vía OpenRouter. Ultra (550B MoE): razonamiento potente, solo texto.
   { id: 'nemotron-ultra', nombre: 'Nemotron Ultra', icono: '🛡️', vision: false },
@@ -34,13 +37,15 @@ export const AI_PROVEEDORES: ProveedorIA[] = [
   { id: 'mimo', nombre: 'MiMo', icono: '🟠', vision: true },
 ];
 
-export const AI_PROVEEDOR_PREDETERMINADO: ProveedorIAId = 'gemini';
+export const AI_PROVEEDOR_PREDETERMINADO: ProveedorIAId = 'equipo';
 
 /** Devuelve el proveedor pedido (o Gemini si no existe). */
 export function proveedorIA(id?: string): ProveedorIA {
-  return AI_PROVEEDORES.find((p) => p.id === id) ?? AI_PROVEEDORES[0];
+  return AI_PROVEEDORES.find((p) => p.id === id) ?? AI_PROVEEDORES.find((p) => p.id === 'gemini')!;
 }
 export const AI_TIMEOUT_MS = 45_000;
+/** En equipo se consultan varias IA y luego se unen sus respuestas: necesita más margen. */
+const AI_TIMEOUT_EQUIPO_MS = 58_000;
 export const AI_CONNECTION_ERROR = 'Error de conexión. Intenta de nuevo.';
 
 export const AI_BLOCKED_ERROR = 'No pude responder a eso. Prueba a reformular la pregunta.';
@@ -689,11 +694,12 @@ export async function ejecutarConsulta(
   let remotasInline = false;
   let ultimoError = AI_CONNECTION_ERROR;
 
-  for (let intento = 0; intento < MAX_INTENTOS; intento += 1) {
+  const maxIntentos = prov.id === 'equipo' ? 1 : MAX_INTENTOS;
+  for (let intento = 0; intento < maxIntentos; intento += 1) {
     if (intento > 0) await esperar(900 * intento);
 
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), AI_TIMEOUT_MS);
+    const timeout = setTimeout(() => controller.abort(), prov.id === 'equipo' ? AI_TIMEOUT_EQUIPO_MS : AI_TIMEOUT_MS);
     try {
       let contents = await construirContents(mensajesEnvio, controller.signal, remotasInline);
       let res = await enviar(contents, controller.signal);

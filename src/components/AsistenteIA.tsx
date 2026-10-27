@@ -18,6 +18,7 @@ import ChatMarkdown from './ChatMarkdown';
 import { construirContextoGlobal, type DatosApp } from '../services/aiContext';
 import { loadAnnualGoal, loadBasePrice, loadWeatherCache } from '../utils/storage';
 import { uploadImage } from '../lib/cloudinary';
+import IaIcono from './IaIcono';
 import { isEmailAdmin } from '../lib/adminAccess';
 import {
   consultarChat,
@@ -128,7 +129,8 @@ interface EstadoChat {
 }
 
 const avisoKey = (userId: string) => `ia_aviso_aceptado_${userId}`;
-const proveedorKey = (userId: string) => `ia_proveedor_${userId}`;
+// v2: todos arrancan en "En equipo" (varias IA juntas); elegir una sola IA es opcional.
+const proveedorKey = (userId: string) => `ia_proveedor_v2_${userId}`;
 
 /** IA elegida por el usuario, guardada en el dispositivo. */
 const leerProveedor = (userId: string): ProveedorIAId => {
@@ -1457,7 +1459,7 @@ function Compositor({
             aria-expanded={menuIA}
             className="flex h-11 items-center gap-1.5 rounded-xl border border-line bg-ink px-2.5 text-sm font-semibold text-cream transition-colors hover:border-honey/50 hover:text-honey disabled:opacity-50"
           >
-            <span aria-hidden>{provIA.icono}</span>
+            <IaIcono id={provIA.id} tam={22} />
             <span className="hidden sm:inline">{provIA.nombre}</span>
             <span aria-hidden className="text-[10px] text-husk">▾</span>
           </button>
@@ -1468,7 +1470,7 @@ function Compositor({
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: 8 }}
                 transition={{ duration: 0.15 }}
-                className="absolute bottom-14 left-0 z-20 w-44 overflow-hidden rounded-xl border border-line bg-pane2 shadow-xl"
+                className="absolute bottom-14 left-0 z-20 w-52 overflow-hidden rounded-xl border border-line bg-pane2 shadow-xl"
                 role="menu"
                 aria-label="Elegir IA"
               >
@@ -1483,7 +1485,7 @@ function Compositor({
                         onElegirProveedor(p.id);
                         setMenuIA(false);
                       }}
-                      title={p.vision ? 'Puede analizar fotos' : 'Solo texto (no ve fotos)'}
+                      title={p.id === 'equipo' ? 'Todas las IA juntas: una sola respuesta' : p.vision ? 'Puede analizar fotos' : 'Solo texto (no ve fotos)'}
                       className={
                         activo
                           ? 'flex w-full items-center gap-2 bg-honey/10 px-4 py-3 text-left text-sm font-semibold text-honey' +
@@ -1492,7 +1494,7 @@ function Compositor({
                             (i > 0 ? ' border-t border-line' : '')
                       }
                     >
-                      <span aria-hidden>{p.icono}</span> {p.nombre}
+                      <IaIcono id={p.id} tam={22} /> {p.nombre}
                       {activo && <span aria-hidden className="ml-auto text-xs">✓</span>}
                     </button>
                   );
