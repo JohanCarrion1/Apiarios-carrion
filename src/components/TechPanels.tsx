@@ -305,10 +305,10 @@ export function TechStatsCards({ hives, inspections }: { hives: Hive[]; inspecti
 /* ---------- Cría de reinas: cronología biológica ---------- */
 
 const CHRONO: { day: number; title: string; text: string }[] = [
-  { day: 0, title: 'Injerto de larvas', text: 'Larvas de menos de 24 h en copas con jalea real.' },
-  { day: 2, title: 'Aceptación', text: 'Revisa que las celdas estén cuidadas y con jalea abundante.' },
+  { day: 1, title: 'Injerto de larvas', text: 'Larvas de menos de 24 h en copas con jalea real.' },
+  { day: 3, title: 'Aceptación', text: 'Revisa que las celdas estén cuidadas y con jalea abundante.' },
   { day: 5, title: 'Operculado', text: 'Las celdas se cierran. Evita mover o sacudir el marco.' },
-  { day: 10, title: 'Enjaulado', text: 'Protege cada celda en jaula o pásalas a núcleos.' },
+  { day: 9, title: 'Enjaulado', text: 'Protege cada celda en jaula o pásalas a núcleos.' },
   { day: 12, title: 'Nacimiento', text: 'Emergen las reinas vírgenes.' },
   { day: 17, title: 'Vuelos nupciales', text: 'Entre los días 17 y 19 salen a fecundarse con zánganos.' },
   { day: 20, title: 'Inicio de postura', text: 'Primeros huevos entre los días 20 y 25.' },
@@ -334,8 +334,8 @@ const plusDays = (d: Date, n: number) => new Date(d.getTime() + n * 86400000);
 
 function buildChronology(lot: BreedingLot, today: Date): ChronoStep[] {
   const start = safeDate(lot.fechaInicio) ?? today;
-  const enj = safeDate(lot.fechaEnjauladoEstimada) ?? plusDays(start, 10);
-  const nac = safeDate(lot.fechaNacimientoEstimada) ?? plusDays(start, 12);
+  const enj = safeDate(lot.fechaEnjauladoEstimada) ?? plusDays(start, 8);
+  const nac = safeDate(lot.fechaNacimientoEstimada) ?? plusDays(start, 11);
   const stage = Math.max(0, STAGES.indexOf(lot.estado));
   const hist = (e: string) => {
     const h = (lot.estadoHistorial || []).filter((x) => x.estado === e).pop();
@@ -363,7 +363,7 @@ function buildChronology(lot: BreedingLot, today: Date): ChronoStep[] {
         ? `${acc.acceptedCount} de ${acc.totalCount} celdas aceptadas (${Math.round(acc.percentage)} %).${nota(acc.notes)}`
         : 'Revisa que las celdas estén cuidadas y con jalea abundante; registra cuántas se aceptaron.',
       est: plusDays(start, 2), real: accReal, done: !!acc, sinRegistro: !acc && stage >= 1 },
-    { key: 'oper', title: 'Operculado', text: 'Las celdas se cierran. Evita mover o sacudir el marco.', est: plusDays(start, 5), done: dEnj },
+    { key: 'oper', title: 'Operculado', text: 'Las celdas se cierran. Evita mover o sacudir el marco.', est: plusDays(start, 4), done: dEnj },
     { key: 'enj', title: 'Enjaulado', registrable: true,
       text: conteo(reg.enjauladas?.cantidad, acc?.acceptedCount, 'celdas enjauladas.') ?? 'Protege cada celda en jaula o pásalas a núcleos.',
       est: enj, real: enjReal, done: dEnj, sinRegistro: dEnj && !enjReal },
@@ -376,7 +376,7 @@ function buildChronology(lot: BreedingLot, today: Date): ChronoStep[] {
     { key: 'post', title: 'Inicio de postura', registrable: true,
       text: conteo(reg.aceptadas?.cantidad, reg.fecundando?.cantidad, 'reinas en postura.') ?? 'Primeros huevos 8 a 13 días después de nacer.',
       est: plusDays(nac, 8), real: posReal, done: dPos, sinRegistro: dPos && !posReal },
-    { key: 'eval', title: 'Evaluación', text: 'Revisa patrón de cría, temperamento y población.', est: plusDays(start, 28), done: dPos },
+    { key: 'eval', title: 'Evaluación', text: 'Revisa patrón de cría, temperamento y población.', est: plusDays(start, 27), done: dPos },
   ];
 }
 
@@ -414,7 +414,7 @@ export function QueenChronology({ lots }: { lots: BreedingLot[] }) {
   const cur = steps.findIndex((x) => x.registrable && !x.done);
   const doneCount = steps.filter((x) => x.done).length;
   const fill = Math.round((doneCount / steps.length) * 100);
-  const day = Math.max(0, differenceInDays(today, parseISO(lot.fechaInicio)));
+  const day = Math.max(1, differenceInDays(today, parseISO(lot.fechaInicio)) + 1);
   const fmt = (d: Date) => format(d, "d 'de' MMM", { locale: es });
 
   return (
@@ -440,7 +440,7 @@ export function QueenChronology({ lots }: { lots: BreedingLot[] }) {
             <div key={st.key} className="relative pb-3.5">
               <span className={`absolute -left-[22px] top-1 h-3 w-3 rounded-full border-2 ${done ? 'border-honey bg-honey' : now ? 'border-[#6fa8dc] bg-[#6fa8dc] shadow-[0_0_0_5px_rgba(111,168,220,.22)] animate-pulse' : 'border-line bg-ink'}`} />
               <p className="text-sm font-semibold text-cream">
-                <span className="mr-2 font-mono text-[11px] tracking-wider text-honey">DÍA {Math.max(0, differenceInDays(st.real ?? st.est, parseISO(lot.fechaInicio)))}</span>{st.title}
+                <span className="mr-2 font-mono text-[11px] tracking-wider text-honey">DÍA {Math.max(1, differenceInDays(st.real ?? st.est, parseISO(lot.fechaInicio)) + 1)}</span>{st.title}
               </p>
               <p className="font-mono text-[10px] uppercase tracking-wider text-husk">
                 {st.real ? <>registrado · {fmt(st.real)}</> : st.sinRegistro ? <>sin fecha registrada</> : <>estimada · {fmt(st.est)}</>}
