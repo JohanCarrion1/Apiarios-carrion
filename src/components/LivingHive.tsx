@@ -2,10 +2,10 @@ import { useEffect, useRef } from 'react';
 
 type Bee = {
   x: number; y: number; a: number; sp: number; ph: number; s: number;
-  flip: number; // 1 = panza abajo, -1 = invertida; se interpola para que gire de verdad al cambiar de lado
-  hold: number; // distancia a la que se queda de su objetivo al perseguir
-  chain: boolean; // true: persigue a la abeja de adelante (va "por atrás"); false: persigue el puntero de cerca
-  dir: 1 | -1; // sentido en que orbita al alcanzar su objetivo
+  flip: number; 
+  hold: number; 
+  chain: boolean; 
+  dir: 1 | -1; 
 };
 
 export default function LivingHive({ bees: withBees = true }: { bees?: boolean }) {
@@ -25,7 +25,7 @@ export default function LivingHive({ bees: withBees = true }: { bees?: boolean }
     if (!gctx) return;
 
     let W = 0, H = 0, DPR = 1, R = 30, cw = 0, rh = 0, cols = 0, rows = 0;
-    let minFrameMs = 0; // 0 = sin cap (60fps); >0 = skip frames en móvil
+    let minFrameMs = 0; 
     const glow = new Map<number, { c: number; r: number; v: number }>();
     let bees: Bee[] = [];
     let target: { x: number; y: number } | null = null;
@@ -49,11 +49,11 @@ export default function LivingHive({ bees: withBees = true }: { bees?: boolean }
 
       DPR = Math.min(window.devicePixelRatio || 1, W < 520 ? 1.5 : 2);
 
-      minFrameMs = withBees || W < 520 ? 33 : 0; // abejas: 30fps en todos los equipos
+      minFrameMs = withBees || W < 520 ? 33 : 0; 
       [bg, fx, grid].forEach((c) => { c.width = Math.round(W * DPR); c.height = Math.round(H * DPR); });
       bg.style.width = fx.style.width = W + 'px';
       bg.style.height = fx.style.height = H + 'px';
-      // en PC los hexágonos son más chicos
+
       R = W < 520 ? 26 : W < 1024 ? 28 : 20;
       cw = Math.sqrt(3) * R;
       rh = 1.5 * R;
@@ -104,7 +104,7 @@ export default function LivingHive({ bees: withBees = true }: { bees?: boolean }
       l2: new Path2D('M0 0 L6 11'),
     };
     const stripes = ['M32 60 L45 58', 'M31 68 L43 66', 'M33 76 L40 74'].map((d) => new Path2D(d));
-    const FACE = 0.705; // el logo mira ~40° hacia arriba-derecha: lo giramos para que mire a +x
+    const FACE = 0.705; 
 
     const drawBee = (ctx: CanvasRenderingContext2D, b: Bee, t: number) => {
       const k = b.s * 0.36;
@@ -120,7 +120,6 @@ export default function LivingHive({ bees: withBees = true }: { bees?: boolean }
       ctx.strokeStyle = g; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
       ctx.shadowColor = 'rgba(243,200,100,.55)'; ctx.shadowBlur = 10 / k * 0.36;
 
-      // Alas: giran sobre su raíz; fase distinta para que se vea aleteo, no un bloque.
       const flap = (path: Path2D, px: number, py: number, off: number, lw: number) => {
         const ang = Math.sin(t * 42 + b.ph + off) * 0.3;
         ctx.save(); ctx.translate(px, py); ctx.rotate(ang); ctx.translate(-px, -py);
@@ -129,24 +128,20 @@ export default function LivingHive({ bees: withBees = true }: { bees?: boolean }
       };
       flap(P.w1, 41, 33, 0, 4); flap(P.w2, 39, 40, 0.9, 4); flap(P.w3, 40, 46, 1.8, 3.5);
 
-      // Patas (cuelgan y se balancean)
       ctx.lineWidth = 4;
       const leg = (path: Path2D, x: number, y: number, off: number) => {
         ctx.save(); ctx.translate(x, y); ctx.rotate(Math.sin(t * 9 + b.ph + off) * 0.22); ctx.stroke(path); ctx.restore();
       };
       leg(P.l1, 47, 46, 0); leg(P.l2, 55, 45, 1.6);
 
-      // Abdomen con sus rayas (cabecea apenas)
       ctx.save(); ctx.translate(42, 48); ctx.rotate(Math.sin(t * 7 + b.ph) * 0.06); ctx.translate(-42, -48);
       ctx.lineWidth = 4; ctx.stroke(P.abd); ctx.lineWidth = 3; stripes.forEach((s) => ctx.stroke(s));
       ctx.restore();
 
-      // Tórax y cabeza (relleno oscuro para limpiar los cruces de líneas)
       ctx.fillStyle = 'rgba(26,20,16,.92)';
       ctx.lineWidth = 4; ctx.fill(P.thorax); ctx.stroke(P.thorax);
       ctx.fill(P.head); ctx.stroke(P.head);
 
-      // Antenas tanteando
       ctx.lineWidth = 3.5;
       [[P.a1, 66, 16, 0], [P.a2, 73, 18, 1.3]].forEach(([path, x, y, off]) => {
         ctx.save(); ctx.translate(x as number, y as number); ctx.rotate(Math.sin(t * 6 + b.ph + (off as number)) * 0.16);
@@ -183,7 +178,7 @@ export default function LivingHive({ bees: withBees = true }: { bees?: boolean }
       let lastRender = 0;
       const frame = (now: number) => {
         if (!running) return;
-        // Skip frames para mantener ~30fps en móvil
+
         if (minFrameMs > 0 && now - lastRender < minFrameMs) {
           raf = requestAnimationFrame(frame);
           return;
@@ -206,15 +201,15 @@ export default function LivingHive({ bees: withBees = true }: { bees?: boolean }
         const chasing = !!target && now - lastMove < 3600;
         bees.forEach((b, i) => {
           if (chasing && target) {
-            // Cerca: va al puntero. Atrás: va a la abeja anterior de la fila.
+
             const lead = b.chain && i > 0 ? bees[i - 1] : target;
-            const wob = Math.sin(t * 2.2 + b.ph) * 0.35; // vaivén para que no vuelen en línea recta perfecta
+            const wob = Math.sin(t * 2.2 + b.ph) * 0.35; 
             const dx = lead.x - b.x, dy = lead.y - b.y, dist = Math.hypot(dx, dy), want = Math.atan2(dy, dx) + wob * Math.min(1, dist / 160);
             const diff = Math.atan2(Math.sin(want - b.a), Math.cos(want - b.a));
             const turn = b.chain ? 7 : 10;
             b.a += Math.max(-turn * dt, Math.min(turn * dt, diff * 9 * dt));
             if (dist > b.hold) b.sp = Math.min(b.chain ? 210 : 250, 60 + (dist - b.hold) * 2.6);
-            else { b.sp = 64; b.a += b.dir * dt * 4.2; } // alcanzó su sitio: orbita alrededor
+            else { b.sp = 64; b.a += b.dir * dt * 4.2; } 
           } else {
             b.a += (Math.sin(t * 0.9 + b.ph) + Math.sin(t * 1.7 + b.ph * 2.3)) * dt * 1.5;
             b.sp += (48 + Math.sin(t + b.ph) * 18 - b.sp) * dt;
@@ -224,7 +219,7 @@ export default function LivingHive({ bees: withBees = true }: { bees?: boolean }
               b.a += d2 * dt * 2.6;
             }
           }
-          // Si va hacia la izquierda, se voltea (panza abajo) en vez de volar de cabeza.
+
           const wantFlip = Math.cos(b.a) < 0 ? -1 : 1;
           b.flip += (wantFlip - b.flip) * Math.min(1, dt * 12);
           b.x += Math.cos(b.a) * b.sp * dt; b.y += Math.sin(b.a) * b.sp * dt;
@@ -238,7 +233,6 @@ export default function LivingHive({ bees: withBees = true }: { bees?: boolean }
       };
       raf = requestAnimationFrame(frame);
 
-      // Pausa cuando la pestaña no está visible (ahorra batería).
       const vis = () => {
         if (document.hidden) { running = false; cancelAnimationFrame(raf); }
         else if (!running) { running = true; last = performance.now(); raf = requestAnimationFrame(frame); }

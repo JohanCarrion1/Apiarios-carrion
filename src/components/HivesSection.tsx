@@ -60,17 +60,17 @@ interface HivesSectionProps {
   onPromoteFecundador?: (fecundador: Fecundador) => void;
   onShowFecundadorBreedingLot?: (lotId: string) => void;
   onTransferFecundador?: (fecundador: Fecundador, destApiaryId: string, motivo: string, fecha: string) => boolean;
-  /** Al escanear un QR de fecundador: App despliega su ficha y ancla la sección. */
+
   onScanFecundador?: (id: string) => void;
-  /** Id del fecundador a abrir (lo conserva App y entrega a FecundadoresSection). */
+
   focusFecundadorId?: string | null;
-  /** Limpia el foco del fecundador una vez abierto su detalle. */
+
   onFocusFecundadorConsumed?: () => void;
-  /** Ancla solicitada desde el menú (anchor-colmenas | anchor-nucleos | anchor-fecundadores). */
+
   focusAnchor?: string | null;
-  /** Callback para limpiar el ancla después de desplazarse. */
+
   onAnchorConsumed?: () => void;
-  /** Códigos de colmena asignados a contratos de polinización activos. */
+
   polinizacionCodes?: string[];
 }
 
@@ -124,13 +124,11 @@ export default function HivesSection({
   onAnchorConsumed,
   polinizacionCodes = [],
 }: HivesSectionProps) {
-  // Estados para colmenas
+
   const [searchQueryHives, setSearchQueryHives] = useState('');
 
-  // Estados para núcleos
   const [searchQueryNuclei, setSearchQueryNuclei] = useState('');
 
-  // Filtro de estado por sección
   const [statusFilterHives, setStatusFilterHives] = useState<HiveStatus | 'todas' | 'transferidas' | 'polinizacion'>('todas');
   const [statusFilterNuclei, setStatusFilterNuclei] = useState<HiveStatus | 'todas' | 'transferidas' | 'polinizacion'>('todas');
 
@@ -229,7 +227,6 @@ export default function HivesSection({
   const debouncedSearchHives = useDebouncedValue(searchQueryHives, 200);
   const debouncedSearchNuclei = useDebouncedValue(searchQueryNuclei, 200);
 
-  // Filtrar colmenas
   const filteredHives = useMemo(() => {
     let result = [...hives];
 
@@ -244,7 +241,6 @@ export default function HivesSection({
     return result;
   }, [hives, debouncedSearchHives]);
 
-  // Filtrar núcleos
   const filteredNuclei = useMemo(() => {
     let result = [...nuclei];
 
@@ -280,7 +276,7 @@ export default function HivesSection({
 
   return (
     <div className="space-y-12">
-      {/* Resumen general */}
+
       <motion.div
         className="card p-6"
         initial={{ opacity: 0, y: -20 }}
@@ -297,7 +293,6 @@ export default function HivesSection({
         </div>
       </motion.div>
 
-      {/* Acciones de QR (arriba, antes de Colmenas) */}
       <div className="mb-6">
         <div className="flex flex-col gap-2 sm:flex-row">
           <button
@@ -317,7 +312,6 @@ export default function HivesSection({
         </div>
       </div>
 
-      {/* SECCIÓN 1: COLMENAS (aparece primero; el scroll muestra las siguientes) */}
       <motion.div
         id="anchor-colmenas"
         className="space-y-6 scroll-mt-28"
@@ -343,7 +337,6 @@ export default function HivesSection({
           </div>
         </div>
 
-        {/* Controles de colmenas */}
         <div className="space-y-4">
           <div className="relative">
             <input
@@ -378,7 +371,6 @@ export default function HivesSection({
           onItemsChange={setLoteQr}
         />
 
-        {/* Mapa de colmenas */}
         <HiveComb
           hives={filteredHives}
           selectedId={selectedHiveId || ''}
@@ -390,7 +382,6 @@ export default function HivesSection({
           polinizacionCodes={polinizacionCodes}
         />
 
-        {/* Detalle de colmena seleccionada */}
         <div>
           {selectedHive && (
             <DetailSheet onClose={handleCloseHive} closing={closingHiveId === selectedHive.id}>
@@ -426,7 +417,6 @@ export default function HivesSection({
           </div>
       </motion.div>
 
-      {/* SECCIÓN 2: NÚCLEOS (aparece al hacer scroll) */}
       <motion.div
         id="anchor-nucleos"
         className="space-y-6 scroll-mt-28"
@@ -452,7 +442,6 @@ export default function HivesSection({
           </div>
         </div>
 
-        {/* Controles de núcleos */}
         <div className="space-y-4">
           <div className="relative">
             <input
@@ -478,7 +467,6 @@ export default function HivesSection({
           </div>
         </div>
 
-        {/* Mapa de núcleos */}
         <HiveComb
           hives={filteredNuclei}
           selectedId={selectedNucleusId || ''}
@@ -496,7 +484,6 @@ export default function HivesSection({
           entitySingular="núcleo"
         />
 
-        {/* Detalle de núcleo seleccionado */}
         <div>
           {selectedNucleus && (
             <DetailSheet onClose={handleCloseNucleus} closing={closingNucleusId === selectedNucleus.id}>
@@ -532,7 +519,6 @@ export default function HivesSection({
           </div>
       </motion.div>
 
-      {/* SECCIÓN 3: FECUNDADORES (aparece al hacer scroll) */}
       <motion.div
         id="anchor-fecundadores"
         className="space-y-6 scroll-mt-28"

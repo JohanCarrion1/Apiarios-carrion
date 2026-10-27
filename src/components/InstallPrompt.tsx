@@ -114,7 +114,7 @@ export function PWAUpdateToast() {
       setShowUpdate(true);
     },
     onOfflineReady() {
-      // La app ya está lista para funcionar sin conexión.
+
       setOfflineReady(true);
     },
   });

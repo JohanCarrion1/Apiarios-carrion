@@ -5,7 +5,7 @@ import { STATUS_COLORS, HIVE_STATUS_LABELS, type Hive, type Equipamiento, getEqu
 import { useScrollLock } from '../hooks/useScrollLock';
 import type { Queen } from '../types/queen';
 import type { BreedingLot } from '../types/breeding';
-// Queen imports removed — queen info block removed from detail; only badge remains in header
+
 import { QrCode } from 'lucide-react';
 import QrUnidadModal from './QrUnidadModal';
 import { IconCrown, IconPlus, IconNote, IconX, IconRefresh, IconLayers } from "../ui";
@@ -132,7 +132,6 @@ export default function HiveDetail({
   const entityArticleMask = nucleus ? 'otro' : 'otra';
   const entityArticleAcc = nucleus ? 'este' : 'esta';
 
-  // Equipamiento (solo colmenas): se lee del estado de la colmena seleccionada.
   const equip = getEquipamiento(hive);
   const equipLabels: { key: 'rejillaExcluidora' | 'alimentador' | 'trampaPolen' | 'mallaPropoleo' | 'colectorApitoxina'; label: string }[] = [
     { key: 'rejillaExcluidora', label: 'Rejilla excluidora' },
@@ -149,9 +148,6 @@ export default function HiveDetail({
     saveEquip({ ...equip, alzas });
   };
 
-  // Reina — badge informativo en el encabezado; registro vía botón de acciones
-  /* queen detail variables removed */
-
   const handleDeleteClick = () => {
     if (totalHives <= 1) {
       onShowToast(`Debe tener al menos un ${entityLower}. Agregue ${entityArticleMask} antes de eliminar este.`, 'error');
@@ -164,7 +160,7 @@ export default function HiveDetail({
     setIsDeleting(true);
 
     try {
-      // Simular pequeño delay para mostrar loading state
+
       await new Promise(resolve => setTimeout(resolve, 300));
 
       onDelete(hive.id);
@@ -232,7 +228,7 @@ export default function HiveDetail({
         className={`card relative overflow-hidden ${animClass}`}
       >
         <div className="p-4 space-y-3">
-          {/* Header con código y estado */}
+
           <div className="flex items-start justify-between gap-3">
             <div>
               <p className="tick-label">{entityLabel}</p>
@@ -285,7 +281,6 @@ export default function HiveDetail({
             </div>
           </div>
 
-          {/* Acciones principales: registrar reina / registrar inspección */}
           <div className="grid grid-cols-2 gap-2 lg:grid-cols-[repeat(2,minmax(0,15rem))] lg:justify-start">
             <motion.button
               onClick={() => onRegisterQueen && onRegisterQueen(hive)}
@@ -309,17 +304,15 @@ export default function HiveDetail({
 
           <div className="space-y-3 lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-4 lg:space-y-0">
           <div className="space-y-3 lg:space-y-4 lg:rounded-xl lg:border lg:border-line lg:bg-pane2/80 lg:p-4">
-          {/* Ficha técnica (datos de la última inspección) */}
+
           <HiveTechCard hive={hive} inspections={inspections} queen={queen} />
 
-          {/* Equipamiento en tiempo real (SOLO colmenas) */}
           {!nucleus && onUpdateEquipment && (
             <div className="space-y-3">
               <p className="tick-label">Equipamiento</p>
 
-              {/* Cuadrícula 2 columnas × 3 filas: alzas + 5 equipos (cada uno ocupa media fila) */}
               <div className="grid grid-cols-2 gap-2">
-                {/* Cantidad de alzas */}
+
                 <div className="flex flex-col justify-between gap-2 rounded-xl border border-line bg-ink/50 p-3">
                   <span className="text-xs text-husk">Cantidad de alzas</span>
                   <div className="flex items-center justify-between gap-1.5">
@@ -382,14 +375,14 @@ export default function HiveDetail({
 
           </div>
           <div className="space-y-3 lg:space-y-4 lg:rounded-xl lg:border lg:border-line lg:bg-pane2/80 lg:p-4">
-          {/* Ubicación */}
+
           {hive.location && (
             <p className="text-sm text-husk">
               📍 {hive.location}
             </p>
           )}
 
-          {/* Datos de instalación */}
+          { }
           {(hive.hiveType || hive.colonyOrigin || hive.entranceFacing || hive.installedAt) && (
             <div className="flex flex-wrap gap-1.5">
               {[
@@ -403,7 +396,7 @@ export default function HiveDetail({
             </div>
           )}
 
-          {/* Notas */}
+          { }
           {hive.notes && (
             <div className="rounded-lg border border-line bg-ink/50 p-3">
               <p className="text-xs font-mono uppercase tracking-wider text-husk mb-1">Notas</p>
@@ -411,7 +404,7 @@ export default function HiveDetail({
             </div>
           )}
 
-          {/* Etiquetas */}
+          { }
           {onToggleTag && (
             <div>
               <p className="tick-label mb-1.5">Etiquetas</p>
@@ -438,7 +431,7 @@ export default function HiveDetail({
             </div>
           )}
 
-          {/* Historial de inspecciones (sustituye la sección Fotos) */}
+          { }
           {onInspect && onUpdateFotos && (
             <div>
               <InspectionHistory
@@ -456,7 +449,7 @@ export default function HiveDetail({
             </div>
           )}
 
-          {/* Botones de acción */}
+          { }
           <div className="flex gap-2">
             <motion.button
               onClick={() => onEdit(hive)}
@@ -478,7 +471,6 @@ export default function HiveDetail({
             </motion.button>
           </div>
 
-          {/* Botones de transferencia: convertir núcleo en colmena y mover a otro apiario */}
           {((nucleus && onConvertNucleus) || onTransfer) && (
             <div className="flex gap-2">
               {nucleus && onConvertNucleus && (
@@ -507,7 +499,7 @@ export default function HiveDetail({
             </div>
           )}
 
-          {/* Botones adicionales: Duplicar y Exportar */}
+          { }
           {(onDuplicate || onExport) && (
             <div className="flex gap-2">
               {onDuplicate && (
@@ -543,7 +535,6 @@ export default function HiveDetail({
         </div>
       </div>
 
-      {/* Modal de Confirmación de Eliminación */}
       <AnimatePresence>
         {showDeleteModal && (
           <motion.div
@@ -555,7 +546,7 @@ export default function HiveDetail({
             aria-modal="true"
             role="dialog"
           >
-            {/* Backdrop - tapa TODA la pantalla */}
+
             <motion.div
               variants={backdropVariants}
               initial="hidden"
@@ -565,7 +556,6 @@ export default function HiveDetail({
               onClick={() => !isDeleting && setShowDeleteModal(false)}
             />
 
-            {/* Modal - centrado encima del backdrop */}
             <motion.div
               variants={modalVariants}
               initial="hidden"
@@ -574,17 +564,15 @@ export default function HiveDetail({
               className="card relative max-w-md w-full p-6 shadow-2xl"
               onClick={(e) => e.stopPropagation()}
             >
-              {/* Icono de advertencia */}
+
               <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-coral/20">
                 <span className="text-4xl">⚠️</span>
               </div>
 
-              {/* Título */}
               <h3 className="text-center font-display text-2xl font-bold text-cream mb-2">
                 Eliminar {entityLabel}
               </h3>
 
-              {/* Mensaje */}
               <div className="text-center mb-6">
                 <p className="text-husk mb-3">
                   ¿Estás seguro de eliminar <strong className="text-cream">{hive.code}</strong>?
@@ -596,7 +584,6 @@ export default function HiveDetail({
                 </div>
               </div>
 
-              {/* Botones */}
               <div className="flex gap-3">
                 <motion.button
                   onClick={() => setShowDeleteModal(false)}
@@ -636,7 +623,6 @@ export default function HiveDetail({
         )}
       </AnimatePresence>
 
-      {/* Modal de Confirmación de Conversión de Núcleo a Colmena */}
       <AnimatePresence>
         {showConvertModal && (
           <motion.div
@@ -677,7 +663,6 @@ export default function HiveDetail({
                   ¿Convertir <strong className="text-cream">{hive.code}</strong> en una colmena completa?
                 </p>
 
-                {/* Información de lo que se transferirá */}
                 <div className="mb-3 rounded-lg border border-honey/25 bg-honey/5 p-3 text-left">
                   <p className="mb-2 text-[10px] font-mono uppercase tracking-wider text-husk">
                     Se transferirá a la nueva colmena
@@ -749,7 +734,6 @@ export default function HiveDetail({
         )}
       </AnimatePresence>
 
-      {/* Modal de Transferencia a Otro Apiario */}
       <AnimatePresence>
         {showMoveModal && (
           <motion.div

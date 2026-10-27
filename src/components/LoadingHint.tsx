@@ -3,7 +3,7 @@ import LoadingScreen from './LoadingScreen';
 
 interface LoadingHintProps {
   fullScreen?: boolean;
-  /** Solo para lectores de pantalla; el indicador es deliberadamente mudo. */
+
   label?: string;
 }
 

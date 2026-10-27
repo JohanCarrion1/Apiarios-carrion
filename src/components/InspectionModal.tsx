@@ -29,7 +29,7 @@ export interface InspectionDraft {
 interface InspectionModalProps {
   open: boolean;
   hives: Hive[];
-  /** Inspecciones guardadas: el formulario arranca con los valores de la última de cada unidad. */
+
   inspections?: Inspection[];
   initialHive: string;
   onClose: () => void;
@@ -78,7 +78,7 @@ function Slider({
       <div
         className="slider-zona"
         onPointerDown={(e) => {
-          if (e.target instanceof HTMLInputElement) return; // arrastre del pulgar: nativo
+          if (e.target instanceof HTMLInputElement) return; 
           toqueRef.current = { x: e.clientX, y: e.clientY };
         }}
         onPointerUp={(e) => {
@@ -89,7 +89,7 @@ function Slider({
           const input = inputRef.current;
           if (!input) return;
           const r = input.getBoundingClientRect();
-          const pulgar = 26; // ancho del pulgar: el recorrido útil lo descuenta
+          const pulgar = 26; 
           const ratio = Math.min(1, Math.max(0, (e.clientX - r.left - pulgar / 2) / (r.width - pulgar)));
           const crudo = Math.round((ratio * max) / step) * step;
           const decimales = step < 1 ? 1 : 0;
@@ -137,7 +137,6 @@ export default function InspectionModal({ open, hives, inspections = [], initial
 
   useScrollLock(open);
 
-  // Fecha de la inspección guardada que sirvió de base (null = valores por defecto).
   const [baseFecha, setBaseFecha] = useState<string | null>(null);
 
   const inspeccionesRef = useRef(inspections);
@@ -291,7 +290,6 @@ export default function InspectionModal({ open, hives, inspections = [], initial
     setSubmitting(false);
   };
 
-  // Log para debug de fotos
   useEffect(() => {
     console.log('📸 [INSPECTION] Estado de fotos actualizado:', photos.length, 'fotos');
   }, [photos]);
@@ -386,7 +384,6 @@ export default function InspectionModal({ open, hives, inspections = [], initial
                     </div>
                   </div>
 
-                  {/* Colonia huérfana */}
                   <label
                     className={`flex cursor-pointer select-none items-center gap-3 rounded-xl border px-3.5 py-2.5 text-sm transition-all ${
                       orphanColony
@@ -429,7 +426,6 @@ export default function InspectionModal({ open, hives, inspections = [], initial
                   </div>
                 </div>
 
-                {/* SECCIÓN: Capacidad (Nido) */}
                 <div className="space-y-5 rounded-xl border border-line bg-ink/50 p-5">
                   <p className="font-mono text-[10px] uppercase tracking-widest text-husk">Capacidad (Nido)</p>
                   <Slider label="Cuadros montados (capacidad total)" value={framesMounted} max={maxCuadros} unit=" cuadros" onChange={setFramesMounted} />
@@ -443,7 +439,6 @@ export default function InspectionModal({ open, hives, inspections = [], initial
                   </div>
                 </div>
 
-                {/* SECCIÓN: Salud de la Reina */}
                 <div>
                   <span className="mb-2 block font-mono text-[10px] uppercase tracking-widest text-husk">Salud de la reina</span>
                   <div className="mb-2 flex items-center justify-between">
@@ -509,7 +504,6 @@ export default function InspectionModal({ open, hives, inspections = [], initial
                   />
                 </div>
 
-                {/* SECCIÓN: Estructura */}
                 <div>
                   <span className="mb-2 block font-mono text-[10px] uppercase tracking-widest text-husk">Estructura</span>
                   <span className="mb-2 block text-xs text-husk">¿Tiene sobre-nido / alza?</span>
@@ -545,7 +539,6 @@ export default function InspectionModal({ open, hives, inspections = [], initial
                   />
                 </div>
 
-                {/* Sección de Fotos */}
                 <div className="border-t border-line pt-6">
                   <InspectionPhotoUploader
                     ref={photoUploaderRef}

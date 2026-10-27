@@ -290,7 +290,6 @@ export default function InventorySection({ items, onChange, onShowToast }: Props
         }
       />
 
-      {/* Filtros */}
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap gap-2">
           {CATEGORY_ORDER.map((cat) => {
@@ -335,7 +334,6 @@ export default function InventorySection({ items, onChange, onShowToast }: Props
         </div>
       </div>
 
-      {/* Lista agrupada por categoría */}
       {grouped.length === 0 ? (
         <div className="card p-10 text-center">
           <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-pane2 text-honey">
@@ -419,7 +417,7 @@ export default function InventorySection({ items, onChange, onShowToast }: Props
         ))
       )}
 
-      {/* ---------- Modal: nuevo / editar ítem ---------- */}
+      { }
       <AnimatePresence>
         {showForm && (
           <ModalShell onClose={closeForm} title={editingItem ? 'Editar ítem' : 'Nuevo ítem'}>
@@ -569,7 +567,6 @@ export default function InventorySection({ items, onChange, onShowToast }: Props
         )}
       </AnimatePresence>
 
-      {/* ---------- Modal: detalle del ítem ---------- */}
       <AnimatePresence>
         {detailItem && (
           <DetailView
@@ -584,7 +581,6 @@ export default function InventorySection({ items, onChange, onShowToast }: Props
         )}
       </AnimatePresence>
 
-      {/* ---------- Modal: registrar movimiento ---------- */}
       <AnimatePresence>
         {movementItem && (
           <MovementModal
@@ -597,8 +593,6 @@ export default function InventorySection({ items, onChange, onShowToast }: Props
     </div>
   );
 }
-
-/* ---------- Shell de modal reutilizable ---------- */
 
 function ModalShell({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
   useScrollLock(true);
@@ -659,8 +653,6 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
   );
 }
 
-/* ---------- Modal: detalle del ítem ---------- */
-
 function DetailView({
   item,
   onEdit,
@@ -686,7 +678,7 @@ function DetailView({
   return (
     <ModalShell onClose={onClose} title={item.nombre}>
       <div className="space-y-5">
-        {/* Resumen */}
+
         <div className="rounded-xl border border-line bg-ink/40 p-4">
           <div className="flex items-center justify-between gap-3">
             <div>
@@ -721,7 +713,6 @@ function DetailView({
           {item.notas && <p className="mt-2 text-xs text-husk">📝 {item.notas}</p>}
         </div>
 
-        {/* Acciones */}
         <div className="grid grid-cols-3 gap-2">
           <button
             onClick={onRegisterMovement}
@@ -743,7 +734,6 @@ function DetailView({
           </button>
         </div>
 
-        {/* Historial de movimientos */}
         <div>
           <p className="tick-label mb-3">Historial de movimientos</p>
           {item.movimientos.length === 0 ? (
@@ -793,8 +783,6 @@ function DetailView({
     </ModalShell>
   );
 }
-
-/* ---------- Modal: registro de movimiento ---------- */
 
 function MovementModal({
   item,

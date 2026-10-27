@@ -1,8 +1,5 @@
 import { proveedorIA, type ProveedorIAId } from '../services/aiAssistant';
 
-/**
- * Icono real (emoji) de una IA, tal como está definido en AI_PROVEEDORES.
- */
 export default function IaIcono({ id, tam = 20 }: { id: ProveedorIAId; tam?: number }) {
   return (
     <span

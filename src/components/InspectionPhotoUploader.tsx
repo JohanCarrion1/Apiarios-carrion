@@ -13,7 +13,7 @@ interface InspectionPhotoUploaderProps {
   maxPhotos?: number;
   disabled?: boolean;
   onUploadingChange?: (uploading: boolean) => void;
-  /** Código de la colmena/núcleo/fecundador: las fotos se guardan en su propia carpeta. */
+
   unidad?: string;
 }
 

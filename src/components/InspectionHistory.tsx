@@ -14,7 +14,7 @@ import { backdropVariants, modalVariants, lightboxImageVariants } from '../lib/m
 
 export interface InspectionHistoryItem {
   id: string;
-  date: string; // ISO
+  date: string; 
   queenSeen?: boolean | null;
   brood?: number | null;
   honey?: number | null;
@@ -23,7 +23,7 @@ export interface InspectionHistoryItem {
   calm?: number | null;
   note?: string;
   fotos?: PhotoData[];
-  photos?: string[]; // URLs de Firebase Storage
+  photos?: string[]; 
   aiAnalysis?: AnalisisFotos;
 }
 
@@ -82,9 +82,9 @@ export default function InspectionHistory({
   const [openId, setOpenId] = useState<string | null>(null);
   const [lightbox, setLightbox] = useState<LightboxState | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
-  // Inspección completa pendiente de confirmar (las fotos usan confirmDeleteId)
+
   const [inspectionToDelete, setInspectionToDelete] = useState<InspectionHistoryItem | null>(null);
-  // Cuántas inspecciones se muestran (paginación progresiva)
+
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
 
   useScrollLock(!!lightbox || !!inspectionToDelete);
@@ -94,7 +94,6 @@ export default function InspectionHistory({
     [inspections],
   );
 
-  // Si se registra o se elimina una inspección, la lista vuelve a las 20 últimas.
   useEffect(() => {
     setVisibleCount(PAGE_SIZE);
   }, [inspections.length]);
@@ -141,7 +140,7 @@ export default function InspectionHistory({
 
   return (
     <div className="space-y-1">
-      {/* Encabezado en UNA línea: título + contador + triángulo que rota; cerrado por defecto */}
+
       <button
         onClick={() => setSectionOpen((o) => !o)}
         className="flex w-full items-center justify-between gap-2 py-1 text-left transition-colors hover:text-cream"
@@ -174,7 +173,7 @@ export default function InspectionHistory({
         <div className={`accordion-grid ${sectionOpen ? 'open' : ''}`}>
           {sectionOpen && (
             <div>
-              {/* Nivel 1: fechas compactas, una en cada línea */}
+
               <div className="divide-y divide-line/70">
                 {visible.map((i) => {
                   const isOpen = openId === i.id;
@@ -182,7 +181,7 @@ export default function InspectionHistory({
                   const dataLine = renderMetricLine(i);
                   return (
                     <div key={i.id}>
-                      {/* div (no button) para poder anidar la caneca sin HTML inválido */}
+
                       <div
                         role="button"
                         tabIndex={0}
@@ -229,7 +228,6 @@ export default function InspectionHistory({
                 })}
               </div>
 
-              {/* Paginación: "Ver más" (y "Ver menos" si está expandido) */}
               {(remaining > 0 || canCollapse) && (
                 <div className="mt-2 flex flex-wrap items-center justify-center gap-2">
                   {remaining > 0 && (
@@ -259,7 +257,7 @@ export default function InspectionHistory({
                 </div>
               )}
 
-              {/* Fotos viejas no asociadas a inspecciones */}
+              { }
               {loosePhotos.length > 0 && (
                 <div className="mt-2 border-t border-line/60 pt-2">
                   <p className="mb-2 flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-husk">
@@ -324,7 +322,7 @@ export default function InspectionHistory({
                     <IconX className="h-4 w-4" />
                   </button>
                 </div>
-                {/* a) Notas / observaciones */}
+
                 <div>
                   <p className="mb-1 font-mono text-xs uppercase tracking-wider text-husk">Observaciones</p>
                   {i.note?.trim() ? (
@@ -334,13 +332,11 @@ export default function InspectionHistory({
                   )}
                 </div>
 
-                {/* b) Datos en una línea */}
                 {dataLine !== '' && <p className="text-sm font-medium leading-relaxed text-cream/90">{dataLine}</p>}
 
-                {/* IA: lo que vio en las fotos */}
+                { }
                 <AnalisisIA analisis={i.aiAnalysis} />
 
-                {/* c) Imágenes de esa inspección */}
                 {photos.length > 0 && (
                   <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-6">
                     {photos.map((photo, idx) => (
@@ -379,7 +375,7 @@ export default function InspectionHistory({
           );
         })()}
 
-      {/* Confirmación para eliminar la inspección completa */}
+      { }
       <AnimatePresence>
         {inspectionToDelete && (
           <motion.div
@@ -432,7 +428,6 @@ export default function InspectionHistory({
         )}
       </AnimatePresence>
 
-      {/* Lightbox */}
       <AnimatePresence>
         {lightbox && currentPhoto && (
           <motion.div
@@ -443,7 +438,7 @@ export default function InspectionHistory({
             className="fixed inset-0 z-[200] flex flex-col items-center justify-center bg-black/95 touch-none"
             onClick={() => setLightbox(null)}
           >
-            {/* Barra superior */}
+
             <div className="absolute left-0 right-0 top-0 z-10 flex items-center justify-between p-4">
               <p className="font-mono text-xs text-white/80">{formatPhotoDateTime(currentPhoto.timestamp)}</p>
               <div className="flex items-center gap-2">
@@ -476,7 +471,6 @@ export default function InspectionHistory({
               </div>
             </div>
 
-            {/* Navegación izquierda */}
             {lightbox.photos.length > 1 && (
               <button
                 onClick={(e) => {
@@ -491,7 +485,7 @@ export default function InspectionHistory({
               </button>
             )}
 
-            {/* Imagen */}
+            { }
             <motion.img
               key={currentPhoto.id}
               variants={lightboxImageVariants}
@@ -504,7 +498,6 @@ export default function InspectionHistory({
               onClick={(e) => e.stopPropagation()}
             />
 
-            {/* Navegación derecha */}
             {lightbox.photos.length > 1 && (
               <button
                 onClick={(e) => {
@@ -519,14 +512,14 @@ export default function InspectionHistory({
               </button>
             )}
 
-            {/* Contador */}
+            { }
             {lightbox.photos.length > 1 && (
               <div className="absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full bg-white/10 px-4 py-2 font-mono text-sm text-white backdrop-blur-sm">
                 {lightbox.index + 1} / {lightbox.photos.length}
               </div>
             )}
 
-            {/* Confirmación de eliminación */}
+            { }
             <AnimatePresence>
               {confirmDeleteId && (
                 <motion.div
