@@ -50,7 +50,6 @@ interface ResponsiveHeaderProps {
   inventoryAlertsCount?: number;
 }
 
-/* Ícono inline de engranaje (administración / ajustes). */
 const GearIcon = ({ className = '' }: { className?: string }) => (
   <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24">
     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
@@ -82,7 +81,6 @@ export function ResponsiveHeader({ onNavigate, onSettings, onHome, onChangeSecti
     return () => mql.removeEventListener('change', onChange);
   }, []);
 
-  // Cerrar el menú con la tecla Escape
   useEffect(() => {
     const handleEscape = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -93,7 +91,6 @@ export function ResponsiveHeader({ onNavigate, onSettings, onHome, onChangeSecti
     return () => window.removeEventListener('keydown', handleEscape);
   }, []);
 
-  // Cerrar el modal de confirmación con la tecla Escape
   useEffect(() => {
     if (!showLogoutConfirm) return;
     const handleEscape = (e: KeyboardEvent) => {
@@ -113,10 +110,10 @@ export function ResponsiveHeader({ onNavigate, onSettings, onHome, onChangeSecti
 
   return (
     <>
-      {/* Header */}
+
       <header className={`sticky top-0 z-30 bg-pane/95 backdrop-blur-md border-b border-line ${isStandalone ? 'pwa-standalone-header' : ''}`}>
         <div className="flex items-center justify-between px-4 py-3 sm:px-6 lg:px-12 xl:px-16">
-          {/* Logo — clic lleva al dashboard */}
+
           <motion.button
             onClick={() => {
               if (user?.uid) saveUltimaVista('/dashboard', user.uid);
@@ -133,7 +130,6 @@ export function ResponsiveHeader({ onNavigate, onSettings, onHome, onChangeSecti
             <Logo variant="compact-inline" label={BRANDING.nombreEmpresa} />
           </motion.button>
 
-          {/* Botón "Volver a inicio" (SIEMPRE visible para todos) + Campana + Foto + Hamburguesa */}
           <div className="ml-auto flex shrink-0 items-center gap-2">
             {onHome && (
               <motion.button
@@ -162,7 +158,7 @@ export function ResponsiveHeader({ onNavigate, onSettings, onHome, onChangeSecti
               </motion.button>
             )}
 
-            {/* Campana de notificaciones: siempre visible (sin avisos muestra «No hay notificaciones») */}
+            { }
             {onMarkAsRead && onMarkAllAsRead && onNotificationClick && (
               <NotificationBell
                 notifications={notifications}
@@ -172,7 +168,7 @@ export function ResponsiveHeader({ onNavigate, onSettings, onHome, onChangeSecti
               />
             )}
 
-            {/* Foto de perfil (siempre visible) */}
+            { }
             {user?.photoURL ? (
               <img
                 src={user.photoURL}
@@ -214,11 +210,10 @@ export function ResponsiveHeader({ onNavigate, onSettings, onHome, onChangeSecti
         </div>
       </header>
 
-      {/* Menu Overlay - Available on all devices */}
       <AnimatePresence>
         {isMenuOpen && (
           <>
-            {/* Backdrop */}
+
             <motion.div
               variants={backdropVariants}
               initial="hidden"
@@ -228,7 +223,6 @@ export function ResponsiveHeader({ onNavigate, onSettings, onHome, onChangeSecti
               className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm touch-none"
             />
 
-            {/* Menu Panel - Mini ventana lateral */}
             <motion.div
               variants={drawerVariants}
               initial="hidden"
@@ -240,7 +234,7 @@ export function ResponsiveHeader({ onNavigate, onSettings, onHome, onChangeSecti
               aria-label="Menú de navegación"
             >
               <div className="flex flex-col h-full">
-                {/* Header with Close Button */}
+
                 <div className="flex items-center justify-between p-6 border-b border-line">
                   <h2 className="font-display text-xl font-bold text-cream">Menú</h2>
                   <motion.button
@@ -257,10 +251,9 @@ export function ResponsiveHeader({ onNavigate, onSettings, onHome, onChangeSecti
                   </motion.button>
                 </div>
 
-                {/* User Profile Section */}
                 <div className="p-6 border-b border-line bg-gradient-to-br from-honey/5 to-transparent">
                   <div className="flex items-center gap-4">
-                    {/* Avatar */}
+
                     {user?.photoURL ? (
                       <img
                         src={user.photoURL}
@@ -274,7 +267,7 @@ export function ResponsiveHeader({ onNavigate, onSettings, onHome, onChangeSecti
                         </span>
                       </div>
                     )}
-                    {/* User Info + badge de rol */}
+                    { }
                     <div className="flex-1 min-w-0">
                       <p className="text-lg font-semibold text-cream truncate">
                         {user?.displayName || 'Usuario'}
@@ -295,9 +288,8 @@ export function ResponsiveHeader({ onNavigate, onSettings, onHome, onChangeSecti
                   </div>
                 </div>
 
-                {/* Navigation Menu Items */}
                 <nav className="flex-1 overflow-y-auto p-4 space-y-1">
-                  {/* SECCIONES DEL DASHBOARD */}
+
                   {menuItems.map((item, index) => {
                     const isActive = activeSection === item.id;
                     const IconComponent = item.icon;
@@ -319,7 +311,7 @@ export function ResponsiveHeader({ onNavigate, onSettings, onHome, onChangeSecti
                         whileHover={{ x: 4 }}
                         whileTap={{ scale: TAP_SCALE, transition: SPRING_TAP }}
                       >
-                        {/* Indicador de opción activa */}
+
                         <motion.div
                           className="absolute left-0 top-0 bottom-0 w-1 bg-honey"
                           initial={{ scaleY: 0 }}
@@ -327,11 +319,11 @@ export function ResponsiveHeader({ onNavigate, onSettings, onHome, onChangeSecti
                           transition={{ duration: 0.2 }}
                           style={{ originY: 0.5 }}
                         />
-                        {/* Icono */}
+
                         <IconComponent className="w-5 h-5 flex-shrink-0" />
-                        {/* Label */}
+
                         <span className="relative z-10 flex-1">{item.label}</span>
-                        {/* Badge de inventario */}
+
                         {item.id === 'inventario' && inventoryAlertsCount > 0 && (
                           <span className="relative z-10 rounded-full bg-coral px-2 py-0.5 text-[10px] font-bold text-ink">
                             {inventoryAlertsCount}
@@ -342,7 +334,6 @@ export function ResponsiveHeader({ onNavigate, onSettings, onHome, onChangeSecti
                   })}
                 </nav>
 
-                {/* Actions Section */}
                 <div className="p-4 border-t border-line space-y-2">
                   {onSettings && (
                     <motion.button
@@ -379,7 +370,6 @@ export function ResponsiveHeader({ onNavigate, onSettings, onHome, onChangeSecti
         )}
       </AnimatePresence>
 
-      {/* Logout Confirmation Modal */}
       <AnimatePresence>
         {showLogoutConfirm && (
           <motion.div
@@ -391,13 +381,12 @@ export function ResponsiveHeader({ onNavigate, onSettings, onHome, onChangeSecti
             aria-modal="true"
             role="dialog"
           >
-            {/* Backdrop - tapa TODA la pantalla */}
+
             <motion.div
               className="absolute inset-0 bg-black/80 backdrop-blur-sm touch-none"
               onClick={() => setShowLogoutConfirm(false)}
             />
 
-            {/* Modal - centrado encima del backdrop */}
             <div className="card relative p-6 max-w-sm w-full" onClick={(e) => e.stopPropagation()}>
               <h3 className="font-display text-xl font-bold text-cream mb-2">¿Deseas cerrar sesión?</h3>
               <p className="text-sm text-husk mb-6">Tu sesión actual se cerrará y deberás iniciar sesión nuevamente.</p>

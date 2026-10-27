@@ -21,14 +21,14 @@ export default function SettingsPage({ onClose }: SettingsPageProps) {
   useScrollLock(true);
 
   useEffect(() => {
-    // Calcular almacenamiento usado
+
     let total = 0;
     for (let key in localStorage) {
       if (localStorage.hasOwnProperty(key)) {
         total += localStorage[key].length + key.length;
       }
     }
-    setStorageUsed(Math.round(total / 1024)); // en KB
+    setStorageUsed(Math.round(total / 1024)); 
   }, []);
 
   const sections = [
@@ -44,7 +44,7 @@ export default function SettingsPage({ onClose }: SettingsPageProps) {
   ];
 
   const handleExportData = () => {
-    // Exportar TODOS los datos del usuario (todas las claves versionadas)
+
     const data = exportUserData();
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
@@ -63,7 +63,7 @@ export default function SettingsPage({ onClose }: SettingsPageProps) {
     reader.onload = (event) => {
       try {
         const data = JSON.parse(event.target?.result as string);
-        // Confirmación: esto reemplazará los datos actuales
+
         if (!window.confirm(t('settings.data.confirmImport'))) {
           return;
         }
@@ -95,7 +95,7 @@ export default function SettingsPage({ onClose }: SettingsPageProps) {
   };
 
   const handleDeleteAllData = () => {
-    // Doble confirmación antes de borrar TODOS los datos
+
     if (!window.confirm(t('settings.data.confirmDelete'))) return;
     const confirmation = prompt(t('settings.data.typeToConfirm'));
     if (confirmation === 'BORRAR' || confirmation === 'DELETE') {
@@ -498,7 +498,6 @@ export default function SettingsPage({ onClose }: SettingsPageProps) {
               </div>
             </div>
 
-            {/* Configuración de alertas del calendario */}
             <div className="p-4 bg-ink/50 rounded-lg space-y-4">
               <div>
                 <label className="block text-sm font-medium text-cream/80 mb-2">
@@ -772,7 +771,7 @@ export default function SettingsPage({ onClose }: SettingsPageProps) {
       className="fixed inset-0 z-50 bg-ink/95 overflow-y-auto"
     >
       <div className="w-full p-4 sm:p-6 lg:p-8">
-        {/* Header */}
+
         <div className="flex items-center justify-between mb-8">
           <h1 className="text-3xl font-bold text-cream">{t('settings.title')}</h1>
           <motion.button
@@ -786,7 +785,7 @@ export default function SettingsPage({ onClose }: SettingsPageProps) {
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
-          {/* Sidebar - Desktop */}
+
           <div className="hidden lg:block">
             <div className="sticky top-6 space-y-2">
               {sections.map((section) => (
@@ -807,7 +806,6 @@ export default function SettingsPage({ onClose }: SettingsPageProps) {
             </div>
           </div>
 
-          {/* Mobile - Accordion */}
           <div className="lg:hidden space-y-2 mb-6">
             {sections.map((section) => (
               <motion.button
@@ -826,7 +824,6 @@ export default function SettingsPage({ onClose }: SettingsPageProps) {
             ))}
           </div>
 
-          {/* Content */}
           <div className="lg:col-span-3">
             <motion.div
               key={activeSection}

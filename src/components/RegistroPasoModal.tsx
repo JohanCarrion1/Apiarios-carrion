@@ -13,7 +13,7 @@ import MarcoInjertoDiagrama from './MarcoInjertoDiagrama';
 interface Props {
   lot: BreedingLot;
   paso: Paso;
-  /** Etiqueta de la colonia donante, solo para el encabezado. */
+
   donante: string;
   onClose: () => void;
   onConfirm: (cantidad: number, fechaISO: string, notas: string, estadosMarco?: EstadoCelda[]) => void;
@@ -21,7 +21,6 @@ interface Props {
 
 const hoy = () => format(new Date(), 'yyyy-MM-dd');
 
-/** Formulario único para registrar cada etapa del lote: conteo real + fecha real. */
 export default function RegistroPasoModal({ lot, paso, donante, onClose, onConfirm }: Props) {
   useScrollLock(true);
   const esAceptacion = paso.id === 'aceptacion';
@@ -47,7 +46,7 @@ export default function RegistroPasoModal({ lot, paso, donante, onClose, onConfi
     if (!fecha) return setError('Elige la fecha del registro');
     if (fecha < inicio) return setError('La fecha no puede ser anterior al inicio del lote');
     if (fecha > hoy()) return setError('La fecha no puede ser futura');
-    // Validación biológica: cada etapa tiene su día mínimo desde el injerto (día 1).
+
     const minBio = (offset: number) =>
       format(new Date(new Date(inicio + 'T12:00:00').getTime() + offset * 86400000), 'yyyy-MM-dd');
     if (paso.id === 'aceptacion' && fecha < minBio(2)) return setError('La aceptación se revisa recién a partir del día 3');
@@ -101,7 +100,7 @@ export default function RegistroPasoModal({ lot, paso, donante, onClose, onConfi
             max={paso.max}
             value={cantidad}
             onChange={(e) => {
-              // Nunca pasa del tope ni baja de 0: se recorta al escribir.
+
               const v = e.target.value;
               if (v === '') setCantidad('');
               else {

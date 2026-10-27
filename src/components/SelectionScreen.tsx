@@ -127,7 +127,6 @@ export default function SelectionScreen() {
     }
   };
 
-  // Resuelve el destino de ultima_vista validando que el apiario exista.
   const resolveVistaTarget = (vista: string): string | null => {
     if (vista === "/seleccionar") return "/seleccionar";
     if (vista === "/tienda") return "/tienda";
@@ -159,38 +158,38 @@ export default function SelectionScreen() {
   }, [user?.uid]);
 
   const handleSelectStore = () => {
-    // Guardar elección en localStorage
+
     saveLastSelection("store");
     saveUltimaVista("/tienda", user?.uid);
     navigate("/tienda");
   };
 
   const handleSelectHives = () => {
-    // Obtener lista de apiarios del usuario
+
     const apiarios = loadApiaries(user?.uid || "anonymous");
     let target = "/dashboard";
 
     if (apiarios.length === 0) {
-      // No hay apiarios, entrar al dashboard que muestra el onboarding de creación
+
       saveLastSelection("hives");
     } else {
-      // Hay apiarios, verificar si hay último usado
+
       const lastActiveId = loadLastActiveApiaryId(user?.uid || "anonymous");
 
       if (lastActiveId) {
-        // Verificar que el último apiario aún existe
+
         const lastApiario = apiarios.find((a: any) => a.id === lastActiveId);
         if (lastApiario) {
-          // El último apiario existe, ir directamente al dashboard
+
           target = `/dashboard/${lastActiveId}`;
         } else {
-          // El último apiario ya no existe, usar el primero
+
           const firstApiario = apiarios[0];
           saveLastActiveApiaryId(firstApiario.id);
           target = `/dashboard/${firstApiario.id}`;
         }
       } else {
-        // No hay último apiario guardado, usar el primero
+
         const firstApiario = apiarios[0];
         saveLastActiveApiaryId(firstApiario.id);
         target = `/dashboard/${firstApiario.id}`;
@@ -229,7 +228,6 @@ export default function SelectionScreen() {
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const [cerrando, setCerrando] = useState(false);
 
-  // Escape cierra el modal (mismo comportamiento que el del dashboard).
   useEffect(() => {
     if (!showLogoutConfirm) return;
     const handleEscape = (e: KeyboardEvent) => {
@@ -261,7 +259,7 @@ export default function SelectionScreen() {
   return (
 
     <div className="relative flex min-h-dvh w-full justify-center overflow-x-hidden bg-ink">
-      {/* Fondo rediseñado: luz de miel, panal con desvanecido y abejas vivas */}
+
       <SelectionBackdrop fixed />
       <LivingHive />
 
@@ -304,7 +302,7 @@ export default function SelectionScreen() {
 
       <div className="relative z-10 m-auto flex w-full max-w-6xl items-center justify-center px-4 py-10 sm:py-14">
         <div className="w-full">
-          {/* Header */}
+
           <div className="text-center mb-12">
             <motion.div
               initial={{ scale: 0.8, opacity: 0 }}
@@ -335,7 +333,6 @@ export default function SelectionScreen() {
             </motion.p>
           </div>
 
-          {/* Aviso de acceso denegado (redirección desde rutas exclusivas) */}
           {deniedVisible && deniedMessage && (
             <motion.div
               initial={{ opacity: 0, y: -12 }}
@@ -383,9 +380,9 @@ export default function SelectionScreen() {
             </motion.div>
           )}
 
-          {/* Tarjetas de selección */}
+          { }
           <div className="flex flex-wrap justify-center gap-5 sm:gap-6">
-            {/* Tienda */}
+
             <motion.button
               onClick={handleSelectStore}
               initial={{ opacity: 0, x: -30 }}
@@ -445,7 +442,6 @@ export default function SelectionScreen() {
               </div>
             </motion.button>
 
-            {/* Control de Colmenas */}
             <motion.button
               onClick={handleSelectHives}
               initial={{ opacity: 0, x: 30 }}
@@ -503,7 +499,6 @@ export default function SelectionScreen() {
               </div>
             </motion.button>
 
-            {/* Finanzas (todos los usuarios) */}
             <motion.button
               onClick={handleSelectFinanzas}
               initial={{ opacity: 0, y: 30 }}
@@ -539,7 +534,6 @@ export default function SelectionScreen() {
               </div>
             </motion.button>
 
-            {/* Cotizaciones (exclusivo de administradores) */}
             {isAdmin && (
               <motion.button
                 onClick={handleSelectCotizaciones}
@@ -587,7 +581,7 @@ export default function SelectionScreen() {
               </motion.button>
             )}
 
-            {/* Catálogo (exclusivo de administradores) */}
+            { }
             {isAdmin && (
               <motion.button
                 onClick={handleSelectCatalogo}
@@ -635,7 +629,7 @@ export default function SelectionScreen() {
               </motion.button>
             )}
 
-            {/* Pedidos (exclusivo de administradores) */}
+            { }
             {isAdmin && (
               <motion.button
                 onClick={handleSelectPedidos}
@@ -646,7 +640,7 @@ export default function SelectionScreen() {
                 whileTap={{ scale: 0.98 }}
                 className="card relative w-full md:w-[calc(50%-0.75rem)] lg:w-[calc(33.333%-1rem)] p-6 sm:p-8 text-left group cursor-pointer border-2 border-transparent hover:border-honey/50 active:border-honey transition-all"
               >
-                {/* Badge rojo de pedidos pendientes */}
+
                 {pendientesCount > 0 && (
                   <span className="absolute -right-2 -top-2 flex h-9 min-w-9 items-center justify-center rounded-full bg-coral px-2.5 text-sm font-black text-ink shadow-[0_6px_16px_rgba(0,0,0,.35)]">
                     {pendientesCount > 99 ? "99+" : pendientesCount}
@@ -692,7 +686,6 @@ export default function SelectionScreen() {
             )}
           </div>
 
-          {/* Footer info */}
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -728,13 +721,12 @@ export default function SelectionScreen() {
             aria-modal="true"
             role="dialog"
           >
-            {/* Backdrop - tapa TODA la pantalla */}
+
             <motion.div
               className="absolute inset-0 bg-black/80 backdrop-blur-sm touch-none"
               onClick={() => setShowLogoutConfirm(false)}
             />
 
-            {/* Modal - centrado encima del backdrop */}
             <div
               className="card relative p-6 max-w-sm w-full"
               onClick={(e) => e.stopPropagation()}

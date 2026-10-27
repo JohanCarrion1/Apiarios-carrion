@@ -1,4 +1,3 @@
-// Modal "Generar QR / Imprimir" de una colmena, núcleo o fecundador.
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import QRCode from 'qrcode';
@@ -10,13 +9,12 @@ import Portal from './Portal';
 
 interface Props {
   unidad: QrEntidad | null;
-  tipo: TipoUnidad; // "Colmena" | "Núcleo" | "Fecundador"
+  tipo: TipoUnidad; 
   etiqueta: string;
   apiario?: string;
   onCerrar: () => void;
 }
 
-/** Imagen lista para pegar en la caja: QR + código grande + nombre del apiario. */
 async function componerEtiqueta(
   unidad: QrEntidad,
   tipo: TipoUnidad,

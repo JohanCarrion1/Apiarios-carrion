@@ -49,8 +49,7 @@ export default function SettingsModal({
     navigator.geolocation.getCurrentPosition(
       async (position) => {
         const { latitude, longitude } = position.coords;
-        
-        // Obtener nombre de ubicación usando reverse geocoding
+
         try {
           const response = await fetch(
             `https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}`
@@ -105,7 +104,7 @@ export default function SettingsModal({
         className="card flex max-h-[80vh] w-full max-w-2xl flex-col overflow-hidden shadow-2xl touch-auto"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Header */}
+
         <div className="flex items-center justify-between border-b border-line p-6">
           <h2 className="font-display text-2xl font-bold text-cream">Ajustes</h2>
           <button
@@ -116,9 +115,8 @@ export default function SettingsModal({
           </button>
         </div>
 
-        {/* Content */}
         <div className="flex-1 space-y-8 overflow-y-auto p-6">
-          {/* Ubicación del Apiario */}
+
           <div>
             <h3 className="font-display text-lg font-semibold text-cream mb-4 flex items-center gap-2">
               <span>📍</span>
@@ -190,14 +188,13 @@ export default function SettingsModal({
             </div>
           </div>
 
-          {/* Configuración de Fotos */}
           <div>
             <h3 className="font-display text-lg font-semibold text-cream mb-4 flex items-center gap-2">
               <span>📷</span>
               Configuración de Fotos
             </h3>
             <div className="space-y-4">
-              {/* Toggle de fotos */}
+
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-cream font-medium">Permitir fotos en inspecciones</p>
@@ -222,7 +219,6 @@ export default function SettingsModal({
                 </button>
               </div>
 
-              {/* Calidad de compresión */}
               <div>
                 <label className="block text-husk text-sm mb-2">
                   Calidad de compresión
@@ -249,7 +245,6 @@ export default function SettingsModal({
                 </div>
               </div>
 
-              {/* Límite de fotos */}
               <div>
                 <label className="block text-husk text-sm mb-2">
                   Límite de fotos por inspección
@@ -279,7 +274,6 @@ export default function SettingsModal({
           </div>
         </div>
 
-        {/* Footer */}
         <div className="flex gap-3 border-t border-line p-6">
           <button
             onClick={onClose}

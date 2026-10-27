@@ -180,7 +180,7 @@ export default function QueenForm({
         )}
 
         <div className="space-y-5">
-          {/* Motivo del cambio (solo modo cambio) */}
+
           {mode === 'change' && (
             <div>
               <label className="block text-xs font-mono uppercase tracking-wider text-husk mb-2">Motivo del cambio</label>
@@ -201,7 +201,7 @@ export default function QueenForm({
             </div>
           )}
 
-          {/* Fecha de nacimiento */}
+          { }
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-mono uppercase tracking-wider text-husk mb-2">
@@ -215,7 +215,6 @@ export default function QueenForm({
               />
             </div>
 
-            {/* Origen */}
             <div>
               <label className="block text-xs font-mono uppercase tracking-wider text-husk mb-2">Origen</label>
               <div className="flex gap-2">
@@ -235,7 +234,6 @@ export default function QueenForm({
             </div>
           </div>
 
-          {/* Lote de cría */}
           {origen === 'lote' && (
             <div>
               <label className="block text-xs font-mono uppercase tracking-wider text-husk mb-2">
@@ -256,7 +254,7 @@ export default function QueenForm({
             </div>
           )}
 
-          {/* Color del año */}
+          { }
           <div>
             <label className="block text-xs font-mono uppercase tracking-wider text-husk mb-2">
               Color del año
@@ -283,7 +281,6 @@ export default function QueenForm({
             </div>
           </div>
 
-          {/* Línea genética */}
           <div>
             <label className="block text-xs font-mono uppercase tracking-wider text-husk mb-2">
               Línea genética <span className="normal-case text-husk/60">(opcional)</span>
@@ -297,7 +294,6 @@ export default function QueenForm({
             />
           </div>
 
-          {/* Características */}
           <div>
             <label className="block text-xs font-mono uppercase tracking-wider text-husk mb-2">
               Características
@@ -331,7 +327,6 @@ export default function QueenForm({
             </div>
           </div>
 
-          {/* Notas */}
           <div>
             <label className="block text-xs font-mono uppercase tracking-wider text-husk mb-2">
               Notas <span className="normal-case text-husk/60">(opcional)</span>
@@ -345,7 +340,6 @@ export default function QueenForm({
             />
           </div>
 
-          {/* Acciones */}
           <div className="flex gap-2 pt-2">
             <motion.button
               onClick={handleSubmit}

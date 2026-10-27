@@ -95,7 +95,7 @@ export default function RecurringTaskForm({ onClose, onCreate }: RecurringTaskFo
 
           <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
             <div className="flex-1 space-y-6 overflow-y-auto px-6 py-5">
-            {/* Título */}
+
             <div>
               <label className="block text-sm font-medium text-cream mb-2">Título *</label>
               <input
@@ -108,7 +108,6 @@ export default function RecurringTaskForm({ onClose, onCreate }: RecurringTaskFo
               />
             </div>
 
-            {/* Descripción */}
             <div>
               <label className="block text-sm font-medium text-cream mb-2">Descripción</label>
               <textarea
@@ -120,7 +119,6 @@ export default function RecurringTaskForm({ onClose, onCreate }: RecurringTaskFo
               />
             </div>
 
-            {/* Presets de recurrencia */}
             <div>
               <label className="block text-sm font-medium text-cream mb-2">
                 Frecuencia
@@ -144,7 +142,6 @@ export default function RecurringTaskForm({ onClose, onCreate }: RecurringTaskFo
               </div>
             </div>
 
-            {/* Intervalo personalizado */}
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs text-husk mb-1">Cada X días</label>
@@ -171,7 +168,6 @@ export default function RecurringTaskForm({ onClose, onCreate }: RecurringTaskFo
               </div>
             </div>
 
-            {/* Estación */}
             <div>
               <label className="block text-xs text-husk mb-1">Temporada (opcional)</label>
               <div className="grid grid-cols-2 gap-2">
@@ -196,7 +192,6 @@ export default function RecurringTaskForm({ onClose, onCreate }: RecurringTaskFo
               </div>
             </div>
 
-            {/* Opción de generación */}
             <div>
               <label className="block text-sm font-medium text-cream mb-2">
                 Instancias a generar
@@ -231,7 +226,6 @@ export default function RecurringTaskForm({ onClose, onCreate }: RecurringTaskFo
 
             </div>
 
-            {/* Botones */}
             <div className="flex gap-3 border-t border-line px-6 py-4">
               <motion.button
                 type="button"

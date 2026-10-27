@@ -7,9 +7,9 @@ export type QuantitySize = 'lg' | 'md' | 'sm';
 interface QuantityInputProps {
   value: number;
   onChange: (next: number) => void;
-  /** Mínimo permitido (por defecto 1). */
+
   min?: number;
-  /** Máximo permitido (stock). Omitir = sin límite superior. */
+
   max?: number;
   disabled?: boolean;
   size?: QuantitySize;
@@ -53,7 +53,7 @@ export default function QuantityInput({
   };
 
   const handleChange = (raw: string): void => {
-    // Solo dígitos enteros: ignorar espacios, signos, e/E, puntos, comas.
+
     if (!/^\d*$/.test(raw)) return;
     setDraft(raw);
     if (raw !== '') {
