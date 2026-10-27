@@ -39,8 +39,13 @@ const MAX_CHARS = 16_000;
 
 const dia = (iso?: string): string => {
   if (!iso) return 's/f';
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? String(iso).slice(0, 10) : d.toISOString().slice(0, 10);
+  const s = String(iso);
+  // Fecha calendario LOCAL del dispositivo (p. ej. Perú, UTC-5). Antes se usaba
+  // toISOString (UTC) y de tarde/noche las fechas se corrían un día.
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  const d = new Date(s);
+  if (Number.isNaN(d.getTime())) return s.slice(0, 10);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
 
 const ms = (iso?: string): number => {
@@ -124,11 +129,11 @@ export function construirContextoGlobal(d: DatosApp, ahora: Date = new Date()): 
     const equipo = h.equipamiento && h.equipamiento.alzas ? `, ${h.equipamiento.alzas} alza(s)` : '';
     const tendencia =
       u && prev ? ` (varroa antes ${prev.varroa}% el ${dia(prev.date)})` : '';
-    const dias = u ? Math.round((hoy - ms(u.date)) / DIA) : null;
+    const dias = u ? Math.floor((hoy - ms(u.date)) / DIA) : null;
     return `- ${h.code}${h.name ? ` "${h.name}"` : ''} [${tipo}, ${
       HIVE_STATUS_LABELS[h.status] ?? h.status
     }, ${reina}${equipo}] ${
-      u ? `última inspección hace ${dias} d: ${lineaInspeccion(u)}${tendencia}` : 'sin inspecciones registradas'
+      u ? `última inspección ${dias === 0 ? 'HOY' : `hace ${dias} d`}: ${lineaInspeccion(u)}${tendencia}` : 'sin inspecciones registradas'
     }${h.notes ? ` | notas: ${h.notes.replace(/\s+/g, ' ').slice(0, 120)}` : ''}`;
   });
   if (filas.length) {
