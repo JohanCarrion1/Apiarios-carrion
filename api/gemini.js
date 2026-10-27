@@ -25,6 +25,17 @@ const PROVEEDORES = {
     envKey: 'OPENROUTER_API_KEY',
     modelo: 'nvidia/nemotron-3.5-lightning:free',
   },
+  // NVIDIA directo (build.nvidia.com): gratis ~1000 consultas/mes con cuenta NVIDIA Developer.
+  'nemotron-omni': {
+    url: 'https://integrate.api.nvidia.com/v1/chat/completions',
+    envKey: 'NVIDIA_API_KEY',
+    modelo: 'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning',
+  },
+  'deepseek-v4-pro': {
+    url: 'https://integrate.api.nvidia.com/v1/chat/completions',
+    envKey: 'NVIDIA_API_KEY',
+    modelo: 'deepseek-ai/deepseek-v4-pro',
+  },
 };
 
 // Convierte el cuerpo formato Gemini a mensajes formato OpenAI.
@@ -265,6 +276,8 @@ export default async function handler(req, res) {
     'nemotron-ultra',
     'nemotron-vl',
     'nemotron-lightning',
+    'nemotron-omni',
+    'deepseek-v4-pro',
   ];
   const proveedor = PROVEEDORES_VALIDOS.includes(body.proveedor) ? body.proveedor : 'gemini';
   delete body.proveedor;
