@@ -13,7 +13,9 @@ export type ProveedorIAId =
   | 'qwen'
   | 'nemotron-ultra'
   | 'nemotron-vl'
-  | 'nemotron-lightning';
+  | 'nemotron-lightning'
+  | 'nemotron-omni'
+  | 'deepseek-v4-pro';
 
 export interface ProveedorIA {
   id: ProveedorIAId;
@@ -34,6 +36,11 @@ export const AI_PROVEEDORES: ProveedorIA[] = [
   { id: 'nemotron-vl', nombre: 'Nemotron VL', icono: '👁️', vision: true },
   // Nemotron 3.5 Lightning (30B MoE): rápido y ligero, solo texto.
   { id: 'nemotron-lightning', nombre: 'N. Lightning', icono: '⚡', vision: false },
+  // NVIDIA directo (build.nvidia.com, NVIDIA_API_KEY): gratis ~1000 consultas/mes.
+  // Nemotron 3 Nano Omni (30B MoE): omni-modal, ve fotos, video y audio.
+  { id: 'nemotron-omni', nombre: 'Nemotron Omni', icono: '🎧', vision: true },
+  // DeepSeek V4 Pro (1.6T MoE): razonamiento tope, contexto 1M, solo texto.
+  { id: 'deepseek-v4-pro', nombre: 'DeepSeek V4 Pro', icono: '🧠', vision: false },
 ];
 
 export const AI_PROVEEDOR_PREDETERMINADO: ProveedorIAId = 'gemini';
@@ -602,7 +609,11 @@ async function mensajeDeError(res: Response, nombreProveedor = 'Gemini'): Promis
   const t = texto.toLowerCase();
   if (t.includes('sin_sesion')) return 'Tu sesión expiró. Cierra sesión y vuelve a entrar.';
   if (res.status === 401) return 'La clave de esa IA no es válida. Revísala en Vercel.';
-  if (t.includes('falta mistral_api_key') || t.includes('falta openrouter_api_key')) return 'Esa IA aún no tiene su clave configurada en Vercel.';
+  if (
+    t.includes('falta mistral_api_key') ||
+    t.includes('falta openrouter_api_key') ||
+    t.includes('falta nvidia_api_key')
+  ) return 'Esa IA aún no tiene su clave configurada en Vercel.';
   if (t.includes('api key not valid') || t.includes('api_key_invalid') || t.includes('expired'))
     return 'La clave de ' + nombreProveedor + ' no es válida o venció. Revísala en Vercel.';
   if (res.status === 404 || t.includes('is not found') || t.includes('not supported'))
@@ -649,7 +660,7 @@ export async function ejecutarConsulta(
         const n = (m.imagenes ?? []).length;
         if (n === 0) return m;
         const nota =
-          '[El usuario adjuntó ' + n + ' foto(s) de su colmena, pero este modelo no puede ver imágenes; para analizarlas pídele que use una IA con visión (Gemini, Mistral, Qwen o Nemotron VL).]';
+          '[El usuario adjuntó ' + n + ' foto(s) de su colmena, pero este modelo no puede ver imágenes; para analizarlas pídele que use una IA con visión (Gemini, Mistral, Qwen, Nemotron VL u Omni).]';
         return { ...m, imagenes: undefined, texto: m.texto ? m.texto + '\n\n' + nota : nota };
       });
     }
