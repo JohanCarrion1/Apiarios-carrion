@@ -37,7 +37,7 @@ export default function BreedingForm({ hives, nuclei, onClose, onCreate }: Breed
   const celdasPorBarra = Math.min(MAX_CELDAS_POR_BARRA, Math.max(1, Math.round(Number(celdasTxt)) || CELDAS_POR_BARRA_PREDETERMINADO));
   const cantidadPortacupulas = barras * celdasPorBarra;
   const [fechaInicio, setFechaInicio] = useState<string>(toDateStr(new Date()));
-  const [fechaEnjauladoEstimada, setFechaEnjauladoEstimada] = useState<string>(toDateStr(addDays(new Date(), 10)));
+  const [fechaEnjauladoEstimada, setFechaEnjauladoEstimada] = useState<string>(toDateStr(addDays(new Date(), 8)));
   const [metodoRetiro, setMetodoRetiro] = useState<WithdrawalMethod>('enjaular');
   const [notas, setNotas] = useState<string>('');
   const [photos, setPhotos] = useState<PhotoData[]>([]);
@@ -54,7 +54,7 @@ export default function BreedingForm({ hives, nuclei, onClose, onCreate }: Breed
   const changeTipo = (nextTipo: BreedingType) => {
     setTipo(nextTipo);
     if (nextTipo === 'Traslarve') {
-      setFechaEnjauladoEstimada(toDateStr(addDays(parseISO(fechaInicio), 10)));
+      setFechaEnjauladoEstimada(toDateStr(addDays(parseISO(fechaInicio), 8)));
     }
   };
 
@@ -62,7 +62,7 @@ export default function BreedingForm({ hives, nuclei, onClose, onCreate }: Breed
     setFechaInicio(value);
     if (!value) return;
     if (tipo === 'Traslarve') {
-      setFechaEnjauladoEstimada(toDateStr(addDays(parseISO(value), 10)));
+      setFechaEnjauladoEstimada(toDateStr(addDays(parseISO(value), 8)));
     }
   };
 
@@ -93,7 +93,7 @@ export default function BreedingForm({ hives, nuclei, onClose, onCreate }: Breed
       return;
     }
 
-    const fechaNacimientoEstimada = toDateStr(addDays(parseISO(fechaInicio), 13));
+    const fechaNacimientoEstimada = toDateStr(addDays(parseISO(fechaInicio), 11));
 
     onCreate({
       tipo,
@@ -276,7 +276,7 @@ export default function BreedingForm({ hives, nuclei, onClose, onCreate }: Breed
             <div>
               <label className="block text-xs font-mono uppercase tracking-wider text-husk mb-2">
                 Fecha estimada de enjaulado
-                {tipo === 'Traslarve' && <span className="ml-1 text-honey">(D+10)</span>}
+                {tipo === 'Traslarve' && <span className="ml-1 text-honey">(DÍA 9)</span>}
               </label>
               <input
                 type="date"
@@ -286,7 +286,7 @@ export default function BreedingForm({ hives, nuclei, onClose, onCreate }: Breed
                 className={`${inputCls} ${tipo === 'Traslarve' ? 'opacity-60 cursor-not-allowed' : ''}`}
               />
               {tipo === 'Traslarve' && (
-                <p className="mt-1 text-[11px] text-husk">Calculada automáticamente (+10 días)</p>
+                <p className="mt-1 text-[11px] text-husk">Calculada automáticamente (día 9 del ciclo)</p>
               )}
               {tipo === 'Nicot' && (
                 <p className="mt-1 text-[11px] text-husk">Configurable para Nicot</p>
