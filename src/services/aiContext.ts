@@ -173,18 +173,32 @@ export function construirContextoGlobal(d: DatosApp, ahora: Date = new Date()): 
   // --- Cría de reinas ---------------------------------------------------------
   const lotes = d.breedingLots ?? [];
   if (lotes.length) {
+    const diaCiclo = (f: string) => Math.max(1, Math.floor((hoy - ms(f)) / DIA) + 1);
     out.push(
-      `CRÍA DE REINAS (${lotes.length} lotes):\n${lotes
+      `CRÍA DE REINAS (${lotes.length} lotes). Cronología del ciclo (día 1 = injerto): día 1 injerto, día 3 aceptación, día 5 operculado, día 9 enjaulado, día 10 nacimiento, días 15-17 vuelos nupciales, día 18-23 inicio de postura, día 28 evaluación.\n${lotes
         .slice(0, 12)
         .map((l) => {
-          const acept = l.acceptance
-            ? `, aceptación ${l.acceptance.acceptedCount}/${l.acceptance.totalCount} (${Math.round(l.acceptance.percentage)}%)`
-            : '';
-          return `- ${l.tipo}, inicio ${dia(l.fechaInicio)}, ${l.cantidadPortacupulas} celdas, estado ${
+          const reg = l.registros ?? {};
+          const etapas = [
+            l.acceptance
+              ? `aceptación ${l.acceptance.acceptedCount}/${l.acceptance.totalCount} (${Math.round(l.acceptance.percentage)}%) registrada el ${dia(l.acceptance.registeredAt)}`
+              : 'aceptación SIN REGISTRAR (toca revisarla a partir del día 3)',
+            reg.enjauladas
+              ? `enjauladas ${reg.enjauladas.cantidad} el ${dia(reg.enjauladas.fecha)}`
+              : 'enjaulado SIN REGISTRAR (toca a partir del día 9)',
+            reg.nacidas
+              ? `nacidas ${reg.nacidas.cantidad} el ${dia(reg.nacidas.fecha)}`
+              : 'nacimiento SIN REGISTRAR (toca a partir del día 10)',
+            reg.fecundando ? `fecundando ${reg.fecundando.cantidad} el ${dia(reg.fecundando.fecha)}` : '',
+            reg.aceptadas ? `aceptadas ${reg.aceptadas.cantidad} el ${dia(reg.aceptadas.fecha)}` : '',
+          ]
+            .filter(Boolean)
+            .join('; ');
+          return `- ${l.nombre || l.tipo}, inicio ${dia(l.fechaInicio)} (hoy es el día ${diaCiclo(l.fechaInicio)} del ciclo), ${l.cantidadPortacupulas} celdas, estado ${
             BREEDING_STATUS_LABELS[l.estado] ?? l.estado
           }, enjaulado est. ${dia(l.fechaEnjauladoEstimada)}, nacimiento est. ${dia(
             l.fechaNacimientoEstimada
-          )}, donante ${cod(l.coloniaDonante)}${acept}`;
+          )}, donante ${cod(l.coloniaDonante)}. Registros reales: ${etapas}`;
         })
         .join('\n')}`
     );
