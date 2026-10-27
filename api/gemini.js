@@ -10,6 +10,21 @@ const PROVEEDORES = {
     modelo: 'mistral-small-latest',
   },
   qwen: { url: 'https://openrouter.ai/api/v1/chat/completions', envKey: 'OPENROUTER_API_KEY', modelo: 'qwen/qwen3.8-27b:free' },
+  'nemotron-ultra': {
+    url: 'https://openrouter.ai/api/v1/chat/completions',
+    envKey: 'OPENROUTER_API_KEY',
+    modelo: 'nvidia/nemotron-3-ultra-550b-a55b:free',
+  },
+  'nemotron-vl': {
+    url: 'https://openrouter.ai/api/v1/chat/completions',
+    envKey: 'OPENROUTER_API_KEY',
+    modelo: 'nvidia/nemotron-3.5-super-vl:free',
+  },
+  'nemotron-lightning': {
+    url: 'https://openrouter.ai/api/v1/chat/completions',
+    envKey: 'OPENROUTER_API_KEY',
+    modelo: 'nvidia/nemotron-3.5-lightning:free',
+  },
 };
 
 // Convierte el cuerpo formato Gemini a mensajes formato OpenAI.
@@ -244,8 +259,14 @@ export default async function handler(req, res) {
   }
 
   // Proveedor de IA elegido por el usuario en la app (por defecto, Gemini).
-  const proveedor =
-    body.proveedor === 'mistral' || body.proveedor === 'qwen' ? body.proveedor : 'gemini';
+  const PROVEEDORES_VALIDOS = [
+    'mistral',
+    'qwen',
+    'nemotron-ultra',
+    'nemotron-vl',
+    'nemotron-lightning',
+  ];
+  const proveedor = PROVEEDORES_VALIDOS.includes(body.proveedor) ? body.proveedor : 'gemini';
   delete body.proveedor;
   delete body.modelo;
   delete body.alternos;
