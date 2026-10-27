@@ -148,7 +148,7 @@ export default function BreedingForm({ hives, nuclei, onClose, onCreate }: Breed
         )}
 
         <div className="space-y-5">
-          {/* Tipo */}
+
           <div>
             <label className="block text-xs font-mono uppercase tracking-wider text-husk mb-2">Tipo de reproducción</label>
             <div className="flex gap-2">
@@ -167,7 +167,6 @@ export default function BreedingForm({ hives, nuclei, onClose, onCreate }: Breed
             </div>
           </div>
 
-          {/* Colonia donante */}
           <div>
             <label className="block text-xs font-mono uppercase tracking-wider text-husk mb-2">Colonia donante</label>
             <select
@@ -184,7 +183,6 @@ export default function BreedingForm({ hives, nuclei, onClose, onCreate }: Breed
             </select>
           </div>
 
-          {/* Colonias receptoras */}
           <div>
             <label className="block text-xs font-mono uppercase tracking-wider text-husk mb-2">
               Colonias receptoras ({coloniasReceptoras.length}/5)
@@ -221,7 +219,6 @@ export default function BreedingForm({ hives, nuclei, onClose, onCreate }: Breed
             </div>
           </div>
 
-          {/* Marco técnico: barras y celdas por barra */}
           <div>
             <label className="block text-xs font-mono uppercase tracking-wider text-husk mb-2">
               Marco técnico: barras y portacúpulas
@@ -262,7 +259,6 @@ export default function BreedingForm({ hives, nuclei, onClose, onCreate }: Breed
             </p>
           </div>
 
-          {/* Fechas */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-mono uppercase tracking-wider text-husk mb-2">Fecha de inicio</label>
@@ -294,7 +290,6 @@ export default function BreedingForm({ hives, nuclei, onClose, onCreate }: Breed
             </div>
           </div>
 
-          {/* Método de retiro */}
           <div>
             <label className="block text-xs font-mono uppercase tracking-wider text-husk mb-2">Método de retiro</label>
             <div className="flex gap-2">
@@ -313,7 +308,6 @@ export default function BreedingForm({ hives, nuclei, onClose, onCreate }: Breed
             </div>
           </div>
 
-          {/* Notas */}
           <div>
             <label className="block text-xs font-mono uppercase tracking-wider text-husk mb-2">
               Notas <span className="normal-case text-husk/60">(opcional)</span>
@@ -327,7 +321,6 @@ export default function BreedingForm({ hives, nuclei, onClose, onCreate }: Breed
             />
           </div>
 
-          {/* Fotos del lote */}
           <div className="border-t border-line pt-4">
             <PhotoUploader photos={photos} onPhotosChange={setPhotos} />
           </div>
@@ -335,7 +328,6 @@ export default function BreedingForm({ hives, nuclei, onClose, onCreate }: Breed
         </div>
         </div>
 
-        {/* Pie fijo: crear/cancelar no viajan con el scroll del formulario. */}
         <div className="flex-none p-5 border-t border-yellow-900/30 bg-[#1a140d]">
           <div className="flex gap-2">
             <motion.button

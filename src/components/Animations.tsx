@@ -2,7 +2,6 @@ import { motion, type Variants } from 'framer-motion';
 import type { ReactNode } from 'react';
 import { useScrollLock } from '../hooks/useScrollLock';
 
-// Variantes de animación reutilizables
 export const fadeInUp: Variants = {
   hidden: { opacity: 0, y: 20 },
   visible: { 
@@ -49,7 +48,6 @@ export const staggerItem: Variants = {
   }
 };
 
-// Componente FadeInUp
 export function FadeInUp({ children, delay = 0 }: { children: ReactNode; delay?: number }) {
   return (
     <motion.div
@@ -64,7 +62,6 @@ export function FadeInUp({ children, delay = 0 }: { children: ReactNode; delay?:
   );
 }
 
-// Componente FadeIn
 export function FadeIn({ children, delay = 0 }: { children: ReactNode; delay?: number }) {
   return (
     <motion.div
@@ -79,7 +76,6 @@ export function FadeIn({ children, delay = 0 }: { children: ReactNode; delay?: n
   );
 }
 
-// Componente ScaleIn
 export function ScaleIn({ children, delay = 0 }: { children: ReactNode; delay?: number }) {
   return (
     <motion.div
@@ -94,7 +90,6 @@ export function ScaleIn({ children, delay = 0 }: { children: ReactNode; delay?: 
   );
 }
 
-// Componente StaggerContainer
 export function StaggerContainer({ children }: { children: ReactNode }) {
   return (
     <motion.div
@@ -108,7 +103,6 @@ export function StaggerContainer({ children }: { children: ReactNode }) {
   );
 }
 
-// Componente StaggerItem
 export function StaggerItem({ children }: { children: ReactNode }) {
   return (
     <motion.div variants={staggerItem}>
@@ -117,7 +111,6 @@ export function StaggerItem({ children }: { children: ReactNode }) {
   );
 }
 
-// Componente HoverCard con efectos de hover
 export function HoverCard({ children, className = "" }: { children: ReactNode; className?: string }) {
   return (
     <motion.div
@@ -131,7 +124,6 @@ export function HoverCard({ children, className = "" }: { children: ReactNode; c
   );
 }
 
-// Componente HoverButton con efectos de hover
 export function HoverButton({ 
   children, 
   className = "", 
@@ -160,7 +152,6 @@ export function HoverButton({
   );
 }
 
-// Componente Pulse para alertas
 export function Pulse({ children, className = "" }: { children: ReactNode; className?: string }) {
   return (
     <motion.div
@@ -180,7 +171,6 @@ export function Pulse({ children, className = "" }: { children: ReactNode; class
   );
 }
 
-// Componente Modal con animación
 export function AnimatedModal({ 
   children, 
   isOpen, 
@@ -216,7 +206,6 @@ export function AnimatedModal({
   );
 }
 
-// Componente CountUp animado
 export function AnimatedCount({ 
   value, 
   duration = 1.5,
@@ -244,3 +233,4 @@ export function AnimatedCount({
     </motion.span>
   );
 }
+

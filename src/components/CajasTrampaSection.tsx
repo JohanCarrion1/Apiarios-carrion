@@ -30,7 +30,7 @@ interface Props {
   apiaryName?: string;
   apiaries?: { id: string; name: string }[];
   onShowToast?: (title: string, desc?: string, type?: 'success' | 'error') => void;
-  /** Crea un núcleo a partir de la captura y devuelve su código (o null). */
+
   onPromoteToNucleus?: (box: TrapBox, capture: TrapCapture) => string | null | undefined;
 }
 
@@ -163,7 +163,6 @@ export default function CajasTrampaSection({
         captura de enjambres.
       </p>
 
-      {/* Filtros */}
       <div className="mb-5 flex flex-wrap gap-2">
         {(['todas', 'APIS', 'MELI'] as Filtro[]).map((f) => {
           const activo = filtro === f;
@@ -186,7 +185,6 @@ export default function CajasTrampaSection({
         })}
       </div>
 
-      {/* Aviso de atrayentes vencidos */}
       {vencidas > 0 && (
         <div className="mb-5 flex items-center gap-2 rounded-xl border border-coral/40 bg-coral/10 px-4 py-3 text-sm text-coral">
           <IconRefresh className="h-4 w-4" />
@@ -194,7 +192,7 @@ export default function CajasTrampaSection({
         </div>
       )}
 
-      {/* Botón principal */}
+      { }
       <button
         onClick={() => {
           setCurrent(null);
@@ -205,7 +203,6 @@ export default function CajasTrampaSection({
         <IconPlus className="h-4 w-4" /> Añadir lugar
       </button>
 
-      {/* Lista */}
       {loading ? (
         <div className="flex h-48 items-center justify-center">
           <span className="h-7 w-7 animate-spin rounded-full border-2 border-honey/30 border-t-honey" />
@@ -345,7 +342,7 @@ export default function CajasTrampaSection({
         </div>
       )}
 
-      {/* Modales */}
+      { }
       <TrapBoxForm
         open={formOpen}
         current={current}
@@ -368,3 +365,4 @@ export default function CajasTrampaSection({
     </div>
   );
 }
+

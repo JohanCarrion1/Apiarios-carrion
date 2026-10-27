@@ -4,7 +4,7 @@ import { DUR_IN, EASE } from '../lib/motion';
 
 export interface AnimatedTabItem<T extends string> {
   key: T;
-  /** Texto para accesibilidad cuando el render interno es complejo. */
+
   label: string;
 }
 
@@ -76,3 +76,4 @@ export default function AnimatedTabs<T extends string>({
     </div>
   );
 }
+

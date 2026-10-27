@@ -61,12 +61,12 @@ export default function BreedingSection({
   onConsumeFocusLot,
   onAssignQueenFromLot,
 }: BreedingSectionProps) {
-  // Siempre la lista más reciente (el análisis de IA termina segundos después de subir la foto).
+
   const lotsRef = useRef(breedingLots);
   lotsRef.current = breedingLots;
   const [showForm, setShowForm] = useState(false);
   const [detailLotId, setDetailLotId] = useState<string | null>(null);
-  // Registro de etapa en curso (formulario con conteo + fecha). `editar` = corregir la aceptación ya registrada.
+
   const [registro, setRegistro] = useState<{ lotId: string; editar: boolean } | null>(null);
   const [confirmDeleteLotId, setConfirmDeleteLotId] = useState<string | null>(null);
   const [assignLotId, setAssignLotId] = useState<string | null>(null);
@@ -75,7 +75,6 @@ export default function BreedingSection({
   const [orden, setOrden] = useState<'recientes' | 'hitos' | 'aceptacion'>('recientes');
   const allColonies = [...hives, ...nuclei];
 
-  // Al reabrir un detalle se cancela cualquier cierre pendiente.
   const { cancelClosing } = useClosingPanel();
 
   const openDetail = (id: string) => {
@@ -96,7 +95,6 @@ export default function BreedingSection({
     return () => window.removeEventListener('keydown', onKey);
   }, [confirmDeleteLotId]);
 
-  // Esc cierra la superposición del detalle.
   useEffect(() => {
     if (!detailLotId) return;
     const onKey = (e: KeyboardEvent) => {
@@ -159,7 +157,6 @@ export default function BreedingSection({
     setAssignHiveId('');
   };
 
-  // Abrir directamente un lote del apiario (vinculado desde una reina)
   useEffect(() => {
     if (focusLotId) {
       openDetail(focusLotId);
@@ -253,7 +250,7 @@ export default function BreedingSection({
   const handleCreate = (draft: Omit<BreedingLot, 'id' | 'fechaCreacion' | 'estado' | 'estadoHistorial'>) => {
     const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     const now = new Date().toISOString();
-    // Nombre legible del lote: "Traslarve N" o "Sistema Nicot N", siguiendo la serie de su método.
+
     const mismoTipo = breedingLots.filter(l => l.tipo === draft.tipo).length;
     const nombre = draft.tipo === 'Nicot' ? `Sistema Nicot ${mismoTipo + 1}` : `Traslarve ${mismoTipo + 1}`;
     const newLot: BreedingLot = {
@@ -266,7 +263,6 @@ export default function BreedingSection({
     };
     onUpdateLots([newLot, ...breedingLots]);
 
-    // Calendar events
     onAddCalendarEvent({
       title: `Enjaulado - Lote ${newLot.id.slice(-6).toUpperCase()}`,
       date: newLot.fechaEnjauladoEstimada,
@@ -278,7 +274,6 @@ export default function BreedingSection({
       description: `Nacimiento estimado lote ${newLot.tipo}`,
     });
 
-    // Notebook
     onAddCuadernoEntry(`Iniciado lote de cría de reinas (${newLot.tipo}) con colonia donante ${getColonyLabel(newLot.coloniaDonante)}`);
 
     setShowForm(false);
@@ -301,7 +296,7 @@ export default function BreedingSection({
         descripcion: `Aceptadas: ${newAcceptance.acceptedCount}/${newAcceptance.totalCount} celdas (${newAcceptance.percentage}%)`,
       }];
     }
-    // Fotos nuevas del lote → se marcan como analizadas ya (para no repetir) y la IA las revisa.
+
     const fotosNuevas = (updates.fotos ?? []).filter(f => !(lot.aiFotosAnalizadas ?? []).includes(f.id));
     const updated: BreedingLot = {
       ...lot,
@@ -356,7 +351,7 @@ export default function BreedingSection({
     const res = registrarPaso(lot, paso, cantidad, fechaISO, notas, estadosMarco);
     onUpdateLots(breedingLots.map(l => l.id === lot.id ? res.lot : l));
     onAddCuadernoEntry(res.textoCuaderno);
-    // El calendario (guardado en la base de datos) no debe seguir avisando de lo ya registrado.
+
     quitarEventosCumplidos(lot.id, paso.id, res.perdido);
     onShowToast?.(
       res.perdido ? 'Lote marcado como perdido' : 'Registro guardado',
@@ -378,7 +373,7 @@ export default function BreedingSection({
 
   return (
     <div className="space-y-6">
-      {/* Header */}
+
       <div>
         <p className="tick-label mb-2 flex items-center gap-2">
           <IconQueen className="h-3.5 w-3.5 text-honey" />
@@ -391,7 +386,6 @@ export default function BreedingSection({
         </p>
       </div>
 
-      {/* Resumen: lo que importa de un vistazo */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Kpi label="Lotes activos" value={activeLots.length} sub={`${historyLots.length} en historial`} />
         <Kpi
@@ -412,7 +406,6 @@ export default function BreedingSection({
         />
       </div>
 
-      {/* Filtro por estado y orden de la lista */}
       <div className="flex flex-wrap items-center gap-2">
         {[
           { id: 'todas' as const, label: 'Todos', n: activeLots.length },
@@ -447,7 +440,6 @@ export default function BreedingSection({
         </select>
       </div>
 
-      {/* Lista de lotes activos */}
       {activeLots.length === 0 ? (
         <div className="card p-12 text-center">
           <div className="text-5xl mb-3">👑</div>
@@ -538,7 +530,7 @@ export default function BreedingSection({
                     )}
                   </div>
                   <div className="flex items-center gap-2 shrink-0" onClick={(e) => e.stopPropagation()}>
-                    {/* Siguiente registro del ciclo: el estado solo avanza registrando. */}
+
                     {pasoSiguiente(lot) && (
                       <motion.button
                         onClick={() => setRegistro({ lotId: lot.id, editar: false })}
@@ -548,7 +540,7 @@ export default function BreedingSection({
                         {pasoSiguiente(lot)!.boton}
                       </motion.button>
                     )}
-                    {/* Asignar a colmena cuando el lote está aceptado */}
+                    { }
                     {lot.estado === 'aceptadas' && !hasQueenFromLot(lot.id) && (
                       <motion.button
                         onClick={() => {
@@ -562,7 +554,7 @@ export default function BreedingSection({
                         👑 Asignar a colmena
                       </motion.button>
                     )}
-                    {/* Eliminar */}
+                    { }
                     <motion.button
                       onClick={() => setConfirmDeleteLotId(lot.id)}
                       className="rounded-lg border border-coral/30 px-3 py-1.5 text-[11px] font-semibold text-coral hover:bg-coral/10"
@@ -592,10 +584,9 @@ export default function BreedingSection({
         </div>
       )}
 
-      {/* Cronología biológica de la cría */}
+      { }
       <QueenChronology lots={breedingLots} />
 
-      {/* Agenda y comparativa por método */}
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="card p-4">
           <p className="tick-label mb-3">Próximos hitos</p>
@@ -648,7 +639,6 @@ export default function BreedingSection({
         </div>
       </div>
 
-      {/* Historial */}
       {historyLots.length > 0 && (
         <div>
           <p className="tick-label mb-3 flex items-center gap-2">
@@ -683,7 +673,7 @@ export default function BreedingSection({
         </div>
       )}
 
-      {/* Botón flotante */}
+      { }
       <motion.button
         onClick={() => setShowForm(true)}
         className="fixed bottom-24 right-6 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-honey text-ink shadow-lg hover:bg-honeysoft"
@@ -695,7 +685,6 @@ export default function BreedingSection({
         <IconPlus className="h-6 w-6" />
       </motion.button>
 
-      {/* Formulario */}
       <AnimatePresence>
         {showForm && (
           <BreedingForm
@@ -748,7 +737,6 @@ export default function BreedingSection({
         )}
       </AnimatePresence>
 
-      {/* Registro de etapa (conteo + fecha) */}
       {registro && (() => {
         const lot = breedingLots.find(l => l.id === registro.lotId);
         const paso = lot ? (registro.editar ? pasoEditarAceptacion(lot) : pasoSiguiente(lot)) : null;
@@ -765,7 +753,7 @@ export default function BreedingSection({
         );
       })()}
 
-      {/* Asignar reina a colmena desde un lote aceptado */}
+      { }
       <AnimatePresence>
         {assignLotId && (
           <motion.div
@@ -834,7 +822,6 @@ export default function BreedingSection({
         )}
       </AnimatePresence>
 
-      {/* Confirmación de eliminación desde la lista */}
       <AnimatePresence>
         {confirmDeleteLotId && (
           <motion.div
@@ -844,7 +831,7 @@ export default function BreedingSection({
             exit="exit"
             className="fixed inset-0 z-[100] flex items-center justify-center p-4"
           >
-            {/* Backdrop - tapa TODA la pantalla */}
+
             <motion.div
               variants={backdropVariants}
               initial="hidden"
@@ -854,7 +841,6 @@ export default function BreedingSection({
               onClick={() => setConfirmDeleteLotId(null)}
             />
 
-            {/* Modal - centrado encima del backdrop */}
             <motion.div
               variants={modalVariants}
               initial="hidden"

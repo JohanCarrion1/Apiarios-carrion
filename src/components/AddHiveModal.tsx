@@ -12,7 +12,7 @@ interface AddHiveModalProps {
   open: boolean;
   hive: Hive | null;
   existingCodes: string[];
-  /** Ubicaciones ya usadas en este apiario (para elegirlas con un toque). */
+
   existingLocations?: string[];
 
   apiaryHiveTypes?: string[];
@@ -26,7 +26,6 @@ const TIPOS_CAJA = ['Langstroth', 'Dadant', 'Layens', 'Top bar', 'Warré', 'Otra
 const ORIGENES = ['Enjambre capturado', 'División', 'Compra', 'Núcleo propio', 'Caja trampa'];
 const ORIENTACIONES = ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'];
 
-/** Fila de «chips» de selección única (tocar de nuevo desmarca). */
 function Chips({ opciones, valor, onChange }: { opciones: string[]; valor: string; onChange: (v: string) => void }) {
   return (
     <div className="flex flex-wrap gap-1.5">
@@ -64,7 +63,7 @@ export default function AddHiveModal({ open, hive, existingCodes, existingLocati
   const [lastInspection, setLastInspection] = useState('');
   const [notes, setNotes] = useState('');
   const [hiveType, setHiveType] = useState('');
-  // Tipos del apiario como etiquetas visibles (sin repetir).
+
   const tiposApiario = Array.from(new Set((apiaryHiveTypes ?? []).filter(Boolean).map((t) => hiveTypeLabel(t))));
   const [colonyOrigin, setColonyOrigin] = useState('');
   const [installedAt, setInstalledAt] = useState('');
@@ -74,7 +73,6 @@ export default function AddHiveModal({ open, hive, existingCodes, existingLocati
 
   useScrollLock(open);
 
-  // Generar código automático según el tipo de entidad
   const generateNextCode = () => {
     const prefix = entityType === 'nucleo' ? 'N-' : 'C-';
     const numbers = existingCodes
@@ -92,7 +90,7 @@ export default function AddHiveModal({ open, hive, existingCodes, existingLocati
   useEffect(() => {
     if (open) {
       if (hive) {
-        // Modo edición
+
         setCode(hive.code);
         setName(hive.name || '');
         setLocation(hive.location || '');
@@ -105,7 +103,7 @@ export default function AddHiveModal({ open, hive, existingCodes, existingLocati
         setEntranceFacing(hive.entranceFacing || '');
         setAutoCode(false);
       } else {
-        // Modo agregar
+
         const nextCode = generateNextCode();
         setCode(nextCode);
         setName('');
@@ -133,7 +131,6 @@ export default function AddHiveModal({ open, hive, existingCodes, existingLocati
       return;
     }
 
-    // Validar código único (excepto si estamos editando la misma colmena)
     if (!hive && existingCodes.includes(code.trim())) {
       setError('Ya existe una colmena con ese código');
       return;
@@ -170,7 +167,7 @@ export default function AddHiveModal({ open, hive, existingCodes, existingLocati
     <AnimatePresence>
       {open && (
         <>
-          {/* Backdrop */}
+
           <Capa className="fixed inset-0 z-[70] touch-none" onClick={onClose}>
             <motion.div
               variants={backdropVariants}
@@ -181,7 +178,6 @@ export default function AddHiveModal({ open, hive, existingCodes, existingLocati
             />
           </Capa>
 
-          {/* Modal */}
           <Capa className="fixed inset-0 z-[70] flex items-center justify-center p-4 overflow-y-auto">
             <motion.div
               variants={modalVariants}
@@ -190,7 +186,7 @@ export default function AddHiveModal({ open, hive, existingCodes, existingLocati
               exit="exit"
               className="card relative w-full max-w-2xl my-8 shadow-[0_30px_80px_rgba(0,0,0,.6)]"
             >
-              {/* Header */}
+
               <div className="border-b border-line p-6 flex items-start justify-between">
                 <div>
                   <p className="tick-label mb-1.5">{hive ? 'Editar' : 'Nuevo'} {entityType === 'nucleo' ? 'Núcleo' : 'Colmena'}</p>
@@ -209,7 +205,6 @@ export default function AddHiveModal({ open, hive, existingCodes, existingLocati
                 </motion.button>
               </div>
 
-              {/* Content */}
               <div className="p-6 max-h-[60vh] overflow-y-auto">
                 {error && (
                   <motion.div
@@ -223,7 +218,7 @@ export default function AddHiveModal({ open, hive, existingCodes, existingLocati
                 )}
 
                 <form onSubmit={handleSubmit} className="space-y-5">
-                  {/* Código */}
+
                   <div>
                     <label className="block text-xs font-mono uppercase tracking-widest text-husk mb-2">
                       Código de Colmena *
@@ -267,7 +262,6 @@ export default function AddHiveModal({ open, hive, existingCodes, existingLocati
                     )}
                   </div>
 
-                  {/* Nombre */}
                   <div>
                     <label className="block text-xs font-mono uppercase tracking-widest text-husk mb-2">
                       Nombre (opcional)
@@ -281,7 +275,6 @@ export default function AddHiveModal({ open, hive, existingCodes, existingLocati
                     />
                   </div>
 
-                  {/* Ubicación dentro del apiario: toque rápido + texto libre */}
                   <div>
                     <label className="block text-xs font-mono uppercase tracking-widest text-husk mb-2">
                       Ubicación en el Apiario
@@ -310,19 +303,17 @@ export default function AddHiveModal({ open, hive, existingCodes, existingLocati
                     </div>
                   )}
 
-                  {/* Origen de la colonia */}
+                  { }
                   <div>
                     <label className="block text-xs font-mono uppercase tracking-widest text-husk mb-2">¿Cómo llegó la colonia?</label>
                     <Chips opciones={ORIGENES} valor={colonyOrigin} onChange={setColonyOrigin} />
                   </div>
 
-                  {/* Orientación de la piquera */}
                   <div>
                     <label className="block text-xs font-mono uppercase tracking-widest text-husk mb-2">Orientación de la piquera</label>
                     <Chips opciones={ORIENTACIONES} valor={entranceFacing} onChange={setEntranceFacing} />
                   </div>
 
-                  {/* Fecha de instalación */}
                   <div>
                     <label className="block text-xs font-mono uppercase tracking-widest text-husk mb-2">Fecha de instalación</label>
                     <input
@@ -333,7 +324,6 @@ export default function AddHiveModal({ open, hive, existingCodes, existingLocati
                     />
                   </div>
 
-                  {/* Estado */}
                   <div>
                     <label className="block text-xs font-mono uppercase tracking-widest text-husk mb-2">
                       Estado Inicial
@@ -358,7 +348,6 @@ export default function AddHiveModal({ open, hive, existingCodes, existingLocati
                     </div>
                   </div>
 
-                  {/* Fecha de última inspección */}
                   <div>
                     <label className="block text-xs font-mono uppercase tracking-widest text-husk mb-2">
                       Fecha de Última Inspección
@@ -373,7 +362,6 @@ export default function AddHiveModal({ open, hive, existingCodes, existingLocati
                     />
                   </div>
 
-                  {/* Notas */}
                   <div>
                     <label className="block text-xs font-mono uppercase tracking-widest text-husk mb-2">
                       Notas Adicionales
@@ -387,7 +375,6 @@ export default function AddHiveModal({ open, hive, existingCodes, existingLocati
                     />
                   </div>
 
-                  {/* Botones */}
                   <div className="flex gap-3 pt-4 border-t border-line">
                     <motion.button
                       type="button"
@@ -417,3 +404,4 @@ export default function AddHiveModal({ open, hive, existingCodes, existingLocati
     </Portal>
   );
 }
+

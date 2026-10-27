@@ -67,10 +67,8 @@ const TABS: { id: AdmTab; label: string; icon: typeof Package }[] = [
 
 const STOCK_BAJO = 3;
 
-// El botón DEBUG solo aparece en desarrollo (no en build de producción).
 const IS_DEV = typeof import.meta !== 'undefined' && import.meta.env?.DEV === true;
 
-/* ---------- Toasts ---------- */
 function AdmToasts({ toasts }: { toasts: Toast[] }) {
   return (
     <div className="fixed bottom-24 right-5 z-[90] flex w-72 flex-col gap-2 lg:bottom-5">
@@ -96,7 +94,6 @@ function AdmToasts({ toasts }: { toasts: Toast[] }) {
   );
 }
 
-/* ---------- Modal crear / editar producto ---------- */
 const emptyForm = () => ({
   nombre: '',
   categoria: 'Productos naturales' as StoreCategory,
@@ -153,7 +150,7 @@ function ProductFormModal({
       setError('El nombre es obligatorio');
       return;
     }
-    // El precio se escribe como texto (acepta "3,5" y "3.5") y se convierte aquí.
+
     const precioNum = parseFloat(String(form.precioTxt).replace(',', '.'));
     if (!Number.isFinite(precioNum) || !(precioNum > 0)) {
       setError('El precio debe ser mayor a 0');
@@ -314,7 +311,6 @@ function ProductFormModal({
   );
 }
 
-/* ---------- Gestor de productos ---------- */
 function ProductsTab({
   products,
   onNew,
@@ -467,7 +463,6 @@ function ProductsTab({
   );
 }
 
-/* ---------- Gestión de administradores (Firestore config/admins) ---------- */
 function AdminsManager({ onToast }: { onToast: (title: string, desc?: string) => void }) {
   const { user } = useAuth();
   const { emails, ownerEmail, status, error } = useAdminList();
@@ -629,7 +624,6 @@ function AdminsManager({ onToast }: { onToast: (title: string, desc?: string) =>
   );
 }
 
-/* ---------- Configuración ---------- */
 function SettingsTab({
   onToast,
 }: {
@@ -837,7 +831,6 @@ export default function AdminStore() {
     setProducts((prev) => prev.map((p) => (p.id === id ? updated : p)));
   };
 
-  // Sistema de debugging temporal (solo en desarrollo)
   const handleDebug = () => {
     const list = productsService.getAll();
     const total = list.length;
@@ -879,7 +872,6 @@ export default function AdminStore() {
     }
   };
 
-  // Botón de reseteo del catálogo a los 22 productos semilla
   const handleReset = () => {
     if (!window.confirm('¿Resetear todos los productos a la versión semilla? Se perderán tus cambios.')) return;
     try {
@@ -896,7 +888,7 @@ export default function AdminStore() {
       <SelectionBackdrop fixed />
       <LivingHive bees={false} />
       <div className="relative z-10 w-full px-4 sm:px-6 lg:px-12 xl:px-16 pb-28">
-        {/* Header */}
+
         <header className="flex flex-wrap items-center justify-between gap-3 py-5">
           <div className="flex min-w-0 items-center gap-3">
             <Logo variant="compact" className="h-10 w-10 flex-shrink-0 sm:h-12 sm:w-12" />
@@ -960,7 +952,6 @@ export default function AdminStore() {
           </div>
         </header>
 
-        {/* Stats rápidas */}
         <div className="grid grid-cols-2 gap-3 sm:gap-4">
           {[
             { label: 'Productos', value: stats.total, icon: Package, color: 'text-honey' },
@@ -976,7 +967,6 @@ export default function AdminStore() {
           ))}
         </div>
 
-        {/* Tabs */}
         <div className="mt-5 flex items-center gap-2 overflow-x-auto scrollbar-hide border-b border-line pb-px">
           {TABS.map((t) => (
             <button
@@ -997,7 +987,6 @@ export default function AdminStore() {
           ))}
         </div>
 
-        {/* Contenido de la pestaña */}
         <AnimatePresence mode="wait">
           <motion.div
             key={tab}
@@ -1028,7 +1017,6 @@ export default function AdminStore() {
         </AnimatePresence>
       </div>
 
-      {/* Botón flotante "+ Nuevo producto" */}
       {tab === 'productos' && (
         <motion.button
           onClick={() => {
@@ -1046,7 +1034,7 @@ export default function AdminStore() {
         </motion.button>
       )}
 
-      {/* Modal de producto */}
+      { }
       <AnimatePresence>
         {formOpen && (
           <ProductFormModal

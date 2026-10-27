@@ -23,7 +23,7 @@ interface BreedingDetailProps {
   breedingLots?: BreedingLot[];
   onClose: () => void;
   onUpdate: (lotId: string, updates: Partial<BreedingLot>) => void;
-  /** Abre el formulario de registro del siguiente paso (o edita el conteo de aceptación). */
+
   onRegistrar: (lotId: string, editarAceptacion?: boolean) => void;
   onDelete: (lotId: string) => void;
   queens?: Queen[];
@@ -36,7 +36,7 @@ const formatDate = (iso: string) => format(parseISO(iso), 'd MMM yyyy', { locale
 export default function BreedingDetail({ lot, hives, nuclei, breedingLots = [], onClose, onUpdate, onRegistrar, onDelete, queens = [], onRequestAssign, closing = false }: BreedingDetailProps) {
   const allColonies = [...hives, ...nuclei];
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
-  // Ref al contenedor que scrollea dentro de la tarjeta.
+
   const scrollRef = useRef<HTMLDivElement>(null);
 
   useScrollLock(showDeleteConfirm);
@@ -156,14 +156,13 @@ export default function BreedingDetail({ lot, hives, nuclei, breedingLots = [], 
         className={`flex-1 min-h-0 overflow-y-auto p-5 sm:p-6 [overflow-anchor:none] ${animClass}`}
       >
 
-        {/* Alert */}
         {alertBanner && (
           <div className={`mb-4 p-3 rounded-lg border text-sm font-semibold ${alertBanner.color}`}>
             {alertBanner.text}
           </div>
         )}
 
-        {/* Datos */}
+        { }
         <div className="grid grid-cols-2 gap-3 mb-5">
           <div className="card p-3">
             <p className="text-[10px] font-mono uppercase tracking-wider text-husk mb-1">Portacúpulas</p>
@@ -189,7 +188,6 @@ export default function BreedingDetail({ lot, hives, nuclei, breedingLots = [], 
           </div>
         </div>
 
-        {/* Receptoras */}
         <div className="mb-5">
           <p className="text-[10px] font-mono uppercase tracking-wider text-husk mb-2">Colonias receptoras ({lot.coloniasReceptoras.length})</p>
           <div className="flex flex-wrap gap-1.5">
@@ -201,7 +199,6 @@ export default function BreedingDetail({ lot, hives, nuclei, breedingLots = [], 
           </div>
         </div>
 
-        {/* Aceptación de celdas (día 2-3 del traslarve) */}
         <div className="mb-5">
           <p className="text-[10px] font-mono uppercase tracking-wider text-husk mb-2">Aceptación</p>
           {lot.marco && !lot.acceptance && (
@@ -294,7 +291,6 @@ export default function BreedingDetail({ lot, hives, nuclei, breedingLots = [], 
           )}
         </div>
 
-        {/* Embudo real: lo registrado etapa por etapa */}
         {filasEmbudo.length > 1 && (
           <div className="mb-5">
             <p className="text-[10px] font-mono uppercase tracking-wider text-husk mb-2">Registros del lote</p>
@@ -310,7 +306,7 @@ export default function BreedingDetail({ lot, hives, nuclei, breedingLots = [], 
           </div>
         )}
 
-        {/* Notas */}
+        { }
         {lot.notas && (
           <div className="mb-5">
             <p className="text-[10px] font-mono uppercase tracking-wider text-husk mb-1">Notas</p>
@@ -318,14 +314,14 @@ export default function BreedingDetail({ lot, hives, nuclei, breedingLots = [], 
           </div>
         )}
 
-        {/* IA: lo que vio en las fotos del lote */}
+        { }
         {lot.aiAnalysis && (
           <div className="mb-5">
             <AnalisisIA analisis={lot.aiAnalysis} titulo="Análisis de las fotos del lote" />
           </div>
         )}
 
-        {/* Fotos del lote */}
+        { }
         <div className="mb-5">
           <PhotoUploader
             photos={lot.fotos || []}
@@ -333,11 +329,10 @@ export default function BreedingDetail({ lot, hives, nuclei, breedingLots = [], 
           />
         </div>
 
-        {/* Acciones */}
         <div className="space-y-2 mb-5">
           <p className="text-[10px] font-mono uppercase tracking-wider text-husk mb-2">Acciones</p>
           <div className="flex flex-wrap gap-2">
-            {/* Un solo camino: el siguiente registro obligatorio del ciclo. */}
+
             {paso && (
               <motion.button
                 onClick={() => onRegistrar(lot.id)}
@@ -388,7 +383,6 @@ export default function BreedingDetail({ lot, hives, nuclei, breedingLots = [], 
           </div>
         </div>
 
-        {/* Historial de estados */}
         {lot.estadoHistorial.length > 0 && (
           <div>
             <p className="text-[10px] font-mono uppercase tracking-wider text-husk mb-2">Historial de estados</p>
@@ -412,7 +406,7 @@ export default function BreedingDetail({ lot, hives, nuclei, breedingLots = [], 
           </div>
         )}
 
-        {/* Confirmación eliminar — portalizado por el mismo motivo. */}
+        { }
         {showDeleteConfirm && createPortal(
           <motion.div
             variants={backdropVariants}
@@ -421,7 +415,7 @@ export default function BreedingDetail({ lot, hives, nuclei, breedingLots = [], 
             exit="exit"
             className="fixed inset-0 z-[100] flex items-center justify-center p-4"
           >
-            {/* Backdrop - tapa TODA la pantalla */}
+
             <motion.div
               variants={backdropVariants}
               initial="hidden"
@@ -431,7 +425,6 @@ export default function BreedingDetail({ lot, hives, nuclei, breedingLots = [], 
               onClick={() => setShowDeleteConfirm(false)}
             />
 
-            {/* Modal - centrado encima del backdrop */}
             <motion.div
               variants={modalVariants}
               initial="hidden"

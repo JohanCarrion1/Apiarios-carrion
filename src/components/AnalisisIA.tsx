@@ -3,7 +3,6 @@ import type { AnalisisFotos, SeveridadHallazgo } from '../types/aiAnalysis';
 const COLOR: Record<SeveridadHallazgo, string> = { alta: '#f4552b', media: '#ffa90a', baja: '#93cc68' };
 const ETIQUETA: Record<SeveridadHallazgo, string> = { alta: 'Urgente', media: 'Revisar', baja: 'Nota' };
 
-/** Resultado del análisis automático de fotos: qué vio la IA y qué conviene revisar. */
 export default function AnalisisIA({ analisis, titulo = 'Análisis de las fotos' }: { analisis?: AnalisisFotos | null; titulo?: string }) {
   if (!analisis) return null;
   return (
@@ -31,3 +30,4 @@ export default function AnalisisIA({ analisis, titulo = 'Análisis de las fotos'
     </div>
   );
 }
+

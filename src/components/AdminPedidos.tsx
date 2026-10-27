@@ -37,7 +37,6 @@ import {
 import { useScrollLock } from '../hooks/useScrollLock';
 import { registrarEstadoPedido } from '../services/finanzas';
 
-/** Colores de la insignia de cada estado. */
 const BADGE: Record<PedidoEstado, string> = {
   pendiente_pago: 'bg-amber-400 text-amber-950',
   pagado: 'bg-emerald-400 text-emerald-950',
@@ -72,7 +71,6 @@ export default function AdminPedidos() {
     window.setTimeout(() => setToasts((prev) => prev.filter((x) => x.id !== t.id)), 3200);
   };
 
-  // Guardia: solo admins.
   useEffect(() => {
     if (adminStatus === 'loading') return;
     if (!isAdmin) {
@@ -90,10 +88,8 @@ export default function AdminPedidos() {
   const [motivo, setMotivo] = useState('');
   const [trabajando, setTrabajando] = useState(false);
 
-  // Los modales (detalle, comprobante, rechazo) congelan el scroll del fondo.
   useScrollLock(!!detalle || comprobanteAbierto || !!rechazo);
 
-  // Orden: más recientes primero (PED-NNN descendente).
   const visibles = useMemo(() => {
     const num = (s: string) => {
       const m = /^PED-(\d+)$/.exec(s);
@@ -150,7 +146,7 @@ export default function AdminPedidos() {
     <div className="relative min-h-screen">
       <PanalBackdrop />
       <div className="relative z-10 w-full px-4 sm:px-6 lg:px-12 xl:px-16 pb-28 pt-6">
-        {/* Cabecera */}
+
         <header className="mb-6 flex flex-wrap items-center gap-3">
           <button
             onClick={() => {
@@ -176,7 +172,6 @@ export default function AdminPedidos() {
           )}
         </header>
 
-        {/* Filtros */}
         <div className="mb-5 flex flex-wrap items-center gap-2">
           {(['todos', ...ESTADOS_ADMIN] as const).map((f) => (
             <button
@@ -192,7 +187,6 @@ export default function AdminPedidos() {
           ))}
         </div>
 
-        {/* Lista */}
         {loading ? (
           <div className="flex items-center justify-center py-16 text-husk">
             <Loader2 className="mr-2 h-5 w-5 animate-spin text-honey" /> Cargando pedidos…
@@ -243,7 +237,6 @@ export default function AdminPedidos() {
                     </div>
                   </button>
 
-                  {/* Acciones rápidas */}
                   <div className="flex shrink-0 items-center gap-2">
                     {p.metodoPago === 'mercadopago' ? (
                       <span className="rounded-lg border border-sky-400/40 bg-sky-400/10 px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-sky-300" title="Pago con Mercado Pago">
@@ -300,7 +293,6 @@ export default function AdminPedidos() {
         )}
       </div>
 
-      {/* Modal de detalle */}
       <AnimatePresence>
         {detalle && (
           <>
@@ -337,7 +329,7 @@ export default function AdminPedidos() {
                 </div>
 
                 <div className="modal-cuerpo max-h-[calc(100vh-10rem)] overflow-y-auto p-5">
-                  {/* Cliente */}
+
                   <div className="rounded-xl border border-line bg-ink/30 p-4 text-sm">
                     <h3 className="mb-2 font-display text-xs font-bold uppercase tracking-wide text-husk">
                       {detalle.metodoPago === 'yape' ? 'Cliente (pago Yape)' : detalle.metodoPago === 'mercadopago' ? 'Cliente (Mercado Pago)' : 'Cliente'}
@@ -363,7 +355,6 @@ export default function AdminPedidos() {
                     </div>
                   </div>
 
-                  {/* Productos */}
                   <div className="mt-4 rounded-xl border border-line bg-ink/30 p-4">
                     <h3 className="mb-2 font-display text-xs font-bold uppercase tracking-wide text-husk">Productos</h3>
                     <ul className="space-y-1.5 text-sm">
@@ -385,7 +376,6 @@ export default function AdminPedidos() {
                     </div>
                   </div>
 
-                  {/* Comprobante */}
                   <div className="mt-4 rounded-xl border border-line bg-ink/30 p-4">
                     <h3 className="mb-2 font-display text-xs font-bold uppercase tracking-wide text-husk">
                       {detalle.metodoPago === 'mercadopago' ? 'Pago con Mercado Pago' : 'Comprobante de pago'}
@@ -435,7 +425,6 @@ export default function AdminPedidos() {
                     )}
                   </div>
 
-                  {/* Historial */}
                   <div className="mt-4 rounded-xl border border-line bg-ink/30 p-4">
                     <h3 className="mb-2 font-display text-xs font-bold uppercase tracking-wide text-husk">Historial</h3>
                     <ol className="space-y-1.5 text-xs text-husk">
@@ -454,7 +443,6 @@ export default function AdminPedidos() {
                     </ol>
                   </div>
 
-                  {/* Acciones en detalle */}
                   {detalle.estado === 'pendiente_pago' && (
                     <div className="mt-5 grid grid-cols-2 gap-2">
                       <button
@@ -499,7 +487,6 @@ export default function AdminPedidos() {
         )}
       </AnimatePresence>
 
-      {/* Lightbox del comprobante */}
       <AnimatePresence>
         {comprobanteAbierto && detalle && (
           <>
@@ -532,7 +519,6 @@ export default function AdminPedidos() {
         )}
       </AnimatePresence>
 
-      {/* Modal de rechazo con motivo */}
       <AnimatePresence>
         {rechazo && (
           <>
@@ -598,7 +584,6 @@ export default function AdminPedidos() {
         )}
       </AnimatePresence>
 
-      {/* Toasts */}
       <div className="pointer-events-none fixed bottom-24 right-5 z-[90] flex w-72 flex-col gap-2 lg:bottom-5">
         <AnimatePresence>
           {toasts.map((t) => (

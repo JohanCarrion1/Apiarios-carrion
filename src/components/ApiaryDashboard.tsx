@@ -26,12 +26,10 @@ export default function ApiaryDashboard({ apiaryId }: ApiaryDashboardProps) {
     
     try {
       setLoading(true);
-      
-      // Cargar datos del apiario
+
       const apiaryData = await getApiary(user.uid, apiaryId);
       setApiary(apiaryData);
-      
-      // Cargar colmenas del apiario
+
       const apiaryHives = await getApiaryHives(user.uid, apiaryId);
       setHives(apiaryHives);
       
@@ -67,7 +65,7 @@ export default function ApiaryDashboard({ apiaryId }: ApiaryDashboardProps) {
   return (
     <div className="min-h-screen bg-ink p-4 sm:p-8">
       <div className="w-full">
-        {/* Header del apiario */}
+
         <motion.div
           initial={{ opacity: 0, y: -20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -91,7 +89,6 @@ export default function ApiaryDashboard({ apiaryId }: ApiaryDashboardProps) {
           )}
         </motion.div>
 
-        {/* Fotos del apiario */}
         {apiary.fotos && apiary.fotos.length > 0 && (
           <motion.div
             initial={{ opacity: 0, y: 20 }}
@@ -102,7 +99,7 @@ export default function ApiaryDashboard({ apiaryId }: ApiaryDashboardProps) {
           </motion.div>
         )}
 
-        {/* Estadísticas del apiario */}
+        { }
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
@@ -139,7 +136,6 @@ export default function ApiaryDashboard({ apiaryId }: ApiaryDashboardProps) {
           </motion.div>
         </div>
 
-        {/* Lista de colmenas */}
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
@@ -220,3 +216,4 @@ export default function ApiaryDashboard({ apiaryId }: ApiaryDashboardProps) {
     </div>
   );
 }
+

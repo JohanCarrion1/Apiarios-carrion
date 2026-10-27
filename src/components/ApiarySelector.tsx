@@ -19,7 +19,6 @@ export default function ApiarySelector() {
   const [newApiaryPhotos, setNewApiaryPhotos] = useState<PhotoData[]>([]);
   const [creating, setCreating] = useState(false);
 
-  // Cargar apiarios del usuario
   useEffect(() => {
     if (user) {
       loadApiaries();
@@ -33,8 +32,7 @@ export default function ApiarySelector() {
       setLoading(true);
       const userApiaries = await getUserApiaries(user.uid);
       setApiaries(userApiaries);
-      
-      // Si no tiene apiarios, mostrar formulario de creación
+
       if (userApiaries.length === 0) {
         setShowCreateForm(true);
       }
@@ -58,8 +56,7 @@ export default function ApiarySelector() {
       });
       
       setCreating(true);
-      
-      // Crear apiario en localStorage (sin coordenadas por ahora)
+
       const apiaryId = await createApiary(
         user.uid, 
         newApiaryName, 
@@ -69,8 +66,7 @@ export default function ApiarySelector() {
       );
       
       console.log('✅ [APIARY] Apiario creado exitosamente:', apiaryId);
-      
-      // Guardar como último activo y entrar directo al dashboard del nuevo apiario
+
       saveLastActiveApiaryId(apiaryId, user.uid);
       console.log('✅ [APIARY] Navegando directo al dashboard del apiario creado');
       navigate(`/dashboard/${apiaryId}`);
@@ -82,8 +78,7 @@ export default function ApiarySelector() {
         name: error.name,
         stack: error.stack
       });
-      
-      // Mostrar mensaje de error más específico
+
       const errorMessage = error.message || 'Error desconocido al crear el apiario';
       alert(`Error al crear el apiario: ${errorMessage}\n\nPor favor intenta de nuevo.`);
     } finally {
@@ -99,7 +94,7 @@ export default function ApiarySelector() {
   return (
     <div className="min-h-screen bg-ink p-4 sm:p-8 lg:px-12 xl:px-16">
       <div className="w-full">
-        {/* Header */}
+
         <motion.div
           initial={{ opacity: 0, y: -20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -113,7 +108,6 @@ export default function ApiarySelector() {
           </p>
         </motion.div>
 
-        {/* Formulario de creación */}
         <AnimatePresence>
           {showCreateForm && (
             <motion.div
@@ -181,7 +175,6 @@ export default function ApiarySelector() {
           )}
         </AnimatePresence>
 
-        {/* Lista de apiarios */}
         {!showCreateForm && apiaries.length > 0 && (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {apiaries.map((apiary, index) => {
@@ -197,9 +190,9 @@ export default function ApiarySelector() {
                 >
                   <button
                     onClick={() => {
-                      // Guardar el ID del apiario como último activo
+
                       if (user) saveLastActiveApiaryId(apiary.id, user.uid);
-                      // Navegar al dashboard
+
                       navigate(`/dashboard/${apiary.id}`);
                     }}
                     className="block absolute inset-0 z-30 w-full h-full"
@@ -232,7 +225,7 @@ export default function ApiarySelector() {
               );
             })}
 
-            {/* Botón para crear nuevo apiario */}
+            { }
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
@@ -254,7 +247,7 @@ export default function ApiarySelector() {
           </div>
         )}
 
-        {/* Mensaje si no hay apiarios y no se está mostrando el formulario */}
+        { }
         {!showCreateForm && apiaries.length === 0 && (
           <motion.div
             initial={{ opacity: 0 }}
@@ -276,3 +269,4 @@ export default function ApiarySelector() {
     </div>
   );
 }
+
