@@ -309,9 +309,9 @@ const CHRONO: { day: number; title: string; text: string }[] = [
   { day: 3, title: 'Aceptación', text: 'Revisa que las celdas estén cuidadas y con jalea abundante.' },
   { day: 5, title: 'Operculado', text: 'Las celdas se cierran. Evita mover o sacudir el marco.' },
   { day: 9, title: 'Enjaulado', text: 'Protege cada celda en jaula o pásalas a núcleos.' },
-  { day: 12, title: 'Nacimiento', text: 'Emergen las reinas vírgenes.' },
-  { day: 17, title: 'Vuelos nupciales', text: 'Entre los días 17 y 19 salen a fecundarse con zánganos.' },
-  { day: 20, title: 'Inicio de postura', text: 'Primeros huevos entre los días 20 y 25.' },
+  { day: 10, title: 'Nacimiento', text: 'Emergen las reinas vírgenes.' },
+  { day: 15, title: 'Vuelos nupciales', text: 'Entre los días 15 y 17 salen a fecundarse con zánganos.' },
+  { day: 18, title: 'Inicio de postura', text: 'Primeros huevos entre los días 18 y 23.' },
   { day: 28, title: 'Evaluación', text: 'Revisa patrón de cría, temperamento y población.' },
 ];
 
@@ -335,7 +335,7 @@ const plusDays = (d: Date, n: number) => new Date(d.getTime() + n * 86400000);
 function buildChronology(lot: BreedingLot, today: Date): ChronoStep[] {
   const start = safeDate(lot.fechaInicio) ?? today;
   const enj = safeDate(lot.fechaEnjauladoEstimada) ?? plusDays(start, 8);
-  const nac = safeDate(lot.fechaNacimientoEstimada) ?? plusDays(start, 11);
+  const nac = safeDate(lot.fechaNacimientoEstimada) ?? plusDays(start, 9);
   const stage = Math.max(0, STAGES.indexOf(lot.estado));
   const hist = (e: string) => {
     const h = (lot.estadoHistorial || []).filter((x) => x.estado === e).pop();
