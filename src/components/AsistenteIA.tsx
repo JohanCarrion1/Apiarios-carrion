@@ -18,7 +18,6 @@ import ChatMarkdown from './ChatMarkdown';
 import { construirContextoGlobal, type DatosApp } from '../services/aiContext';
 import { loadAnnualGoal, loadBasePrice, loadWeatherCache } from '../utils/storage';
 import { uploadImage } from '../lib/cloudinary';
-import IaIcono from './IaIcono';
 import { isEmailAdmin } from '../lib/adminAccess';
 import {
   consultarChat,
@@ -1459,7 +1458,6 @@ function Compositor({
             aria-expanded={menuIA}
             className="flex h-11 items-center gap-1.5 rounded-xl border border-line bg-ink px-2.5 text-sm font-semibold text-cream transition-colors hover:border-honey/50 hover:text-honey disabled:opacity-50"
           >
-            <IaIcono id={provIA.id} tam={22} />
             <span className="hidden sm:inline">{provIA.nombre}</span>
             <span aria-hidden className="text-[10px] text-husk">▾</span>
           </button>
@@ -1494,7 +1492,7 @@ function Compositor({
                             (i > 0 ? ' border-t border-line' : '')
                       }
                     >
-                      <IaIcono id={p.id} tam={22} /> {p.nombre}
+                      {p.nombre}
                       {activo && <span aria-hidden className="ml-auto text-xs">✓</span>}
                     </button>
                   );
