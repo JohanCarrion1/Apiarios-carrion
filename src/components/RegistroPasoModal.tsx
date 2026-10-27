@@ -63,14 +63,14 @@ export default function RegistroPasoModal({ lot, paso, donante, onClose, onConfi
       variants={backdropVariants}
       initial="hidden"
       animate="visible"
-      className="fixed inset-0 z-[100] flex items-center justify-center p-4"
+      className="fixed inset-0 z-[100] flex items-center justify-center p-3"
     >
       <div className="absolute inset-0 bg-black/80 touch-none" onClick={onClose} />
       <motion.div
         variants={modalVariants}
         initial="hidden"
         animate="visible"
-        className="card relative max-h-[90dvh] w-full max-w-sm overflow-y-auto p-6 shadow-2xl"
+        className={`card relative max-h-[90dvh] w-full overflow-y-auto p-5 shadow-2xl ${conMarco ? 'max-w-lg' : 'max-w-md'}`}
       >
         <h4 className="mb-1 font-display text-xl font-bold text-cream">{paso.boton}</h4>
         <p className="mb-4 text-sm text-husk">
