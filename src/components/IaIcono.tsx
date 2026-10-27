@@ -16,6 +16,14 @@ const INSIGNIAS: Record<ProveedorIAId, { de: string; a: string; texto: string }>
  * si no, se muestra la insignia propia.
  */
 export default function IaIcono({ id, tam = 20 }: { id: ProveedorIAId; tam?: number }) {
+  // En equipo: emoji de equipo (apretón de manos).
+  if (id === 'equipo') {
+    return (
+      <span aria-hidden className="inline-flex shrink-0 items-center justify-center leading-none" style={{ width: tam, height: tam, fontSize: tam * 0.95 }}>
+        🤝
+      </span>
+    );
+  }
   const [logo, setLogo] = useState<'svg' | 'png' | null>(null);
   const [probar, setProbar] = useState<'svg' | 'png' | 'ninguno'>('svg');
   const ins = INSIGNIAS[id] ?? INSIGNIAS.gemini;
