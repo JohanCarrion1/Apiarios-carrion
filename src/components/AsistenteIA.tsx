@@ -1431,7 +1431,7 @@ function Compositor({
                   onClick={onGaleria}
                   className="block w-full border-t border-line px-4 py-3 text-left text-sm text-cream transition-colors hover:bg-ink/60"
                 >
-                  🖼️ Subir desde galería
+                  🗂 Subir desde galería
                 </button>
               </motion.div>
             )}
@@ -1446,7 +1446,7 @@ function Compositor({
           aria-label="Fotos de inspecciones"
           className="flex h-11 w-11 items-center justify-center rounded-xl border border-line bg-ink text-lg transition-colors hover:border-honey/50 hover:text-honey disabled:opacity-50"
         >
-          <span aria-hidden>🖼️</span>
+          <span aria-hidden>🗂</span>
         </button>
 
         <div className="relative">
