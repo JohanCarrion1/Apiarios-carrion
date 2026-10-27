@@ -20,7 +20,7 @@ export interface ProveedorIA {
 export const AI_PROVEEDORES: ProveedorIA[] = [
   { id: 'gemini', nombre: 'Gemini', icono: '✨', vision: true },
   { id: 'mistral', nombre: 'Mistral', icono: '🌬️', vision: true },
-  // Qwen (Alibaba Cloud Model Studio): cada modelo trae 1M de tokens gratis por 90 días.
+  // Qwen gratis vía OpenRouter (qwen3.8-27b:free): ve fotos, sin tarjeta, ~50 consultas/día.
   { id: 'qwen', nombre: 'Qwen', icono: '🐉', vision: true },
 ];
 
@@ -590,7 +590,7 @@ async function mensajeDeError(res: Response, nombreProveedor = 'Gemini'): Promis
   const t = texto.toLowerCase();
   if (t.includes('sin_sesion')) return 'Tu sesión expiró. Cierra sesión y vuelve a entrar.';
   if (res.status === 401) return 'La clave de esa IA no es válida. Revísala en Vercel.';
-  if (t.includes('falta gemini_api_key')) return 'El asistente no tiene clave configurada en Vercel (GEMINI_API_KEY).';
+  if (t.includes('falta mistral_api_key') || t.includes('falta openrouter_api_key')) return 'Esa IA aún no tiene su clave configurada en Vercel.';
   if (t.includes('falta mistral_api_key') || t.includes('falta dashscope_api_key'))
     return 'Esa IA aún no tiene su clave configurada en Vercel.';
   if (t.includes('api key not valid') || t.includes('api_key_invalid') || t.includes('expired'))
