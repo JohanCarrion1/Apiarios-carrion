@@ -9,11 +9,11 @@ import {
 } from '../lib/cloudinary';
 
 interface ProductImageUploaderProps {
-  /** URL guardada en el producto. '' si no tiene imagen. */
+
   value: string;
-  /** Recibe la URL final de Cloudinary (o '' para quitar la imagen). */
+
   onChange: (url: string) => void;
-  /** Emoji del placeholder cuando no hay imagen. */
+
   emoji?: string;
   label?: string;
   disabled?: boolean;
@@ -77,7 +77,6 @@ export default function ProductImageUploader({
     }
   };
 
-  // Durante la subida se muestra el blob local; si no, la imagen ya guardada.
   const displayed = preview ?? (value ? normalizeProductImageUrl(value) : '');
   const showPlaceholder = !displayed;
 
@@ -128,7 +127,7 @@ export default function ProductImageUploader({
             e.target.value = '';
           }}
         />
-        {/* capture="environment" → abre la cámara trasera directo en móvil */}
+
         <input
           ref={cameraRef}
           type="file"

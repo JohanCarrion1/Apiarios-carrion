@@ -91,7 +91,7 @@ export default function PolinizacionDetail({
             exit="exit"
             onClick={(e) => e.stopPropagation()}
           >
-            {/* Cabecera */}
+
             <div className="mb-5 flex items-start justify-between gap-3">
               <div>
                 <p className="mb-0.5 font-mono text-[10px] uppercase tracking-widest text-husk">
@@ -118,7 +118,6 @@ export default function PolinizacionDetail({
               </button>
             </div>
 
-            {/* Estado */}
             <div className="mb-5">
               <p className="mb-2 text-[10px] uppercase tracking-widest text-husk">Cambiar estado</p>
               <div className="flex flex-wrap gap-2">
@@ -143,7 +142,6 @@ export default function PolinizacionDetail({
               </div>
             </div>
 
-            {/* Fechas + Ubicación */}
             <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="rounded-xl border border-line bg-ink p-3">
                 <p className="mb-1 flex items-center gap-1 text-[10px] uppercase tracking-widest text-husk">
@@ -167,7 +165,6 @@ export default function PolinizacionDetail({
               </div>
             </div>
 
-            {/* Colmenas asignadas */}
             <div className="mb-5">
               <p className="mb-2 text-[10px] uppercase tracking-widest text-husk">
                 Colmenas asignadas ({contrato.colmenasAsignadas.length})
@@ -191,7 +188,6 @@ export default function PolinizacionDetail({
               )}
             </div>
 
-            {/* Notas */}
             {contrato.notas && (
               <div className="mb-5 rounded-xl border border-line bg-ink p-3">
                 <p className="mb-1 flex items-center gap-1 text-[10px] uppercase tracking-widest text-husk">
@@ -201,7 +197,7 @@ export default function PolinizacionDetail({
               </div>
             )}
 
-            {/* Acciones */}
+            { }
             <div className="flex items-center justify-end gap-3 border-t border-line pt-4">
               {confirming ? (
                 <>

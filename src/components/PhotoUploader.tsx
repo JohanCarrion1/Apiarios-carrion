@@ -47,14 +47,12 @@ export default function PhotoUploader({
         const file = files[i];
         console.log('📸 [PHOTO] Procesando archivo:', file.name, 'Tamaño:', file.size, 'bytes');
 
-        // Validar tipo de archivo
         if (!file.type.startsWith('image/')) {
           console.error('❌ [PHOTO] Tipo de archivo no válido:', file.type);
           setError('Solo se permiten archivos de imagen');
           continue;
         }
 
-        // Validar tamaño
         const fileSizeMB = file.size / (1024 * 1024);
         console.log('📸 [PHOTO] Tamaño en MB:', fileSizeMB.toFixed(2));
         if (fileSizeMB > maxFileSizeMB) {
@@ -63,7 +61,6 @@ export default function PhotoUploader({
           continue;
         }
 
-        // Validar límite de fotos
         if (photos.length + newPhotos.length >= maxPhotos) {
           console.warn('⚠️ [PHOTO] Límite de fotos alcanzado');
           setError(`Máximo ${maxPhotos} fotos permitidas`);
@@ -71,11 +68,10 @@ export default function PhotoUploader({
         }
 
         console.log('📸 [PHOTO] Comprimiendo imagen...');
-        // Comprimir imagen
+
         const compressed = await compressImage(file, 800, 0.7);
         console.log('✅ [PHOTO] Imagen comprimida, tamaño:', compressed.length, 'bytes');
 
-        // Verificar que las fotos quepan en localStorage (~5MB)
         const projectedPhotos = [...photos, ...newPhotos, {
           id: generateId(),
           data: compressed,
@@ -137,7 +133,7 @@ export default function PhotoUploader({
 
   return (
     <div className="space-y-4">
-      {/* Header con info */}
+
       <div className="flex items-center justify-between">
         <div>
           <h3 className="text-white font-semibold mb-1">Fotos</h3>
@@ -153,7 +149,6 @@ export default function PhotoUploader({
         )}
       </div>
 
-      {/* Grid de fotos */}
       {photos.length > 0 && (
         <div className="grid grid-cols-3 gap-2">
           <AnimatePresence>
@@ -188,7 +183,7 @@ export default function PhotoUploader({
         </div>
       )}
 
-      {/* Botones de acción */}
+      { }
       {photos.length < maxPhotos && (
         <div className="flex gap-2">
           <motion.button
@@ -214,7 +209,7 @@ export default function PhotoUploader({
         </div>
       )}
 
-      {/* Input oculto */}
+      { }
       <input
         ref={fileInputRef}
         type="file"
@@ -224,7 +219,6 @@ export default function PhotoUploader({
         className="hidden"
       />
 
-      {/* Loading indicator */}
       <AnimatePresence>
         {isUploading && (
           <motion.div
@@ -239,7 +233,6 @@ export default function PhotoUploader({
         )}
       </AnimatePresence>
 
-      {/* Error message */}
       <AnimatePresence>
         {error && (
           <motion.div
@@ -253,7 +246,6 @@ export default function PhotoUploader({
         )}
       </AnimatePresence>
 
-      {/* Lightbox */}
       <AnimatePresence>
         {lightboxPhoto && (
           <motion.div

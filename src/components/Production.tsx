@@ -7,7 +7,6 @@ import { loadHarvests, saveHarvests, loadHarvestUnit, saveHarvestUnit, loadAnnua
 import { useScrollLock } from '../hooks/useScrollLock';
 import { backdropVariants, modalVariants } from '../lib/motion';
 
-// Tipos de miel con iconos y colores
 const HONEY_TYPES = [
   { id: 'milflores', name: 'Multifloral', icon: '🌸', color: '#ffa90a' },
   { id: 'azahar', name: 'Azahar', icon: '🍊', color: '#ffb84d' },
@@ -36,13 +35,12 @@ interface Harvest {
 interface Props {
   hives: Hive[];
   suffix?: string;
-  /** Cosechas del estado global de la app (fuente única de verdad). */
+
   harvests?: Harvest[];
-  /** Avisa a la app cuando cambian las cosechas, para que Estadísticas, Inicio y el Asistente las vean. */
+
   onHarvestsChange?: (next: Harvest[]) => void;
 }
 
-/** kg "bonito": redondea el residuo flotante y muestra entero si es entero, si no 1 decimal. */
 const kgFmt = (kg: number) => {
   const k = Math.round((Number(kg) || 0) * 10) / 10;
   return Number.isInteger(k) ? String(k) : k.toFixed(1);
@@ -50,7 +48,7 @@ const kgFmt = (kg: number) => {
 
 export default function Production({ hives, suffix = '', harvests: harvestsProp, onHarvestsChange }: Props) {
   const [harvests, setHarvests] = useState<Harvest[]>(() => harvestsProp ?? loadHarvests(suffix));
-  // Si la app actualiza las cosechas (carga, sincronización, otro apiario), se reflejan aquí.
+
   useEffect(() => {
     if (harvestsProp) setHarvests(harvestsProp);
   }, [harvestsProp]);
@@ -88,12 +86,10 @@ export default function Production({ hives, suffix = '', harvests: harvestsProp,
     end: format(new Date(), 'yyyy-MM-dd'),
   });
 
-  // Conversión de unidades
   const kgToLb = (kg: number) => kg * 2.20462;
   const displayValue = (kg: number) => unit === 'kg' ? kg : kgToLb(kg);
   const displayUnit = unit === 'kg' ? 'kg' : 'lb';
 
-  // Guardar preferencias
   const handleSaveUnit = (newUnit: 'kg' | 'lb') => {
     setUnit(newUnit);
     saveHarvestUnit(newUnit);
@@ -109,14 +105,12 @@ export default function Production({ hives, suffix = '', harvests: harvestsProp,
     saveBasePrice(price);
   };
 
-  // Guardar cosechas
   const handleSaveHarvests = (newHarvests: Harvest[]) => {
     setHarvests(newHarvests);
     saveHarvests(newHarvests, suffix);
     onHarvestsChange?.(newHarvests);
   };
 
-  // Filtros
   const filteredHarvests = useMemo(() => {
     return harvests.filter(h => {
       const day = String(h.date).slice(0, 10);
@@ -127,13 +121,11 @@ export default function Production({ hives, suffix = '', harvests: harvestsProp,
     });
   }, [harvests, filterHive, filterType, filterDateRange]);
 
-  // Estadísticas
   const stats = useMemo(() => {
     const totalHoney = filteredHarvests.reduce((sum, h) => sum + h.honeyKg, 0);
     const avgPerHarvest = filteredHarvests.length > 0 ? totalHoney / filteredHarvests.length : 0;
     const maxHarvest = filteredHarvests.reduce((max, h) => h.honeyKg > max ? h.honeyKg : max, 0);
 
-    // Mes más productivo
     const monthStats: Record<number, number> = {};
     filteredHarvests.forEach(h => {
       const month = new Date(h.date).getMonth();
@@ -141,24 +133,20 @@ export default function Production({ hives, suffix = '', harvests: harvestsProp,
     });
     const mostProductiveMonth = Object.entries(monthStats).sort((a, b) => b[1] - a[1])[0];
 
-    // Días desde última cosecha
     const lastHarvest = [...filteredHarvests].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())[0];
     const daysSinceLast = lastHarvest ? differenceInDays(new Date(), new Date(lastHarvest.date)) : null;
 
-    // Progreso de meta anual (redondeo a 1 decimal para que sumas con decimales no dejen residuo tipo 679.9999999999)
     const currentYear = new Date().getFullYear();
     const yearHarvests = harvests.filter(h => new Date(h.date).getFullYear() === currentYear);
     const yearTotal = Math.round(yearHarvests.reduce((sum, h) => sum + h.honeyKg, 0) * 10) / 10;
     const goalProgress = annualGoal > 0 ? (yearTotal / annualGoal) * 100 : 0;
 
-    // Ranking de colmenas
     const hiveStats: Record<string, number> = {};
     filteredHarvests.forEach(h => {
       hiveStats[h.hiveId] = (hiveStats[h.hiveId] || 0) + h.honeyKg;
     });
     const ranking = Object.entries(hiveStats).sort((a, b) => b[1] - a[1]);
 
-    // Valor estimado
     const totalValue = filteredHarvests.reduce((sum, h) => {
       const price = h.pricePerKg || basePrice;
       return sum + (h.honeyKg * price);
@@ -177,7 +165,6 @@ export default function Production({ hives, suffix = '', harvests: harvestsProp,
     };
   }, [filteredHarvests, harvests, annualGoal, basePrice]);
 
-  // Predicción de próxima cosecha
   const prediction = useMemo(() => {
     if (harvests.length < 3) return null;
 
@@ -193,14 +180,12 @@ export default function Production({ hives, suffix = '', harvests: harvestsProp,
     return Math.round(avgMonthly * 10) / 10;
   }, [harvests]);
 
-  // Alertas
   const alerts = useMemo(() => {
     const alertList: string[] = [];
 
-    // Colmena sin producir en 3 meses
     const threeMonthsAgo = subMonths(new Date(), 3);
     hives.forEach(hive => {
-      // Una colmena creada hace menos de 3 meses todavía no puede estar "sin producir".
+
       if (hive.createdAt && !isBefore(new Date(hive.createdAt), threeMonthsAgo)) return;
       const lastHarvest = harvests
         .filter(h => h.hiveId === hive.id)
@@ -211,7 +196,6 @@ export default function Production({ hives, suffix = '', harvests: harvestsProp,
       }
     });
 
-    // Producción mensual menor al promedio
     const currentMonth = new Date().getMonth();
     const currentYear = new Date().getFullYear();
     const thisMonth = harvests.filter(h => {
@@ -231,7 +215,6 @@ export default function Production({ hives, suffix = '', harvests: harvestsProp,
     return alertList;
   }, [harvests, hives]);
 
-  // Handlers
   const handleAddHarvest = () => {
     setEditingHarvest(null);
     setShowForm(true);
@@ -248,7 +231,6 @@ export default function Production({ hives, suffix = '', harvests: harvestsProp,
     }
   };
 
-  // Al editar llega una sola cosecha; al crear pueden llegar varias (una por colmena elegida).
   const handleSaveHarvest = (items: Omit<Harvest, 'id'>[]) => {
     if (editingHarvest) {
       handleSaveHarvests(harvests.map(h => h.id === editingHarvest.id ? { ...h, ...items[0] } : h));
@@ -305,7 +287,7 @@ export default function Production({ hives, suffix = '', harvests: harvestsProp,
 
   return (
     <div className="space-y-6">
-      {/* Estadísticas rápidas */}
+
       <motion.div
         className="grid grid-cols-2 lg:grid-cols-4 gap-4"
         initial={{ opacity: 0, y: -20 }}
@@ -332,7 +314,6 @@ export default function Production({ hives, suffix = '', harvests: harvestsProp,
         </div>
       </motion.div>
 
-      {/* Meta de producción */}
       <motion.div
         className="card p-6"
         initial={{ opacity: 0, y: 20 }}
@@ -372,7 +353,6 @@ export default function Production({ hives, suffix = '', harvests: harvestsProp,
         )}
       </motion.div>
 
-      {/* Ranking de colmenas */}
       {stats.ranking.length > 0 && (
         <motion.div
           className="card p-6"
@@ -398,14 +378,14 @@ export default function Production({ hives, suffix = '', harvests: harvestsProp,
         </motion.div>
       )}
 
-      {/* Lista de cosechas */}
+      { }
       <motion.div
         className="card p-4 sm:p-6"
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5, delay: 0.4 }}
       >
-        {/* Cabecera: identidad de la tabla + accion principal */}
+
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex min-w-0 items-center gap-3">
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-line bg-ink text-honey">
@@ -431,7 +411,6 @@ export default function Production({ hives, suffix = '', harvests: harvestsProp,
           </motion.button>
         </div>
 
-        {/* Barra de herramientas: filtros a la izquierda, unidades y export a la derecha */}
         <div className="mt-4 flex flex-col gap-2 border-t border-line pt-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
             <select
@@ -593,7 +572,6 @@ export default function Production({ hives, suffix = '', harvests: harvestsProp,
         )}
       </motion.div>
 
-      {/* Alertas de producción — al final, debajo del registro de cosechas */}
       {alerts.length > 0 && (
         <motion.div
           className="card p-6 border-coral/50 mt-6"
@@ -630,7 +608,7 @@ export default function Production({ hives, suffix = '', harvests: harvestsProp,
         </motion.div>
       )}
 
-      {/* Formulario */}
+      { }
       <AnimatePresence>
         {showForm && (
           <HarvestForm
@@ -649,7 +627,6 @@ export default function Production({ hives, suffix = '', harvests: harvestsProp,
   );
 }
 
-// Componente del formulario
 function HarvestForm({
   harvest,
   hives,
@@ -664,7 +641,7 @@ function HarvestForm({
   onSave: (data: Omit<Harvest, 'id'>[]) => void;
 }) {
   const [hiveIds, setHiveIds] = useState<string[]>(harvest?.hiveId ? [harvest.hiveId] : []);
-  // Con varias colmenas: el total se reparte en partes iguales, o la cantidad se aplica a cada una.
+
   const [modoReparto, setModoReparto] = useState<'repartir' | 'cada'>('repartir');
   const [formData, setFormData] = useState({
     date: harvest?.date || format(new Date(), 'yyyy-MM-dd'),
@@ -673,7 +650,7 @@ function HarvestForm({
     waxKg: harvest?.waxKg || 0,
     propolisG: harvest?.propolisG || 0,
     type: harvest?.type || 'milflores',
-    // Al crear arranca en 0 (marcador gris como los demás); el precio base solo se usa si no se escribe nada.
+
     pricePerKg: harvest?.pricePerKg || 0,
     notes: harvest?.notes || '',
     conditions: harvest?.conditions || '',
@@ -690,7 +667,7 @@ function HarvestForm({
       return;
     }
     const n = hiveIds.length;
-    // Reparto con decimales fijos; el sobrante va a la primera colmena para que la suma sea exacta.
+
     const parte = (total: number, i: number, dec: number) => {
       if (modoReparto === 'cada') return total;
       const f = 10 ** dec;

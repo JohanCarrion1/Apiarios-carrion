@@ -55,7 +55,6 @@ export default function QrLoteModal({ abierto, titulo, items, onCerrar, onItemsC
     [items, filtro]
   );
 
-  // Cambiar de pestaña deja marcado solo lo de esa pestaña (en «Todos», todo).
   const cambiarFiltro = (f: 'todos' | TipoUnidad) => {
     setFiltro(f);
     setError('');

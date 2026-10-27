@@ -97,7 +97,7 @@ export default function PhotoHistory({ photos, onDeletePhoto }: PhotoHistoryProp
 
   return (
     <div className="space-y-3">
-      {/* Botón Ver historial */}
+
       <motion.button
         onClick={() => setIsOpen(!isOpen)}
         className="flex w-full items-center justify-center gap-2 rounded-lg border border-honey/30 bg-honey/5 px-3 py-2.5 text-sm font-semibold text-honey hover:bg-honey/10 transition-colors"
@@ -116,7 +116,6 @@ export default function PhotoHistory({ photos, onDeletePhoto }: PhotoHistoryProp
         </svg>
       </motion.button>
 
-      {/* Panel de historial agrupado */}
       <div className={`accordion-grid ${isOpen ? 'open' : ''}`}>
         {isOpen && (
           <div>
@@ -166,7 +165,6 @@ export default function PhotoHistory({ photos, onDeletePhoto }: PhotoHistoryProp
           )}
         </div>
 
-      {/* Lightbox */}
       <AnimatePresence>
         {lightboxGroup && currentPhoto && (
           <motion.div
@@ -177,7 +175,7 @@ export default function PhotoHistory({ photos, onDeletePhoto }: PhotoHistoryProp
             className="fixed inset-0 z-[200] bg-black/95 flex flex-col items-center justify-center touch-none"
             onClick={() => setLightboxGroup(null)}
           >
-            {/* Barra superior */}
+
             <div className="absolute top-0 left-0 right-0 flex items-center justify-between p-4 z-10">
               <p className="text-white/80 text-xs font-mono">
                 {formatPhotoDateTime(currentPhoto.timestamp)}
@@ -207,7 +205,6 @@ export default function PhotoHistory({ photos, onDeletePhoto }: PhotoHistoryProp
               </div>
             </div>
 
-            {/* Navegación izquierda */}
             {lightboxGroup.photos.length > 1 && (
               <button
                 onClick={(e) => {
@@ -222,7 +219,7 @@ export default function PhotoHistory({ photos, onDeletePhoto }: PhotoHistoryProp
               </button>
             )}
 
-            {/* Imagen */}
+            { }
             <motion.img
               key={currentPhoto.id}
               variants={lightboxImageVariants}
@@ -235,7 +232,6 @@ export default function PhotoHistory({ photos, onDeletePhoto }: PhotoHistoryProp
               onClick={(e) => e.stopPropagation()}
             />
 
-            {/* Navegación derecha */}
             {lightboxGroup.photos.length > 1 && (
               <button
                 onClick={(e) => {
@@ -250,14 +246,14 @@ export default function PhotoHistory({ photos, onDeletePhoto }: PhotoHistoryProp
               </button>
             )}
 
-            {/* Barra inferior: contador */}
+            { }
             {lightboxGroup.photos.length > 1 && (
               <div className="absolute bottom-4 left-1/2 -translate-x-1/2 bg-white/10 backdrop-blur-sm rounded-full px-4 py-2 text-white text-sm font-mono">
                 {lightboxIndex + 1} / {lightboxGroup.photos.length}
               </div>
             )}
 
-            {/* Confirmación de eliminación */}
+            { }
             <AnimatePresence>
               {confirmDeleteId && (
                 <motion.div

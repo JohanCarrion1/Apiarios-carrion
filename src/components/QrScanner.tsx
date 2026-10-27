@@ -1,4 +1,3 @@
-// Escáner de QR de colmenas: cámara en vivo (BarcodeDetector o jsQR) o foto.
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import jsQR from 'jsqr';
@@ -9,7 +8,7 @@ import { useScrollLock } from '../hooks/useScrollLock';
 interface Props {
   abierto: boolean;
   onCerrar: () => void;
-  /** Devuelve `true` si el QR era válido (cierra el escáner) o `false` para seguir buscando. */
+
   onLeido: (texto: string) => boolean;
 }
 
@@ -32,7 +31,7 @@ export default function QrScanner({ abierto, onCerrar, onLeido }: Props) {
 
     const manejar = (texto: string): boolean => {
       const ahora = Date.now();
-      // evita repetir el mismo QR inválido varias veces por segundo
+
       if (ultimoRef.current.t === texto && ahora - ultimoRef.current.at < 2500) return false;
       ultimoRef.current = { t: texto, at: ahora };
       const ok = onLeido(texto);
@@ -82,7 +81,7 @@ export default function QrScanner({ abierto, onCerrar, onLeido }: Props) {
               }
               if (texto && manejar(texto)) return;
             } catch {
-              /* un fotograma fallido no detiene el escaneo */
+
             }
           }
           raf = window.setTimeout(tick, 180) as unknown as number;

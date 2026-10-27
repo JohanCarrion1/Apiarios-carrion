@@ -34,12 +34,12 @@ function isoInDays(days: number): string {
 
 interface Props {
   open: boolean;
-  /** Contrato a editar (null = nuevo). */
+
   current?: ContratoPolinizacion | null;
   hives: Hive[];
-  /** Códigos de colmena ocupados por otros contratos activos. */
+
   hivesOcupadas: string[];
-  /** Solo colmenas del campo actual (para excluirlas de la ocupadas). */
+
   onClose: () => void;
   onSave: (input: PolinizacionInput) => Promise<void>;
 }
@@ -175,7 +175,7 @@ export default function PolinizacionForm({
             </div>
 
             <form onSubmit={submit} className="space-y-4">
-              {/* Cliente */}
+
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
                   <label className={labelCls}>Nombre del cliente *</label>
@@ -197,7 +197,6 @@ export default function PolinizacionForm({
                 </div>
               </div>
 
-              {/* Cultivo + cantidad + precio */}
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                 <div>
                   <label className={labelCls}>Cultivo *</label>
@@ -236,7 +235,6 @@ export default function PolinizacionForm({
                 </div>
               </div>
 
-              {/* Fechas */}
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
                   <label className={labelCls}>Fecha de inicio *</label>
@@ -258,7 +256,6 @@ export default function PolinizacionForm({
                 </div>
               </div>
 
-              {/* Ubicación + estado */}
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
                   <label className={labelCls}>Ubicación del predio</label>
@@ -285,7 +282,6 @@ export default function PolinizacionForm({
                 </div>
               </div>
 
-              {/* Selección de colmenas */}
               <div>
                 <label className={labelCls}>
                   Colmenas asignadas
@@ -331,7 +327,6 @@ export default function PolinizacionForm({
                 </p>
               </div>
 
-              {/* Total resultante */}
               <div className="flex items-center justify-between rounded-xl border border-honey/30 bg-honey/10 px-4 py-3">
                 <span className="flex items-center gap-2 text-xs uppercase tracking-widest text-honey">
                   <IconPackage className="h-4 w-4" /> Total estimado
@@ -341,7 +336,6 @@ export default function PolinizacionForm({
                 </span>
               </div>
 
-              {/* Notas */}
               <div>
                 <label className={labelCls}>
                   <span className="flex items-center gap-1">

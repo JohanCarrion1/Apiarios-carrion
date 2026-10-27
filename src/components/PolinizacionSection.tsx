@@ -35,7 +35,6 @@ export default function PolinizacionSection({ userId, hives = [], onShowToast }:
   const [filtro, setFiltro] = useState<PolinizacionEstado | 'todas'>('todas');
   const [query, setQuery] = useState('');
 
-  // Modales.
   const [formOpen, setFormOpen] = useState(false);
   const [current, setCurrent] = useState<ContratoPolinizacion | null>(null);
   const [detalle, setDetalle] = useState<ContratoPolinizacion | null>(null);
@@ -98,7 +97,6 @@ export default function PolinizacionSection({ userId, hives = [], onShowToast }:
         }
       />
 
-      {/* Barra de búsqueda + estados */}
       <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="relative flex-1 sm:max-w-xs">
           <IconSearch className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-husk" />
@@ -126,7 +124,6 @@ export default function PolinizacionSection({ userId, hives = [], onShowToast }:
         </div>
       </div>
 
-      {/* Resumen rápido */}
       {cantidadActivas > 0 && (
         <div className="mb-5 flex flex-wrap items-center gap-x-5 gap-y-2 rounded-xl border border-flower/30 bg-flower/10 px-4 py-3">
           <span className="flex items-center gap-2 text-sm font-semibold text-flower">
@@ -138,7 +135,7 @@ export default function PolinizacionSection({ userId, hives = [], onShowToast }:
         </div>
       )}
 
-      {/* Lista de contratos */}
+      { }
       {loading ? (
         <div className="flex h-48 items-center justify-center">
           <span className="h-7 w-7 animate-spin rounded-full border-2 border-honey/30 border-t-honey" />
@@ -212,7 +209,7 @@ export default function PolinizacionSection({ userId, hives = [], onShowToast }:
         </div>
       )}
 
-      {/* Modales */}
+      { }
       <PolinizacionForm
         open={formOpen}
         current={current}
