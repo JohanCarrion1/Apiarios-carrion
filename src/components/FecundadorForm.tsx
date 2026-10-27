@@ -63,7 +63,7 @@ export default function FecundadorForm({
 
   const changeState = (state: FecundadorQueenState) => {
     setQueenState(state);
-    // Autocompletar la fecha de la etapa elegida si está vacía
+
     const field = fecundadorStateDateField[state];
     if (state === 'celda_real' && !fechaCelda) setFechaCelda(toDateStr(new Date()));
     if (state === 'virgen' && !fechaNacimiento && field === 'fechaNacimiento') setFechaNacimiento(toDateStr(new Date()));
@@ -139,7 +139,7 @@ export default function FecundadorForm({
         )}
 
         <div className="space-y-5">
-          {/* Código */}
+
           <div>
             <label className="block text-xs font-mono uppercase tracking-wider text-husk mb-2">
               Código (F-XX)
@@ -155,7 +155,6 @@ export default function FecundadorForm({
             )}
           </div>
 
-          {/* Nombre y ubicación */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-mono uppercase tracking-wider text-husk mb-2">
@@ -181,7 +180,6 @@ export default function FecundadorForm({
             </div>
           </div>
 
-          {/* Lote de cría */}
           <div>
             <label className="block text-xs font-mono uppercase tracking-wider text-husk mb-2">
               Vínculo con lote de cría <span className="normal-case text-husk/60">(opcional)</span>
@@ -199,7 +197,6 @@ export default function FecundadorForm({
             <p className="mt-1 text-[11px] text-husk">Vincula la celda real o la reina de este baby nuc a un lote de la pestaña Cría.</p>
           </div>
 
-          {/* Estado de la reina */}
           <div>
             <label className="block text-xs font-mono uppercase tracking-wider text-husk mb-2">
               Estado de la reina
@@ -223,7 +220,6 @@ export default function FecundadorForm({
             </div>
           </div>
 
-          {/* Fechas del ciclo */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-mono uppercase tracking-wider text-husk mb-2">Instalación de celda</label>
@@ -243,7 +239,6 @@ export default function FecundadorForm({
             </div>
           </div>
 
-          {/* Notas */}
           <div>
             <label className="block text-xs font-mono uppercase tracking-wider text-husk mb-2">
               Notas <span className="normal-case text-husk/60">(opcional)</span>
@@ -257,7 +252,6 @@ export default function FecundadorForm({
             />
           </div>
 
-          {/* Acciones */}
           <div className="flex gap-2 pt-2">
             <motion.button
               onClick={handleSubmit}

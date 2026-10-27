@@ -26,11 +26,10 @@ interface CalendarViewProps {
 export default function CalendarView({ events, onDateSelect, selectedDate }: CalendarViewProps) {
   const [currentMonth, setCurrentMonth] = useState(new Date());
 
-  // Generar días del calendario
   const calendarDays = useMemo(() => {
     const monthStart = startOfMonth(currentMonth);
     const monthEnd = endOfMonth(monthStart);
-    const startDate = startOfWeek(monthStart, { weekStartsOn: 1 }); // Lunes
+    const startDate = startOfWeek(monthStart, { weekStartsOn: 1 }); 
     const endDate = endOfWeek(monthEnd, { weekStartsOn: 1 });
 
     const days: Date[] = [];
@@ -42,17 +41,15 @@ export default function CalendarView({ events, onDateSelect, selectedDate }: Cal
     return days;
   }, [currentMonth]);
 
-  // Obtener eventos para un día específico
   const getEventsForDay = (date: Date) => {
     return events.filter(event => isSameDay(new Date(event.date), date));
   };
 
-  // Días de la semana
   const weekDays = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
 
   return (
     <div className="card p-6">
-      {/* Header del calendario */}
+
       <div className="flex items-center justify-between mb-6">
         <motion.button
           onClick={() => setCurrentMonth(subMonths(currentMonth, 1))}
@@ -87,7 +84,6 @@ export default function CalendarView({ events, onDateSelect, selectedDate }: Cal
         </motion.button>
       </div>
 
-      {/* Días de la semana */}
       <div className="grid grid-cols-7 gap-2 mb-2">
         {weekDays.map(day => (
           <div key={day} className="text-center text-xs font-mono uppercase tracking-wider text-husk py-2">
@@ -96,7 +92,6 @@ export default function CalendarView({ events, onDateSelect, selectedDate }: Cal
         ))}
       </div>
 
-      {/* Grid de días */}
       <div className="grid grid-cols-7 gap-2">
         {calendarDays.map((day, index) => {
           const dayEvents = getEventsForDay(day);
@@ -121,14 +116,13 @@ export default function CalendarView({ events, onDateSelect, selectedDate }: Cal
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
             >
-              {/* Número del día */}
+
               <span className={`text-sm font-semibold ${
                 isCurrentDay ? 'text-honey' : 'text-cream'
               }`}>
                 {format(day, 'd')}
               </span>
 
-              {/* Indicador de día actual */}
               {isCurrentDay && (
                 <motion.div
                   className="absolute top-1 right-1 w-2 h-2 rounded-full bg-honey"
@@ -138,7 +132,7 @@ export default function CalendarView({ events, onDateSelect, selectedDate }: Cal
                 />
               )}
 
-              {/* Marcadores de eventos */}
+              { }
               {dayEvents.length > 0 && (
                 <div className="absolute bottom-1 left-1 right-1 flex justify-center gap-0.5">
                   {dayEvents.slice(0, 3).map((event, idx) => (
@@ -161,7 +155,6 @@ export default function CalendarView({ events, onDateSelect, selectedDate }: Cal
         })}
       </div>
 
-      {/* Leyenda */}
       <div className="mt-6 pt-6 border-t border-line">
         <p className="text-xs font-mono uppercase tracking-wider text-husk mb-3">Tipos de eventos</p>
         <div className="flex flex-wrap gap-3">

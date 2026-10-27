@@ -15,15 +15,15 @@ import InspectionPhotoUploader, {
 import Portal from './Portal';
 
 export interface FecundadorInspectionDraft {
-  /** Fecha de la inspección (yyyy-MM-dd). */
+
   fecha: string;
   queenState: FecundadorQueenState;
   observaciones: string;
-  /** URLs de Cloudinary de las fotos de la inspección. */
+
   photos: string[];
-  /** Próxima revisión programada (yyyy-MM-dd). */
+
   proximaRevision?: string;
-  /** Marcar para promover a núcleo tras la inspección (solo si reina en puesta). */
+
   promover: boolean;
 }
 
@@ -37,7 +37,6 @@ interface FecundadorInspectionModalProps {
 
 const today = () => new Date().toISOString().slice(0, 10);
 
-/** Tiempo de mantenimiento del contenido tras cerrar = duración del exit + margen. */
 const EXIT_MS = Math.ceil(DUR_OUT * 1000) + 60;
 
 export default function FecundadorInspectionModal({
@@ -86,7 +85,6 @@ export default function FecundadorInspectionModal({
 
   useScrollLock(open);
 
-  // Reset del formulario cada vez que se abre para el fecundador indicado.
   useEffect(() => {
     if (open && fecundador) {
       setFecha(today());
@@ -180,7 +178,7 @@ export default function FecundadorInspectionModal({
 
               <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
                 <div className="flex-1 space-y-6 overflow-y-auto px-6 py-6 sm:px-8">
-                  {/* Fecha de la inspección */}
+
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div>
                       <span className="mb-2 block font-mono text-[10px] uppercase tracking-widest text-husk">Fecha</span>
@@ -206,7 +204,6 @@ export default function FecundadorInspectionModal({
                     </div>
                   </div>
 
-                  {/* Estado observado de la reina: progresión natural del ciclo */}
                   <div>
                     <span className="mb-2 block font-mono text-[10px] uppercase tracking-widest text-husk">
                       Estado de la reina observado
@@ -268,7 +265,6 @@ export default function FecundadorInspectionModal({
                     </div>
                   </div>
 
-                  {/* Promover a núcleo (solo si la reina está en puesta) */}
                   {canPromote && (
                     <label
                       className={`flex cursor-pointer select-none items-center gap-3 rounded-xl border px-3.5 py-2.5 text-sm transition-all ${
@@ -290,7 +286,7 @@ export default function FecundadorInspectionModal({
                     </label>
                   )}
 
-                  {/* Observaciones */}
+                  { }
                   <div>
                     <span className="mb-2 block font-mono text-[10px] uppercase tracking-widest text-husk">
                       Observaciones
@@ -304,7 +300,6 @@ export default function FecundadorInspectionModal({
                     />
                   </div>
 
-                  {/* Fotos de la inspección */}
                   <div className="border-t border-line pt-6">
                     <InspectionPhotoUploader
                       ref={photoUploaderRef}

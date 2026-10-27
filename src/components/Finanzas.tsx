@@ -56,8 +56,6 @@ const fmtFecha = (iso: string): string => {
 const ICONO_INGRESO = <ArrowUpCircle className="h-3.5 w-3.5 text-sage" />;
 const ICONO_EGRESO = <ArrowDownCircle className="h-3.5 w-3.5 text-coral" />;
 
-// ---------- Formulario (crear / editar) ----------
-
 function FormularioMovimiento({
   abierto,
   tipo,
@@ -87,7 +85,6 @@ function FormularioMovimiento({
     };
   }
 
-  // Cada vez que se abre, parte de cero (o de lo que se edita).
   useEffect(() => {
     if (!abierto) return;
     setError(null);
@@ -195,7 +192,7 @@ function FormularioMovimiento({
                         {c}
                       </option>
                     ))}
-                    {/* Categoría heredada (p. ej. de un ingreso de pedido) que no está en la lista. */}
+                    { }
                     {!(categorias as readonly string[]).includes(borrador.categoria) && (
                       <option value={borrador.categoria}>{borrador.categoria}</option>
                     )}
@@ -262,8 +259,6 @@ function FormularioMovimiento({
   );
 }
 
-// ---------- Gráfico de barras ingresos vs egresos por mes ----------
-
 const GraficoMensual = memo(function GraficoMensual({
   puntos,
   mesActivo,
@@ -327,8 +322,6 @@ const GraficoMensual = memo(function GraficoMensual({
   );
 });
 
-// ---------- Piezas de análisis ----------
-
 const Kpi = memo(function Kpi({
   etiqueta,
   valor,
@@ -343,7 +336,7 @@ const Kpi = memo(function Kpi({
   nota?: string;
   color: string;
   icono?: React.ReactNode;
-  /** Variación vs el año anterior, como texto plano (seguro para memo). */
+
   badge?: string | null;
   tono?: 'bueno' | 'malo';
 }) {
@@ -406,7 +399,6 @@ const ListaBarras = memo(function ListaBarras({
   );
 });
 
-/** Línea del balance acumulado durante el año. */
 const LineaAcumulada = memo(function LineaAcumulada({ valores }: { valores: number[] }) {
   const min = Math.min(0, ...valores);
   const max = Math.max(0, ...valores);
@@ -436,8 +428,6 @@ const LineaAcumulada = memo(function LineaAcumulada({ valores }: { valores: numb
     </div>
   );
 });
-
-// ---------- Pantalla ----------
 
 export default function Finanzas() {
   useScrollToTopOnMount();
@@ -474,7 +464,7 @@ export default function Finanzas() {
   const guardar = (m: Movimiento) => {
     const existe = movs.some((x) => x.id === m.id);
     persistir(existe ? movs.map((x) => (x.id === m.id ? m : x)) : [m, ...movs]);
-    // Si se registró en otro año/mes, se salta a verlo para que no "desaparezca".
+
     setAnio(Number(m.fecha.slice(0, 4)));
     setMes((prev) => (prev === null ? null : Number(m.fecha.slice(5, 7)) - 1));
     setForm(null);
@@ -501,7 +491,7 @@ export default function Finanzas() {
   const anios = useMemo(() => aniosDisponibles(movs), [movs]);
   const delAnioSel = useMemo(() => delAnio(movs, anio), [movs, anio]);
   const tot = useMemo(() => totales(delAnioSel), [delAnioSel]);
-  // Totales del año anterior (si hubo movimientos) para las variaciones %.
+
   const totPrev = useMemo(() => {
     const previos = delAnio(movs, anio - 1);
     return previos.length > 0 ? totales(previos) : null;
@@ -562,7 +552,6 @@ export default function Finanzas() {
 
   const balancePositivo = tot.balance >= 0;
 
-  // Variaciones vs el año anterior — solo si ese año tuvo movimientos.
   const pct = (ahora: number, antes: number): number | null =>
     antes > 0 ? Math.round(((ahora - antes) / antes) * 100) : null;
   const pIngresos = totPrev ? pct(tot.ingresos, totPrev.ingresos) : null;
@@ -583,7 +572,7 @@ export default function Finanzas() {
       <LivingHive bees={false} />
 
       <div className="relative z-10 w-full px-4 pb-28 pt-6 sm:px-6 lg:px-12 xl:px-16">
-        {/* Cabecera */}
+
         <header className="mb-5 flex items-center gap-3">
           <button
             onClick={volver}
@@ -597,7 +586,6 @@ export default function Finanzas() {
           </h1>
         </header>
 
-        {/* Año */}
         <div className="mb-4 flex items-center justify-between gap-3">
           <div className="flex items-center gap-1.5">
             <button
@@ -633,7 +621,6 @@ export default function Finanzas() {
           <p className="text-xs text-husk">Resumen del año</p>
         </div>
 
-        {/* Cifras grandes */}
         <section className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4" aria-label="Totales del año">
           <Kpi
             etiqueta="Ingresos totales"
@@ -673,7 +660,6 @@ export default function Finanzas() {
           />
         </section>
 
-        {/* Botones de registro */}
         <div className="mt-4 grid grid-cols-2 gap-3 lg:max-w-xl">
           <button
             onClick={() => setForm({ tipo: 'egreso', editando: null })}
@@ -690,7 +676,7 @@ export default function Finanzas() {
         </div>
 
         <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:items-start lg:gap-6 xl:gap-8">
-          {/* Análisis */}
+
           <div className="min-w-0 space-y-4">
             <section className="card p-4 sm:p-5">
               <GraficoMensual puntos={puntos} mesActivo={mes} onMes={setMes} />
@@ -734,7 +720,6 @@ export default function Finanzas() {
             </div>
           </div>
 
-          {/* Movimientos: a la derecha en pantallas anchas */}
           <section className="min-w-0 lg:sticky lg:top-6" aria-label="Movimientos">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <h2 className="font-display text-base font-bold text-cream">
@@ -766,7 +751,6 @@ export default function Finanzas() {
               </div>
             </div>
 
-            {/* Búsqueda y filtros */}
             <div className="mb-3 grid grid-cols-2 gap-2">
               <div className="relative col-span-2">
                 <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-husk/60" />

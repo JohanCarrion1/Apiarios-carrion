@@ -12,7 +12,6 @@ import { getWeatherEmoji } from "../services/weather";
 import RemindersWidget from "./RemindersWidget";
 import type { Reminder } from "../types/reminders";
 
-/** kg "bonito": redondea el residuo flotante y muestra entero si es entero, si no 1 decimal. */
 const kgFmt = (kg: number) => {
   const k = Math.round((Number(kg) || 0) * 10) / 10;
   return Number.isInteger(k) ? String(k) : k.toFixed(1);
@@ -58,9 +57,9 @@ interface DashboardProps {
   currentApiaryId?: string;
   onSelectApiary?: (id: string) => void;
   reminders?: Reminder[];
-  /** Número de colmenas en contratos de polinización activos. */
+
   polinizacionCount?: number;
-  /** Códigos de colmena en contratos de polinización activos. */
+
   polinizacionCodes?: string[];
 }
 
@@ -128,13 +127,11 @@ export default function Dashboard({
     }, 200);
   };
 
-  // Calcular estadísticas
   const totalHives = hives.length;
   const healthyHives = hives.filter(h => h.status === 'saludable').length;
   const healthPercentage = totalHives > 0 ? Math.round((healthyHives / totalHives) * 100) : 0;
   const healthAnim = useCountUp(healthPercentage, inView);
 
-  // Producción del mes (calculada desde harvests reales)
   const now = new Date();
   const currentMonth = now.getMonth();
   const currentYear = now.getFullYear();
@@ -147,24 +144,21 @@ export default function Dashboard({
     });
 
     const total = monthHarvests.reduce((sum, h) => sum + (h.honeyKg || 0), 0);
-    // Redondeo a 1 decimal para que sumas con decimales no muestren residuos tipo 96.42999999999999
+
     return Math.round(total * 10) / 10;
   }, [harvests, currentMonth, currentYear]);
 
-  // Inspecciones esta semana
   const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
   const inspectionsThisWeek = inspections.filter(i => new Date(i.date) >= weekAgo).length;
 
-  // Próxima cosecha programada (tarea o cosecha futura)
   const nextHarvestDate = useMemo(() => {
     const now2 = new Date();
-    // 1. Cosechas con fecha futura
+
     const futureHarvests = harvests
       .filter(h => new Date(h.date) > now2)
       .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
     if (futureHarvests.length > 0) return new Date(futureHarvests[0].date);
 
-    // 2. Tareas pendientes con fecha futura que sugieran cosecha
     const harvestTask = tasks
       .filter(t => !t.completed && t.dueDate && new Date(t.dueDate) >= now2 && /cosecha|recolect|extraer|produccion/i.test(t.title || ''))
       .sort((a, b) => new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime())[0];
@@ -173,7 +167,6 @@ export default function Dashboard({
     return null;
   }, [harvests, tasks]);
 
-  // Alertas importantes
   const alerts = hives
     .filter(h => h.status === 'alerta' || h.status === 'sin_reina')
     .map(h => {
@@ -187,7 +180,6 @@ export default function Dashboard({
       };
     });
 
-  // Actividad reciente - Construir desde datos reales del usuario
   const recentActivity = useMemo(() => {
     const activities: Array<{
       type: 'new_hive' | 'inspection' | 'harvest' | 'task_completed' | 'event';
@@ -196,7 +188,6 @@ export default function Dashboard({
       icon: string;
     }> = [];
 
-    // 1. Creación de colmenas
     hives.forEach(h => {
       activities.push({
         type: 'new_hive',
@@ -206,7 +197,6 @@ export default function Dashboard({
       });
     });
 
-    // 2. Inspecciones registradas
     inspections.forEach(i => {
       const hive = hives.find(h => h.id === i.hiveId);
       activities.push({
@@ -217,7 +207,6 @@ export default function Dashboard({
       });
     });
 
-    // 3. Cosechas registradas
     harvests.forEach(h => {
       const hive = hives.find(hv => hv.id === h.hiveId);
       activities.push({
@@ -228,7 +217,6 @@ export default function Dashboard({
       });
     });
 
-    // 4. Tareas completadas
     tasks.filter(t => t.completed && t.completedAt).forEach(t => {
       if (t.completedAt) {
         activities.push({
@@ -240,13 +228,11 @@ export default function Dashboard({
       }
     });
 
-    // Ordenar por fecha más reciente y limitar a 8 entradas
     return activities
       .sort((a, b) => b.date.getTime() - a.date.getTime())
       .slice(0, 8);
   }, [hives, inspections, harvests, tasks]);
 
-  // Próximas tareas (próximos 7 días)
   const upcomingTasks = tasks
     .filter(t => !t.completed && t.dueDate)
     .filter(t => {
@@ -257,7 +243,6 @@ export default function Dashboard({
     .sort((a, b) => new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime())
     .slice(0, 5);
 
-  // Datos para mini gráfico de producción (últimos 6 meses reales hacia atrás)
   const MONTH_SHORT_ES = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
   const nowRef = new Date();
   const productionData = Array.from({ length: 6 }, (_, i) => {
@@ -325,7 +310,7 @@ export default function Dashboard({
       animate={{ opacity: 1 }}
       transition={{ duration: 0.5 }}
     >
-      {/* Header del Dashboard con selector de apiarios */}
+
       <div className="mb-6">
         <div className="flex items-start justify-between gap-4">
           <div className="flex-1">
@@ -337,7 +322,6 @@ export default function Dashboard({
             )}
           </div>
 
-          {/* Selector de apiarios con ícono de tres líneas */}
           <div className="relative">
             <motion.button
               onClick={() => setShowApiarySelector(!showApiarySelector)}
@@ -351,7 +335,6 @@ export default function Dashboard({
               </svg>
             </motion.button>
 
-            {/* Dropdown de apiarios */}
             {showApiarySelector && (
               <motion.div
                 initial={{ opacity: 0, y: -10 }}
@@ -361,7 +344,7 @@ export default function Dashboard({
                 onClick={(e) => e.stopPropagation()}
               >
                 <div className="space-y-2">
-                  {/* Lista de apiarios */}
+
                   {apiaries.length === 0 ? (
                     <p className="text-husk text-sm text-center py-4">No hay apiarios registrados</p>
                   ) : (
@@ -399,7 +382,7 @@ export default function Dashboard({
                     ))
                   )}
 
-{/* Opción para gestionar apiarios */}
+{ }
                   <motion.button
                     onClick={() => {
                       setShowApiarySelector(false);
@@ -422,7 +405,6 @@ export default function Dashboard({
                     </div>
                   </motion.button>
 
-                  {/* Opción para crear un nuevo apiario */}
                   <motion.button
                     onClick={() => {
                       setShowApiarySelector(false);
@@ -448,7 +430,6 @@ export default function Dashboard({
         </div>
       </div>
 
-      {/* Resumen del Apiario (Modal) */}
       {showSummary && (
         <motion.div
           initial={{ opacity: 0 }}
@@ -464,7 +445,7 @@ export default function Dashboard({
             className="card max-w-4xl w-full max-h-[90vh] p-6 overflow-hidden flex flex-col touch-auto"
             onClick={(e) => e.stopPropagation()}
           >
-            {/* Header del resumen con botón X */}
+
             <div className="flex items-start justify-between mb-6 flex-shrink-0">
               <div>
                 <h2 className="font-display text-3xl font-bold text-cream">
@@ -505,10 +486,8 @@ export default function Dashboard({
               </div>
             </div>
 
-            {/* Contenido scrolleable */}
             <div className="flex-1 overflow-y-auto">
 
-            {/* Estadísticas del resumen */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
               <div className="card p-6">
                 <p className="text-husk text-sm mb-1">Total de colmenas</p>
@@ -534,7 +513,6 @@ export default function Dashboard({
               </div>
             </div>
 
-            {/* Lista de colmenas del resumen */}
             <div>
               <h3 className="font-display text-2xl font-bold text-cream mb-4">
                 Colmenas del Apiario
@@ -581,7 +559,7 @@ export default function Dashboard({
         </motion.div>
       )}
 
-      {/* 1. RESUMEN RÁPIDO */}
+      { }
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6">
         <Card delay={0} className="col-span-1">
           <div className="flex items-start justify-between">
@@ -641,10 +619,8 @@ export default function Dashboard({
         </Card>
       </div>
 
-      {/* Fuerza técnica del apiario */}
       <ApiaryStrengthCard hives={hives} inspections={inspections} />
 
-      {/* 2. ALERTAS IMPORTANTES */}
       <Card delay={0.4}>
         <div className="flex items-center justify-between mb-4">
           <h3 className="font-display text-xl font-bold text-cream">Alertas Importantes</h3>
@@ -709,7 +685,7 @@ export default function Dashboard({
                 key={alert.hive.id}
                 onClick={() => {
                   onNavigate('colmenas');
-                  // Aquí se podría seleccionar la colmena específica
+
                 }}
                 className={`w-full text-left p-4 rounded-lg border transition-all ${
                   alert.severity === 'danger'
@@ -743,7 +719,6 @@ export default function Dashboard({
         )}
       </Card>
 
-      {/* 2b. INVENTARIO - ALERTAS */}
       {inventoryAlerts.length > 0 && (
         <Card delay={0.45}>
           <div className="flex items-center justify-between mb-4">
@@ -786,9 +761,9 @@ export default function Dashboard({
         </Card>
       )}
 
-      {/* Grid de 2 columnas para las siguientes secciones */}
+      { }
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* 3. ACTIVIDAD RECIENTE */}
+
         <Card delay={0.6}>
           <h3 className="font-display text-xl font-bold text-cream mb-4">Actividad Reciente</h3>
 
@@ -819,7 +794,6 @@ export default function Dashboard({
           )}
         </Card>
 
-        {/* 4. PRÓXIMAS TAREAS */}
         <Card delay={0.7}>
           <div className="flex items-center justify-between mb-4">
             <h3 className="font-display text-xl font-bold text-cream">Próximas Tareas</h3>
@@ -861,7 +835,6 @@ export default function Dashboard({
         </Card>
       </div>
 
-      {/* 4b. PRÓXIMOS RECORDATORIOS */}
       <Card delay={0.85}>
         <RemindersWidget
           reminders={reminders}
@@ -870,7 +843,6 @@ export default function Dashboard({
         />
       </Card>
 
-      {/* 5. ACCESOS RÁPIDOS */}
       <Card delay={0.9}>
         <h3 className="font-display text-xl font-bold text-cream mb-4">Accesos Rápidos</h3>
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
@@ -916,9 +888,8 @@ export default function Dashboard({
         </div>
       </Card>
 
-      {/* Grid de 2 columnas para gráfico y clima */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* 6. MINI GRÁFICO DE PRODUCCIÓN */}
+
         <Card delay={1.0}>
           <h3 className="font-display text-xl font-bold text-cream mb-4">Producción Últimos 6 Meses</h3>
           {!hasHarvestData ? (
@@ -969,7 +940,6 @@ export default function Dashboard({
           )}
         </Card>
 
-        {/* 7. CLIMA DEL APIARIO */}
         <Card delay={1.1}>
           <div className="flex items-center justify-between mb-4">
             <h3 className="font-display text-xl font-bold text-cream">Clima del Apiario</h3>
@@ -1073,7 +1043,6 @@ export default function Dashboard({
         </Card>
       </div>
 
-      {/* 8. ESTADO DEL COLMENAR (mantener el original) */}
       <Card delay={1.2}>
         <motion.p className="tick-label" initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 1.3 }}>
           Estado General del Colmenar

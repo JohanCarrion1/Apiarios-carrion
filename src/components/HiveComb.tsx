@@ -21,7 +21,6 @@ interface Props {
   query: string;
   entityType?: EntityType;
 
-  /** Códigos de colmena asignados a contratos de polinización activos. */
   polinizacionCodes?: string[];
   favorites?: string[];
   onToggleFavorite?: (hiveId: string) => void;
@@ -87,7 +86,6 @@ export default function HiveComb({
     [filter, query, polinizacionCodes]
   );
 
-  // Calcular estadísticas para los chips
   const healthyCount = hives.filter(h => h.status === 'saludable').length;
   const revisionCount = hives.filter(h => h.status === 'revision').length;
   const alertCount = hives.filter(h => h.status === 'alerta').length;
@@ -112,7 +110,6 @@ export default function HiveComb({
 
   const shownHives = visibleHives;
 
-  // Agrupar hexágonos en filas alternadas: impares `even`, pares `odd` (izquierda a derecha)
   const rows = useMemo(() => {
     const { even, odd } = cols;
     const out: Hive[][] = [];
@@ -155,11 +152,11 @@ export default function HiveComb({
         animate={{ scale: selected ? 1.05 : 1 }}
         transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
       >
-        {/* Borde del color del TIPO (dorado colmena / cobre núcleo) */}
+
         <div className="hex-border" />
-        {/* Relleno con degradado (borde de 3px visible) */}
+
         <div className="hex-fill" />
-        {/* Contenido centrado: ícono de ESTADO arriba del código */}
+
         <div className="hex-content">
           <div
             style={{
@@ -208,7 +205,7 @@ export default function HiveComb({
 
   return (
     <div>
-      {/* Filtros tipo pill — indicador deslizante (misma animación que Tienda) */}
+
       <motion.div
         initial={{ opacity: 0, y: -20 }}
         animate={{ opacity: 1, y: 0 }}
@@ -248,9 +245,8 @@ export default function HiveComb({
         className="card map-panal relative overflow-visible"
         style={{ padding: "clamp(20px, 3vw, 40px)" }}
       >
-        {/* Botón flotante de agregar - Eliminado: el "+" vive en el encabezado de sección */}
 
-        {/* Contenedor del panal - centrado definido en index.css (.mapa-hex-container) */}
+        { }
         <div className="mapa-hex-container">
           {visibleHives.length === 0 && (
             <motion.div
@@ -273,7 +269,7 @@ export default function HiveComb({
             </motion.div>
           )}
 
-          {/* Filas del panal: offset por paridad lo define index.css (.fila:nth-child(even)) */}
+          { }
           {rows.map((row, ri) => (
             <div
               key={ri}

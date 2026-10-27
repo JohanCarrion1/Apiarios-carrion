@@ -4,7 +4,6 @@ import { getHydrationPromise, getUserFieldsPromise } from '../services/firestore
 import { loadApiaries, loadData } from '../utils/storage';
 import LoadingHint from './LoadingHint';
 
-/** Máximo que la puerta de datos bloquea antes de entrar con la caché local. */
 const HYDRATION_GATE_MAX_MS = 8000;
 
 interface DataHydrationGateProps {
@@ -35,7 +34,7 @@ export default function DataHydrationGate({
       return;
     }
     if (mode === 'idle') {
-      // No bloquea: hidrata por detrás, la sección ya puede pintar.
+
       void getHydrationPromise(user.uid).catch(() => undefined);
       setReady(true);
       return;

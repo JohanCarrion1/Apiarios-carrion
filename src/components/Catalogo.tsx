@@ -61,26 +61,23 @@ import { useScrollLock } from '../hooks/useScrollLock';
 const inputCls =
   'rounded-xl border border-line bg-ink px-3.5 py-2.5 text-sm text-cream focus:border-honey/70 focus:outline-none';
 
-/** Opción del selector de categoría. */
 interface CategoriaFiltro {
   id: string;
   emoji: string;
   nombre: string;
 }
 
-/* Paleta de impresión (papel blanco). Debe coincidir con catalogPdf.ts. */
 const PAPER_TEXT = '#342f28';
 const PAPER_MUTED = '#7a7163';
 const PAPER_BORDER = CATALOG_RULE_COLOR;
 const PAPER_PLACEHOLDER = '#f8f3e7';
 const PAPER_DANGER = '#b24630';
 const PAPER_STOCK = '#6a7a58';
-/** Tinta del nombre de producto en la celda (INK en catalogPdf.ts). */
+
 const PAPER_INK = '#1a140d';
-/** Helvetica, como las fuentes base de jspdf. */
+
 const PAPER_FONT = 'Helvetica, Arial, sans-serif';
 
-/** pt (unidad de jspdf) → mm, para que los grosores de línea coincidan. */
 const ptNum = (pt: number) => (pt * 25.4) / 72;
 const ptMm = (pt: number) => `${ptNum(pt).toFixed(3)}mm`;
 
@@ -164,7 +161,6 @@ function txtCentrado(
   );
 }
 
-/** Polígono regular de `lados` lados centrado en (cx, cy), en string SVG. */
 function svgPoly(cx: number, cy: number, r: number, lados: number, giro = -90): string {
   const pts: string[] = [];
   for (let i = 0; i < lados; i += 1) {
@@ -174,7 +170,6 @@ function svgPoly(cx: number, cy: number, r: number, lados: number, giro = -90): 
   return pts.join(' ');
 }
 
-/** Ancho de la hoja A4 en px CSS (96 dpi) — base del ajuste al ancho. */
 const PAGE_PX = (210 * 96) / 25.4;
 const MIN_ZOOM = 0.25;
 const MAX_ZOOM = 1.5;
@@ -239,7 +234,7 @@ function CatalogCell({
   honey: string;
 }) {
   const imgH = options.mostrarStock ? CATALOG_THUMB_H_STOCK : CATALOG_THUMB_H;
-  // `drawCell` limita el ancho de la miniatura al hueco interior de la celda.
+
   const lado = Math.min(imgH, w - CATALOG_CELL_PAD * 2);
   const consultar = esPrecioConsultar(producto);
   const unidad = textoPdf(producto.unidad);
@@ -257,7 +252,7 @@ function CatalogCell({
         style={{ width: `${imgH}mm`, height: `${imgH}mm` }}
       >
         {tieneFoto ? (
-          // La foto real manda; el emoji sólo entra si el navegador no la carga.
+
           <StoreImage
             src={producto.imageUrl}
             alt={producto.nombre}
@@ -352,7 +347,6 @@ function BrandLogo({ size }: { size: number }) {
   );
 }
 
-/** Portada. Devuelve la hoja A4 completa. */
 export function CoverPage({
   m,
   branding,
@@ -396,7 +390,6 @@ export function CoverPage({
       >
         <rect x="0" y="0" width={m.pageW} height={m.pageH} fill={C.bg} />
 
-        {/* Marcos concéntricos */}
         <rect
           x={C.frame}
           y={C.frame}
@@ -416,7 +409,6 @@ export function CoverPage({
           strokeWidth={ptNum(0.25)}
         />
 
-        {/* Esquineras en L */}
         {[
           [C.bracket, C.bracket, 1, 1],
           [m.pageW - C.bracket, C.bracket, -1, 1],
@@ -429,7 +421,7 @@ export function CoverPage({
           </g>
         ))}
 
-        {/* Filete superior con rombo */}
+        { }
         <g stroke={honey} strokeWidth={ptNum(0.3)}>
           <line x1={cx - 34} y1={C.topRuleY} x2={cx - 3} y2={C.topRuleY} />
           <line x1={cx + 3} y1={C.topRuleY} x2={cx + 34} y2={C.topRuleY} />
@@ -451,7 +443,7 @@ export function CoverPage({
           fill: PAPER_MUTED,
         })}
 
-        {/* Ornamento central */}
+        { }
         <g stroke={honey} strokeWidth={ptNum(0.3)}>
           <line x1={cx - 30} y1={C.ornamentY} x2={cx - 4} y2={C.ornamentY} />
           <line x1={cx + 4} y1={C.ornamentY} x2={cx + 30} y2={C.ornamentY} />
@@ -472,7 +464,7 @@ export function CoverPage({
           fill: PAPER_MUTED,
         })}
 
-        {/* Nota de cierre */}
+        { }
         <line x1={cx - 40} y1={C.noteRuleY} x2={cx + 40} y2={C.noteRuleY} stroke={honey} strokeWidth={ptNum(0.3)} />
         {notaLineas.map((linea, i) => (
           <Fragment key={i}>
@@ -484,7 +476,7 @@ export function CoverPage({
           </Fragment>
         ))}
 
-        {/* Pie */}
+        { }
         <line x1={cx - 30} y1={C.footRuleY} x2={cx + 30} y2={C.footRuleY} stroke={honey} strokeWidth={ptNum(0.25)} />
         {txtCentrado(pie, cx, C.footY, 7.5, 0, {
           fontFamily: PAPER_FONT,
@@ -507,7 +499,6 @@ export function CoverPage({
   );
 }
 
-/** Header de marca (páginas de contenido): mismas líneas base que `drawHeader`. */
 function CatalogHeader({
   m,
   branding,
@@ -523,7 +514,7 @@ function CatalogHeader({
   const textoX = m.margin + C.logo + C.gap;
   return (
     <>
-      {/* El PDF pone aquí el mismo logo de la abeja que en la portada. */}
+
       <div
         className="absolute flex items-center justify-center overflow-hidden"
         style={{ left: `${m.margin}mm`, top: `${m.margin + C.logoTop}mm`, width: `${C.logo}mm`, height: `${C.logo}mm` }}
@@ -600,7 +591,6 @@ function CatalogHeader({
   );
 }
 
-/** Pie con branding y "Página X de Y": mismas líneas base que `drawFooter`. */
 function CatalogFooter({
   m,
   branding,
@@ -668,7 +658,7 @@ export function CatalogGrid({
 
   const cols = m.cols;
   const usadas = Math.ceil(total / cols);
-  const enUltima = total % cols; // celdas ocupadas en la última fila
+  const enUltima = total % cols; 
   const anchoUltima = enUltima === 0 ? cols : enUltima;
   const bottom = m.gridY + usadas * m.cellH;
   const topUltima = m.gridY + (usadas - 1) * m.cellH;
@@ -683,7 +673,6 @@ export function CatalogGrid({
   const xDerecha = m.gridX + anchoUltima * m.cellW;
   lineas.push({ x: xDerecha, y: m.gridY, w: 0, h: bottom - m.gridY });
 
-  // Horizontales: a todo el ancho entre filas, y el pie sólo de lo ocupado.
   for (let r = 0; r < usadas; r += 1) {
     const y = m.gridY + r * m.cellH;
     const ancho = r === usadas - 1 ? anchoUltima * m.cellW : m.gridW;
@@ -727,7 +716,6 @@ export function CatalogGrid({
   );
 }
 
-/** Raíl lateral del prólogo: datos del catálogo, nota de contacto y ornamento. */
 function PrologueRail({
   accent,
   honey,
@@ -751,7 +739,7 @@ function PrologueRail({
     ['Familias', String(familias)],
     ['Edición', String(anio)],
   ];
-  // El PDF avanza 12.4 mm por dato: el ornamento queda por debajo del último.
+
   const oy = Math.max(P.bodyY + 10 + 3 * 12.4 + 12, P.indexY - 26);
 
   return (
@@ -792,7 +780,6 @@ function PrologueRail({
         ))}
       </div>
 
-      {/* Ornamento: hexágono con rombos, el motivo de la colmena. */}
       <svg
         className="absolute"
         width={`${w}mm`}
@@ -814,7 +801,6 @@ function PrologueRail({
   );
 }
 
-/** Prólogo: encabezado editorial, columna justificada, raíl e índice. */
 export function ProloguePage({
   m,
   branding,
@@ -851,7 +837,6 @@ export function ProloguePage({
     >
       <CatalogHeader m={m} branding={branding} accent={accent} honey={honey} />
 
-      {/* --- Cabecera del bloque --- */}
       <p
         className="absolute font-bold leading-none"
         style={{ left: `${m.margin}mm`, top: `${baselineTop(P.eyebrowY, 7)}mm`, fontSize: '7pt', letterSpacing: '0.8pt', color: accent }}
@@ -867,7 +852,6 @@ export function ProloguePage({
       <div className="absolute" style={{ left: `${m.margin}mm`, top: `${P.ruleY}mm`, width: `${m.gridW}mm`, height: ptMm(0.3), background: honey }} />
       <div className="absolute" style={{ left: `${m.margin}mm`, top: `${P.ruleY}mm`, width: '34mm', height: ptMm(0.8), background: honey }} />
 
-      {/* --- Columna de texto justificada --- */}
       <div
         className="absolute overflow-hidden text-justify"
         style={{
@@ -885,7 +869,7 @@ export function ProloguePage({
             {t}
           </p>
         ))}
-        {/* Firma: el PDF la dibuja al final del texto si cabe. */}
+        { }
         <p className="font-bold italic leading-none" style={{ fontSize: '10pt', color: accent, marginTop: `${P.paraGap + 4}mm` }}>
           {nombre}
         </p>
@@ -896,7 +880,6 @@ export function ProloguePage({
 
       <PrologueRail accent={accent} honey={honey} total={total} familias={familias} anio={(branding.fecha ?? new Date()).getFullYear()} />
 
-      {/* --- Índice de contenidos --- */}
       <p
         className="absolute font-bold leading-none"
         style={{ left: `${m.margin}mm`, top: `${baselineTop(P.indexY, 7)}mm`, fontSize: '7pt', letterSpacing: '0.6pt', color: accent }}
@@ -955,7 +938,6 @@ export function ProloguePage({
   );
 }
 
-/** Hoja A4 de la vista previa: refleja una página del libro del PDF. */
 export function CatalogPage({
   hoja,
   metrics,
@@ -985,7 +967,6 @@ export function CatalogPage({
 }) {
   const m = metrics;
 
-  /* ---- Portada ---- */
   if (hoja.kind === 'portada') {
     return (
       <CoverPage
@@ -998,7 +979,6 @@ export function CatalogPage({
     );
   }
 
-  /* ---- Prólogo ---- */
   if (hoja.kind === 'prologo') {
     return (
       <ProloguePage
@@ -1015,7 +995,6 @@ export function CatalogPage({
     );
   }
 
-  /* ---- Página de categoría ---- */
   const catMetrics = hoja.abre ? CATALOG_SECTION_METRICS : m;
 
   const box = catalogBandBox(catMetrics, hoja.abre);
@@ -1073,7 +1052,6 @@ export function CatalogPage({
   );
 }
 
-/** Checkbox consistente con el tema, sin dependencia externa. */
 function SelectionCheck({
   marcado,
   onChange,
@@ -1083,7 +1061,7 @@ function SelectionCheck({
   marcado: boolean;
   onChange: () => void;
   label: string;
-  /** Dentro de otro elemento pulsable: se dibuja, pero no es un control. */
+
   decorativo?: boolean;
 }) {
   const clases = `flex h-5 w-5 flex-shrink-0 items-center justify-center rounded border transition-colors ${
@@ -1145,10 +1123,8 @@ function CatalogoSelectionModal({
 
   const todosLosProductos = useMemo(() => porCategoria.flatMap(([, ps]) => ps), [porCategoria]);
 
-  // El modal bloquea el scroll del fondo mientras está montado.
   useScrollLock(true);
 
-  // Cerrar con Escape.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && !generando) onClose();
@@ -1171,7 +1147,7 @@ function CatalogoSelectionModal({
         aria-modal="true"
         aria-label="Seleccionar productos del catálogo"
       >
-        {/* Cabecera */}
+
         <div className="flex items-start justify-between gap-3 border-b border-line px-5 py-4">
           <div className="min-w-0">
             <h3 className="font-display text-lg font-bold text-cream">Qué productos incluir</h3>
@@ -1191,7 +1167,6 @@ function CatalogoSelectionModal({
           </button>
         </div>
 
-        {/* Búsqueda + acciones globales */}
         <div className="flex flex-wrap items-center gap-2 border-b border-line px-5 py-3">
           <div className="relative min-w-[180px] flex-1">
             <input
@@ -1217,7 +1192,6 @@ function CatalogoSelectionModal({
           </button>
         </div>
 
-        {/* Lista por categoría */}
         <div className="min-h-0 flex-1 overflow-y-auto px-5 py-3">
           {filtradas.length === 0 ? (
             <p className="py-10 text-center text-sm text-husk">Ningún producto coincide con la búsqueda</p>
@@ -1287,7 +1261,6 @@ function CatalogoSelectionModal({
           )}
         </div>
 
-        {/* Pie */}
         <div className="flex items-center justify-between gap-3 border-t border-line px-5 py-3.5">
           <p className="text-xs text-husk">
             {total === 0 ? 'Marca al menos un producto' : `Se generarán ${total} producto${total === 1 ? '' : 's'}`}
@@ -1342,14 +1315,12 @@ export default function Catalogo() {
     }
   }, [isAdmin, adminStatus, navigate]);
 
-  // Catálogo (productsService = fuente única de verdad).
   const [products, setProducts] = useState<StoreProduct[]>(() => productsService.getAll());
   useEffect(
     () => productsService.onProductsChanged(() => setProducts(productsService.getAll())),
     []
   );
 
-  // Filtros.
   const [categoria, setCategoria] = useState('all');
   const [mostrarPrecios, setMostrarPrecios] = useState(true);
   const [mostrarStock, setMostrarStock] = useState(false);
@@ -1360,7 +1331,6 @@ export default function Catalogo() {
     [products]
   );
 
-  /** Sólo las macro-categorías con productos activos, en orden de impresión. */
   const categorias = useMemo<CategoriaFiltro[]>(() => {
     const conProductos = new Set(products.filter((p) => p.activo !== false).map((p) => p.categoria));
     return [
@@ -1386,7 +1356,7 @@ export default function Catalogo() {
 
   const book = useMemo(() => catalogBookPages(visibles), [visibles]);
   const totalPages = book.length;
-  /** Índice de contenidos del prólogo (el PDF lo calcula con la misma función). */
+
   const indicePrevia = useMemo(() => catalogIndice(book), [book]);
   const [pagina, setPagina] = useState(0);
 
@@ -1399,7 +1369,7 @@ export default function Catalogo() {
 
   const paginaActual = Math.min(pagina, Math.max(0, totalPages - 1));
   const hojaActual: CatalogBookPage = book[paginaActual] ?? { kind: 'portada' };
-  /** Nº de productos de la categoría de la hoja actual (todas sus páginas). */
+
   const totalCategoriaActual = useMemo(() => {
     if (hojaActual.kind !== 'categoria') return 0;
     return book
@@ -1408,7 +1378,6 @@ export default function Catalogo() {
       .reduce((acc, pg) => acc + pg.productos.length, 0);
   }, [book, hojaActual]);
 
-  // Zoom de la vista previa (ajuste al ancho por defecto).
   const [zoom, setZoom] = useState(0.7);
   const [ajustar, setAjustar] = useState(true);
   const visorRef = useRef<HTMLDivElement | null>(null);
@@ -1436,7 +1405,6 @@ export default function Catalogo() {
     setZoom((z) => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, Number((z + delta).toFixed(2)))));
   }, []);
 
-  // Branding fijo del cliente (nombre, colores y ubicación).
   const branding = useMemo<CatalogPdfBranding>(
     () => ({
       nombreEmpresa: BRANDING.nombreEmpresa,
@@ -1451,16 +1419,14 @@ export default function Catalogo() {
   );
 
   const accent = BRANDING.colores.secundario;
-  /** Color de filetes y ornamentos (honey en catalogPdf.ts). */
+
   const honey = BRANDING.colores.primario;
 
   const [generando, setGenerando] = useState(false);
 
-  /* --- Selección previa de productos --- */
   const [modalAbierto, setModalAbierto] = useState(false);
   const [seleccion, setSeleccion] = useState<Set<string>>(new Set());
 
-  /** Productos visibles agrupados por categoría, en el orden del libro. */
   const porCategoria = useMemo(() => {
     const mapa = new Map<string, StoreProduct[]>();
     for (const pg of book) {
@@ -1480,7 +1446,6 @@ export default function Catalogo() {
     [elegidos, totalPages]
   );
 
-  /** Abrir el modal con los productos del filtro actual ya marcados. */
   const abrirSeleccion = useCallback(() => {
     setSeleccion(new Set(visibles.map((p) => p.id)));
     setModalAbierto(true);
@@ -1541,7 +1506,7 @@ export default function Catalogo() {
     <div className="relative min-h-screen pb-28">
       <PanalBackdrop />
       <div className="relative z-10 w-full px-4 sm:px-6 lg:px-12 xl:px-16 pt-6">
-        {/* ---- Cabecera ---- */}
+
         <header className="mb-6 flex flex-wrap items-center gap-3">
           <button
             onClick={() => {
@@ -1609,7 +1574,7 @@ export default function Catalogo() {
           </motion.p>
         )}
 
-        {/* ---- Filtros ---- */}
+        { }
         <section className="card mb-6 flex flex-col gap-3 p-4 lg:flex-row lg:items-center">
           <div className="flex items-center gap-2 lg:w-64 lg:flex-shrink-0">
             <Package className="h-4 w-4 flex-shrink-0 text-husk" />
@@ -1643,9 +1608,8 @@ export default function Catalogo() {
           </div>
         </section>
 
-        {/* ---- Vista previa ---- */}
         <section className="card overflow-hidden">
-          {/* Barra de control de la vista previa */}
+
           <div className="flex flex-wrap items-center gap-2 border-b border-line px-3 py-2.5">
             <div className="flex items-center gap-1">
               <button
@@ -1701,7 +1665,6 @@ export default function Catalogo() {
             </div>
           </div>
 
-          {/* Resumen */}
           <p className="border-b border-line px-3 py-2 text-xs text-husk">
             {elegidos.length > 0 ? (
               <>
@@ -1719,7 +1682,6 @@ export default function Catalogo() {
             · archivo <span className="font-mono text-honeysoft">{catalogFileName(branding)}</span>
           </p>
 
-          {/* Hoja */}
           <div
             ref={visorRef}
             className="scrollbar-hide flex justify-center overflow-auto bg-[#2d2214] p-3"

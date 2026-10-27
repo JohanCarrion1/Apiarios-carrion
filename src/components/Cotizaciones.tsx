@@ -92,7 +92,6 @@ function PickerModal({
   const [categoria, setCategoria] = useState<'all' | string>('all');
   const [qty, setQty] = useState<Record<string, number>>({});
 
-  // Al abrir, precargar las cantidades ya elegidas en la cotización actual.
   useEffect(() => {
     if (!open) return;
     setBusqueda('');
@@ -130,7 +129,6 @@ function PickerModal({
 
   const distinct = Object.values(qty).filter((c) => c > 0).length;
 
-  // Escritura directa de la cantidad (input editable del selector).
   const setCantidad = (id: string, valor: number) =>
     setQty((prev) => ({ ...prev, [id]: Math.max(0, valor) }));
 
@@ -319,17 +317,14 @@ export default function Cotizaciones() {
     window.setTimeout(() => setToasts((prev) => prev.filter((x) => x.id !== t.id)), 3200);
   };
 
-  // Catálogo (productsService = fuente única de verdad, mismo store).
   const [products, setProducts] = useState<StoreProduct[]>(() => productsService.getAll());
   useEffect(
     () => productsService.onProductsChanged(() => setProducts(productsService.getAll())),
     []
   );
 
-  // Historial (Firestore, en tiempo real).
   const { cotizaciones, loading: loadingQuotes } = useCotizaciones();
 
-  // Buscador y filtros.
   const [busqueda, setBusqueda] = useState('');
   const [categoria, setCategoria] = useState<'all' | string>('all');
   const q = normalize(busqueda.trim());
@@ -340,11 +335,9 @@ export default function Cotizaciones() {
     return sortProducts(list);
   }, [products, categoria, q]);
 
-  // Cotización en curso.
   const [lines, setLines] = useState<LineaCart[]>([]);
   const total = useMemo(() => cotizacionTotal(lines.map((l) => ({ precio: l.product.precio, consultarPrecio: l.product.consultarPrecio, cantidad: l.cantidad }))), [lines]);
 
-  // Modal de generación.
   const [modalAbierto, setModalAbierto] = useState(false);
   const [clienteNombre, setClienteNombre] = useState('');
   const [clienteTelefono, setClienteTelefono] = useState('');
@@ -352,23 +345,21 @@ export default function Cotizaciones() {
   const [validez, setValidez] = useState(7);
   const [guardando, setGuardando] = useState(false);
   const [siguienteNumero, setSiguienteNumero] = useState('COT-001');
-  // Correlativo que Firestore confirmó al guardar (puede diferir del previsto).
+
   const [numeroGuardado, setNumeroGuardado] = useState<string>('');
   useEffect(() => {
     if (!modalAbierto) return;
     nextCotizacionNumero()
       .then((n) => {
         setSiguienteNumero(n);
-        // Cada nueva cotización arranca sin un correlativo ya confirmado.
+
         setNumeroGuardado('');
       })
       .catch(() => setSiguienteNumero('COT-001'));
   }, [modalAbierto]);
 
-  // Modal selector de productos (el "+" de la cabecera).
   const [pickerOpen, setPickerOpen] = useState(false);
 
-  // Aplica las cantidades elegidas en el selector y abre la generación del PDF.
   const handleApplyPicker = (cantidades: Record<string, number>) => {
     const next: LineaCart[] = [];
     Object.entries(cantidades).forEach(([id, cantidad]) => {
@@ -404,7 +395,6 @@ export default function Cotizaciones() {
     adminEmail: user?.email || '',
   });
 
-  /** Branding fijo del cliente para el PDF (marca + colores). */
   const pdfBranding = useMemo(
     () => ({
       nombreEmpresa: BRANDING.nombreEmpresa,
@@ -453,7 +443,7 @@ export default function Cotizaciones() {
         setNumeroGuardado(guardada.numero);
         pushToast('Cotización guardada correctamente', guardada.numero);
       }
-      // Reiniciar para la siguiente cotización.
+
       setLines([]);
       setClienteNombre('');
       setClienteTelefono('');
@@ -467,10 +457,8 @@ export default function Cotizaciones() {
     }
   };
 
-  // Detalle de una cotización del historial.
   const [detalle, setDetalle] = useState<Cotizacion | null>(null);
 
-  // Los modales "Generar cotización" y "detalle del historial" congelan el fondo.
   useScrollLock(modalAbierto || !!detalle);
 
   useEffect(() => {
@@ -503,7 +491,7 @@ export default function Cotizaciones() {
 
   const handleEstado = async (c: Cotizacion, estado: CotizacionEstado) => {
     const anterior = c.estado;
-    // Optimista para que la lista responda al instante…
+
     setDetalle((d) => (d && d.numero === c.numero ? { ...d, estado } : d));
     try {
       await updateCotizacionEstado(c.numero, estado, user?.email || '');
@@ -522,7 +510,7 @@ export default function Cotizaciones() {
     <div className="relative min-h-screen">
       <PanalBackdrop />
       <div className="relative z-10 w-full px-4 sm:px-6 lg:px-12 xl:px-16 pb-28 pt-6">
-        {/* Cabecera */}
+
         <header className="mb-6 flex flex-wrap items-center gap-3">
           <button
             onClick={() => {
@@ -565,7 +553,7 @@ export default function Cotizaciones() {
 
         {tab === 'nueva' ? (
           <div className="flex flex-col gap-5 lg:flex-row">
-            {/* ---- Grid de productos ---- */}
+
             <section className="min-w-0 flex-1">
               <div className="mb-4 space-y-3">
                 <div className="relative">
@@ -656,7 +644,7 @@ export default function Cotizaciones() {
             </section>
           </div>
         ) : (
-          /* ---- Historial ---- */
+
           <section>
             {loadingQuotes ? (
               <LoadingScreen size="md" label="Cargando historial…" className="card p-12" />
@@ -729,10 +717,8 @@ export default function Cotizaciones() {
         )}
       </div>
 
-      {/* Toasts */}
       <CotizToasts toasts={toasts} />
 
-      {/* ---- Selector de productos (el "+" de la cabecera) ---- */}
       <PickerModal
         open={pickerOpen}
         products={products}
@@ -741,7 +727,6 @@ export default function Cotizaciones() {
         onApply={handleApplyPicker}
       />
 
-      {/* ---- Modal: Generar cotización ---- */}
       <AnimatePresence>
         {modalAbierto && (
           <>
@@ -878,7 +863,6 @@ export default function Cotizaciones() {
         )}
       </AnimatePresence>
 
-      {/* ---- Modal: detalle del historial ---- */}
       <AnimatePresence>
         {detalle && (
           <>
@@ -963,7 +947,7 @@ export default function Cotizaciones() {
                     </p>
                   )}
 
-                  {/* Bitácora de estados: quién pasó la cotización a qué estado y cuándo. */}
+                  { }
                   {(() => {
                     const hs = Array.isArray(detalle.historial) ? detalle.historial : [];
                     if (hs.length === 0) return null;

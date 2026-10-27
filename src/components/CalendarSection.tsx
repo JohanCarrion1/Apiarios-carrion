@@ -39,7 +39,6 @@ import { formatHour, formatHourFromTime } from '../utils/formatTime';
 
 const uid = () => Math.random().toString(36).slice(2, 11);
 
-/** Plantillas por defecto. Ids nuevos en cada siembra: son de solo lectura. */
 const DEFAULT_TEMPLATES = (): EventTemplate[] => [
   {
     id: uid(),
@@ -79,7 +78,7 @@ interface CalendarSectionProps {
   onEventTemplatesChange: Dispatch<SetStateAction<EventTemplate[]>>;
   treatments: Treatment[];
   onTreatmentsChange: Dispatch<SetStateAction<Treatment[]>>;
-  /** Colmenas + núcleos para el formulario de tratamientos (si falta, se usan hives). */
+
   colonies?: Hive[];
   breedingLots?: BreedingLot[];
   apiaries?: { id: string; name: string }[];
@@ -118,7 +117,6 @@ export default function CalendarSection({
   const [showFloweringForm, setShowFloweringForm] = useState(false);
   const [showTreatmentForm, setShowTreatmentForm] = useState(false);
 
-  /** Colmenas y núcleos disponibles (para elegir en qué se aplica el tratamiento). */
   const colonyList = colonies.length > 0 ? colonies : hives;
 
   const notificationCfg = settings.notifications;
@@ -140,40 +138,39 @@ export default function CalendarSection({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Atajos de teclado
   useEffect(() => {
     const handleKeyPress = (e: KeyboardEvent) => {
-      // No activar atajos si estamos escribiendo en un input
+
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) {
         return;
       }
 
       switch (e.key.toLowerCase()) {
-        case 'h': // Ir a hoy
+        case 'h': 
           e.preventDefault();
           goToToday();
           break;
-        case 'n': // Nuevo evento
+        case 'n': 
           e.preventDefault();
           handleAddEvent();
           break;
-        case 'arrowleft': // Navegar anterior
+        case 'arrowleft': 
           e.preventDefault();
           navigatePrev();
           break;
-        case 'arrowright': // Navegar siguiente
+        case 'arrowright': 
           e.preventDefault();
           navigateNext();
           break;
-        case 'm': // Vista mensual
+        case 'm': 
           e.preventDefault();
           setViewType('month');
           break;
-        case 'w': // Vista semanal
+        case 'w': 
           e.preventDefault();
           setViewType('week');
           break;
-        case 'd': // Vista diaria
+        case 'd': 
           e.preventDefault();
           setViewType('day');
           break;
@@ -184,7 +181,6 @@ export default function CalendarSection({
     return () => window.removeEventListener('keydown', handleKeyPress);
   }, [viewType, currentDate]);
 
-  // Generar instancias de eventos recurrentes
   const generateRecurrentEvents = (baseEvents: CalendarEvent[]): CalendarEvent[] => {
     const allEvents: CalendarEvent[] = [...baseEvents];
     const today = new Date();
@@ -198,7 +194,7 @@ export default function CalendarSection({
         const maxInstances = 12;
 
         while (count < maxInstances && isBefore(currentDate, threeMonthsLater)) {
-          // Avanzar según el tipo de recurrencia
+
           switch (event.recurrence.type) {
             case 'daily':
               currentDate = addDays(currentDate, 1);
@@ -236,7 +232,6 @@ export default function CalendarSection({
     return allEvents;
   };
 
-  // Eventos con recurrencia generada + instancias de tareas recurrentes + floración
   const allEvents = useMemo(() => {
     const base = generateRecurrentEvents(events);
     const now = new Date();
@@ -251,7 +246,6 @@ export default function CalendarSection({
     return [...base, ...recurringInstances, ...flowering];
   }, [events, recurringTasks, floweringEntries, currentDate]);
 
-  // Recordatorios calculados (panel del día + campanita)
   const dayReminders = useMemo(
     () =>
       computeReminders({
@@ -266,7 +260,6 @@ export default function CalendarSection({
     [allEvents, breedingLots, recurringTasks, floweringEntries, hives, alertDaysBefore, enabledKinds]
   );
 
-  // Día dentro de la ventana de floración de una entrada
   const isDayInFloweringWindow = (day: Date, entry: FloweringEntry) => {
     const m = day.getMonth() + 1;
     if (entry.startMonth <= entry.endMonth) {
@@ -275,11 +268,9 @@ export default function CalendarSection({
     return m >= entry.startMonth || m <= entry.endMonth;
   };
 
-  // Filtrar eventos
   const filteredEvents = useMemo(() => {
     let result = allEvents;
 
-    // Filtrar por búsqueda
     if (searchQuery) {
       const query = searchQuery.toLowerCase();
       result = result.filter(e =>
@@ -288,12 +279,10 @@ export default function CalendarSection({
       );
     }
 
-    // Filtrar por tipo
     if (filterType !== 'all') {
       result = result.filter(e => e.type === filterType);
     }
 
-    // Filtrar por colmena
     if (filterHive !== 'all') {
       result = result.filter(e => e.hiveId === filterHive);
     }
@@ -301,7 +290,6 @@ export default function CalendarSection({
     return result;
   }, [allEvents, searchQuery, filterType, filterHive]);
 
-  // Eventos atrasados
   const overdueEvents = useMemo(() => {
     const today = new Date();
     return filteredEvents.filter(e =>
@@ -309,7 +297,6 @@ export default function CalendarSection({
     );
   }, [filteredEvents]);
 
-  // Estadísticas
   const stats = useMemo(() => {
     const thisMonth = filteredEvents.filter(e => {
       const eventDate = new Date(e.date);
@@ -331,7 +318,6 @@ export default function CalendarSection({
     };
   }, [filteredEvents, currentDate]);
 
-  // Navegación
   const navigateNext = () => {
     if (viewType === 'month') {
       setCurrentDate(addMonths(currentDate, 1));
@@ -357,7 +343,6 @@ export default function CalendarSection({
     setSelectedDate(new Date());
   };
 
-  // Handlers
   const handleAddEvent = () => {
     setEditingEvent(null);
     setShowEventForm(true);
@@ -381,7 +366,6 @@ export default function CalendarSection({
       };
       onEventsChange(prev => (prev.some(e => e.id === newEvent.id) ? prev : [...prev, newEvent]));
 
-      // Seleccionar automáticamente la fecha del nuevo evento
       setSelectedDate(new Date(newEvent.date));
     }
     setShowEventForm(false);
@@ -408,7 +392,6 @@ export default function CalendarSection({
     }
   };
 
-  // Handlers de tareas recurrentes
   const handleCreateRecurringTask = (draft: RecurringTaskDraft) => {
     const task: RecurringTask = {
       id: uid(),
@@ -430,7 +413,6 @@ export default function CalendarSection({
     ));
   };
 
-  // Handlers de floración
   const handleSaveFlowering = (draft: FloweringEntryDraft) => {
     const entry: FloweringEntry = {
       id: uid(),
@@ -452,7 +434,6 @@ export default function CalendarSection({
     ));
   };
 
-  // Handlers de tratamientos sanitarios
   const handleSaveTreatment = (draft: TreatmentDraft) => {
     const treatment: Treatment = {
       id: uid(),
@@ -490,7 +471,6 @@ export default function CalendarSection({
     onEventsChange(prev => prev.filter(e => e.id !== `treat_${treatmentId}`));
   };
 
-  // Compartir evento
   const handleShareEvent = (event: CalendarEvent) => {
     const hive = hives.find(h => h.id === event.hiveId);
     const text = `📅 ${EVENT_LABELS[event.type]}${hive ? ` - Colmena ${hive.code}` : ''}
@@ -502,10 +482,9 @@ ${event.description ? `📋 ${event.description}` : ''}`;
     alert('Evento copiado al portapapeles');
   };
 
-  // Exportar calendario
   const handleExportCalendar = (exportFormat: 'ics' | 'csv') => {
     if (exportFormat === 'ics') {
-      // Generar archivo ICS
+
       const icsContent = [
         'BEGIN:VCALENDAR',
         'VERSION:2.0',
@@ -535,7 +514,7 @@ ${event.description ? `📋 ${event.description}` : ''}`;
       link.click();
       URL.revokeObjectURL(url);
     } else if (exportFormat === 'csv') {
-      // Generar archivo CSV
+
       const csvContent = [
         ['Fecha', 'Hora', 'Tipo', 'Título', 'Descripción', 'Colmena', 'Completado'].join(','),
         ...filteredEvents.map(event => {
@@ -562,12 +541,10 @@ ${event.description ? `📋 ${event.description}` : ''}`;
     }
   };
 
-  // Obtener eventos para una fecha específica
   const getEventsForDate = (date: Date) => {
     return filteredEvents.filter(e => isSameDay(new Date(e.date), date));
   };
 
-  // Renderizar vista mensual
   const renderMonthView = () => {
     const monthStart = startOfMonth(currentDate);
     const monthEnd = endOfMonth(monthStart);
@@ -583,7 +560,7 @@ ${event.description ? `📋 ${event.description}` : ''}`;
 
     return (
       <div className="card p-6">
-        {/* Header */}
+
         <div className="flex items-center justify-between mb-6">
           <motion.button
             onClick={navigatePrev}
@@ -617,7 +594,6 @@ ${event.description ? `📋 ${event.description}` : ''}`;
           </motion.button>
         </div>
 
-        {/* Días de la semana */}
         <div className="grid grid-cols-7 gap-2 mb-2">
           {['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'].map(day => (
             <div key={day} className="text-center text-xs font-mono uppercase tracking-wider text-husk py-2">
@@ -626,7 +602,6 @@ ${event.description ? `📋 ${event.description}` : ''}`;
           ))}
         </div>
 
-        {/* Grid de días */}
         <div className="grid grid-cols-7 gap-2">
           {days.map((day) => {
             const dayEvents = getEventsForDate(day);
@@ -652,12 +627,11 @@ ${event.description ? `📋 ${event.description}` : ''}`;
                   {format(day, 'd')}
                 </span>
 
-                {/* Indicador de floración */}
                 {floweringEntries.filter(e => e.active && isDayInFloweringWindow(day, e)).length > 0 && (
                   <span className="absolute top-0.5 right-0.5 text-[10px] leading-none">🌸</span>
                 )}
 
-                {/* Indicadores de eventos */}
+                { }
                 {dayEvents.length > 0 && (
                   <div className="absolute bottom-1 left-1 right-1 flex justify-center gap-0.5">
                     {dayEvents.slice(0, 3).map((event) => (
@@ -680,7 +654,6 @@ ${event.description ? `📋 ${event.description}` : ''}`;
     );
   };
 
-  // Renderizar vista semanal
   const renderWeekView = () => {
     const weekStart = startOfWeek(currentDate, { weekStartsOn: 1 });
     const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
@@ -760,7 +733,6 @@ ${event.description ? `📋 ${event.description}` : ''}`;
     );
   };
 
-  // Renderizar vista diaria
   const renderDayView = () => {
     const dayEvents = getEventsForDate(currentDate);
     const hours = Array.from({ length: 24 }, (_, i) => i);
@@ -828,12 +800,12 @@ ${event.description ? `📋 ${event.description}` : ''}`;
 
   return (
     <div className="space-y-6">
-      {/* Controles superiores */}
+
       <div className="space-y-4">
-        {/* Barra de búsqueda y filtros */}
+
         <div className="card p-4">
           <div className="flex flex-wrap gap-3">
-            {/* Búsqueda */}
+
             <div className="flex-1 min-w-[200px]">
               <input
                 type="text"
@@ -844,7 +816,6 @@ ${event.description ? `📋 ${event.description}` : ''}`;
               />
             </div>
 
-            {/* Filtro por tipo */}
             <select
               value={filterType}
               onChange={(e) => setFilterType(e.target.value)}
@@ -856,7 +827,6 @@ ${event.description ? `📋 ${event.description}` : ''}`;
               ))}
             </select>
 
-            {/* Filtro por colmena */}
             <select
               value={filterHive}
               onChange={(e) => setFilterHive(e.target.value)}
@@ -868,7 +838,6 @@ ${event.description ? `📋 ${event.description}` : ''}`;
               ))}
             </select>
 
-            {/* Toggle vista */}
             <div className="flex rounded-xl border border-line overflow-hidden">
               {(['month', 'week', 'day'] as CalendarViewType[]).map(view => (
                 <button
@@ -885,7 +854,6 @@ ${event.description ? `📋 ${event.description}` : ''}`;
           </div>
         </div>
 
-        {/* Estadísticas rápidas */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           <div className="card p-4">
             <p className="text-xs font-mono uppercase tracking-wider text-husk mb-1">Este mes</p>
@@ -907,7 +875,6 @@ ${event.description ? `📋 ${event.description}` : ''}`;
           </div>
         </div>
 
-        {/* Botones de acción */}
         <div className="flex flex-wrap gap-3">
           <motion.button
             onClick={handleAddEvent}
@@ -943,7 +910,7 @@ ${event.description ? `📋 ${event.description}` : ''}`;
             </motion.button>
           )}
 
-          {/* Botón de exportar */}
+          { }
           <div className="relative group">
             <motion.button
               className="flex items-center gap-2 rounded-xl border border-line px-4 py-2 text-sm font-medium text-husk hover:text-cream hover:border-honey/50"
@@ -971,7 +938,6 @@ ${event.description ? `📋 ${event.description}` : ''}`;
             </div>
           </div>
 
-          {/* Ayuda de atajos */}
           <div className="relative group">
             <motion.button
               className="flex items-center gap-2 rounded-xl border border-line px-4 py-2 text-sm font-medium text-husk hover:text-cream hover:border-honey/50"
@@ -998,7 +964,6 @@ ${event.description ? `📋 ${event.description}` : ''}`;
         </div>
       </div>
 
-      {/* Eventos atrasados */}
       <div className={`accordion-grid ${showOverdue && overdueEvents.length > 0 ? 'open' : ''}`}>
         {showOverdue && overdueEvents.length > 0 && (
           <div>
@@ -1031,12 +996,11 @@ ${event.description ? `📋 ${event.description}` : ''}`;
         )}
       </div>
 
-      {/* Vista del calendario */}
       {viewType === 'month' && renderMonthView()}
       {viewType === 'week' && renderWeekView()}
       {viewType === 'day' && renderDayView()}
 
-      {/* Recordatorios del día */}
+      { }
       {dayReminders.length > 0 && (
         <div className="card p-6">
           <div className="flex items-center justify-between mb-4">
@@ -1075,9 +1039,9 @@ ${event.description ? `📋 ${event.description}` : ''}`;
         </div>
       )}
 
-      {/* Gestión de tareas recurrentes y floración */}
+      { }
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Tareas recurrentes */}
+
         <div className="card p-6">
           <div className="flex items-center justify-between mb-4">
             <h3 className="font-display text-lg font-bold text-cream">🔄 Tareas recurrentes</h3>
@@ -1127,7 +1091,6 @@ ${event.description ? `📋 ${event.description}` : ''}`;
           )}
         </div>
 
-        {/* Calendario de floración */}
         <div className="card p-6">
           <div className="flex items-center justify-between mb-4">
             <h3 className="font-display text-lg font-bold text-cream">🌸 Calendario de floración</h3>
@@ -1181,7 +1144,6 @@ ${event.description ? `📋 ${event.description}` : ''}`;
         </div>
       </div>
 
-      {/* Tratamientos sanitarios (período de espera antes de cosechar) */}
       <div className="card p-6">
         <div className="flex items-center justify-between mb-4">
           <h3 className="font-display text-lg font-bold text-cream">💊 Tratamientos</h3>
@@ -1242,7 +1204,6 @@ ${event.description ? `📋 ${event.description}` : ''}`;
         )}
       </div>
 
-      {/* Panel de eventos del día seleccionado */}
       {selectedDate && viewType === 'month' && (
         <div className="card p-6">
           <div className="flex items-center justify-between mb-4">
@@ -1303,7 +1264,7 @@ ${event.description ? `📋 ${event.description}` : ''}`;
         </div>
       )}
 
-      {/* Formulario de evento */}
+      { }
       {showEventForm && (
         <EventForm
           isOpen={showEventForm}
@@ -1319,7 +1280,7 @@ ${event.description ? `📋 ${event.description}` : ''}`;
         />
       )}
 
-      {/* Formulario de tarea recurrente */}
+      { }
       <AnimatePresence>
         {showRecurringForm && (
           <RecurringTaskForm
@@ -1329,7 +1290,6 @@ ${event.description ? `📋 ${event.description}` : ''}`;
         )}
       </AnimatePresence>
 
-      {/* Formulario de floración */}
       <AnimatePresence>
         {showFloweringForm && (
           <FloweringForm
@@ -1341,7 +1301,6 @@ ${event.description ? `📋 ${event.description}` : ''}`;
         )}
       </AnimatePresence>
 
-      {/* Formulario de tratamiento */}
       <AnimatePresence>
         {showTreatmentForm && (
           <TreatmentForm

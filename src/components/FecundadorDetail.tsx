@@ -139,7 +139,7 @@ export default function FecundadorDetail({
         key={fecundador.id}
         className={`card relative w-full p-4 overflow-hidden ${animClass}`}
       >
-        {/* Encabezado: badge de estado + REV arriba a la derecha */}
+
         <div className="flex items-start justify-between gap-3 mb-3">
           <div className="flex items-center gap-3 min-w-0">
             <span
@@ -189,7 +189,6 @@ export default function FecundadorDetail({
         {fecundador.location && <p className="text-xs text-husk mb-1">Ubicación: {fecundador.location}</p>}
         <p className="text-xs text-husk mb-3">Creado el {formatDate(fecundador.createdAt)}</p>
 
-        {/* Acciones principales: registrar reina/celda / registrar inspección */}
         <div className="grid grid-cols-2 gap-2 lg:grid-cols-[repeat(2,minmax(0,15rem))] lg:justify-start mb-3">
           <motion.button
             onClick={() => next && onAdvanceState(fecundador.id, next)}
@@ -214,7 +213,7 @@ export default function FecundadorDetail({
 
         <div className="grid gap-3 lg:grid-cols-2 lg:items-start lg:gap-x-4">
         <div className="space-y-3 lg:space-y-4 lg:rounded-xl lg:border lg:border-line lg:bg-pane2/80 lg:p-4">
-        {/* Sección REINA: estado y línea de tiempo */}
+
         <div>
           <p className="tick-label mb-2 flex items-center gap-2">
             <IconCrown className="h-4 w-4 text-honey" />
@@ -245,7 +244,6 @@ export default function FecundadorDetail({
             })}
           </div>
 
-          {/* Estado actual */}
           <div className="mt-3 rounded-xl border p-3" style={{ borderColor: FECUNDADOR_STATE_COLORS[fecundador.queenState] + '66', background: FECUNDADOR_STATE_COLORS[fecundador.queenState] + '12' }}>
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <div>
@@ -271,7 +269,6 @@ export default function FecundadorDetail({
           )}
         </div>
 
-        {/* Promoción a núcleo */}
         {fecundador.estado === 'activo' ? (
           fecundador.queenState === 'en_puesta' ? (
             <button
@@ -293,7 +290,7 @@ export default function FecundadorDetail({
           </div>
         )}
 
-        {/* Vínculo con lote de cría */}
+        { }
         <div>
           <p className="tick-label mb-1.5">Lote de cría</p>
           {lot ? (
@@ -316,7 +313,7 @@ export default function FecundadorDetail({
 
         </div>
         <div className="space-y-3 lg:space-y-4 lg:rounded-xl lg:border lg:border-line lg:bg-pane2/80 lg:p-4">
-        {/* Notas */}
+
         {fecundador.notes && (
           <div>
             <p className="tick-label mb-1.5">Notas</p>
@@ -324,7 +321,7 @@ export default function FecundadorDetail({
           </div>
         )}
 
-        {/* Historial */}
+        { }
         <div>
           <p className="tick-label mb-1.5">Historial</p>
           <div className="space-y-2">
@@ -368,7 +365,6 @@ export default function FecundadorDetail({
           </div>
         </div>
 
-        {/* Fotos del fecundador (Cloudinary, unsigned preset) */}
         {onPhotosChange && (
           <div>
             <p className="tick-label mb-2">Fotos</p>
@@ -380,7 +376,7 @@ export default function FecundadorDetail({
           </div>
         )}
 
-        {/* Historial de inspecciones */}
+        { }
         <div>
           <InspectionHistory
             inspections={fecundador.historial
@@ -402,7 +398,6 @@ export default function FecundadorDetail({
         </div>
         </div>
 
-        {/* Acciones: Editar / Eliminar */}
         <div className="flex gap-2 mb-3 lg:max-w-md">
           <motion.button
             onClick={onEdit}
@@ -424,7 +419,6 @@ export default function FecundadorDetail({
           </motion.button>
         </div>
 
-        {/* Mover a otro apiario */}
         {onTransfer && (
           <div className="flex gap-2 mb-3 lg:max-w-md">
             <motion.button

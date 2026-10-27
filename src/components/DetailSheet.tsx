@@ -8,12 +8,6 @@ interface Props {
   closing?: boolean;
 }
 
-/**
- * Ventana flotante para la ficha de una colmena, núcleo o fecundador.
- * Va por encima de la pantalla (no empuja el contenido), así que da igual
- * cuántas unidades tenga el apiario: la ficha siempre se abre en el mismo lugar.
- * En el celular sube desde abajo; en pantallas grandes queda centrada.
- */
 export default function DetailSheet({ children, onClose, closing = false }: Props) {
   useScrollLock(true);
 

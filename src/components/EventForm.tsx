@@ -63,7 +63,6 @@ export default function EventForm({
 
   useScrollLock(isOpen);
 
-  // Cargar datos del evento si estamos editando
   useEffect(() => {
     if (event) {
       setFormData({
@@ -80,7 +79,7 @@ export default function EventForm({
         completed: event.completed,
       });
     } else {
-      // Resetear formulario
+
       setFormData({
         type: 'inspection',
         title: '',
@@ -97,7 +96,6 @@ export default function EventForm({
     }
   }, [event, selectedDate, isOpen]);
 
-  // Actualizar color cuando cambia el tipo
   useEffect(() => {
     if (!event) {
       setFormData(prev => ({
@@ -182,7 +180,7 @@ export default function EventForm({
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-6">
-              {/* Plantillas */}
+
               {!event && templates.length > 0 && (
                 <div>
                   <label className="block text-sm font-medium text-cream mb-2">
@@ -209,7 +207,7 @@ export default function EventForm({
                 </div>
               )}
 
-              {/* Tipo de evento */}
+              { }
               <div>
                 <label className="block text-sm font-medium text-cream mb-2">
                   Tipo de evento
@@ -238,7 +236,6 @@ export default function EventForm({
                 </div>
               </div>
 
-              {/* Título */}
               <div>
                 <label className="block text-sm font-medium text-cream mb-2">
                   Título *
@@ -253,7 +250,6 @@ export default function EventForm({
                 />
               </div>
 
-              {/* Descripción */}
               <div>
                 <label className="block text-sm font-medium text-cream mb-2">
                   Descripción
@@ -267,7 +263,6 @@ export default function EventForm({
                 />
               </div>
 
-              {/* Fecha y hora */}
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-medium text-cream mb-2">
@@ -294,7 +289,6 @@ export default function EventForm({
                 </div>
               </div>
 
-              {/* Colmena asociada */}
               <div>
                 <label className="block text-sm font-medium text-cream mb-2">
                   Colmena asociada
@@ -313,7 +307,6 @@ export default function EventForm({
                 </select>
               </div>
 
-              {/* Prioridad */}
               <div>
                 <label className="block text-sm font-medium text-cream mb-2">
                   Prioridad
@@ -338,7 +331,6 @@ export default function EventForm({
                 </div>
               </div>
 
-              {/* Recurrencia */}
               <div>
                 <label className="block text-sm font-medium text-cream mb-2">
                   Repetir
@@ -401,7 +393,6 @@ export default function EventForm({
                 )}
               </div>
 
-              {/* Recordatorios */}
               <div>
                 <label className="block text-sm font-medium text-cream mb-2">
                   Recordatorios
@@ -428,7 +419,6 @@ export default function EventForm({
                 </div>
               </div>
 
-              {/* Color personalizado */}
               <div>
                 <label className="block text-sm font-medium text-cream mb-2">
                   Color personalizado
@@ -441,7 +431,6 @@ export default function EventForm({
                 />
               </div>
 
-              {/* Botones */}
               <div className="flex gap-3 pt-4">
                 <motion.button
                   type="button"

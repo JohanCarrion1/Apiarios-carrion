@@ -3,7 +3,6 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { subscribeGlobalToasts, type GlobalToast, type GlobalToastTipo } from '../lib/toastBus';
 import { toastVariants } from '../lib/motion';
 
-/** Icono y color del anillo para cada tipo de toast. */
 function TipoIcono({ tipo }: { tipo: GlobalToastTipo }) {
   if (tipo === 'success') {
     return (
@@ -29,7 +28,6 @@ function TipoIcono({ tipo }: { tipo: GlobalToastTipo }) {
   );
 }
 
-/** Host de toasts GLOBALES (se monta una vez en App.tsx). */
 const MAX_VISIBLES = 4;
 
 export default function GlobalToasts() {

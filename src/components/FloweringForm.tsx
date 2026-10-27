@@ -96,7 +96,7 @@ export default function FloweringForm({
 
           <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
             <div className="flex-1 space-y-5 overflow-y-auto px-6 py-5">
-            {/* Presets conocidos */}
+
             <div>
               <label className="block text-sm font-medium text-cream mb-2">Plantas comunes</label>
               <div className="grid grid-cols-3 gap-2">
@@ -118,7 +118,7 @@ export default function FloweringForm({
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {/* Apiario */}
+
               <div>
                 <label className="block text-sm font-medium text-cream mb-2">Apiario *</label>
                 {apiaries.length > 0 ? (
@@ -146,7 +146,6 @@ export default function FloweringForm({
                 )}
               </div>
 
-              {/* Especie */}
               <div>
                 <label className="block text-sm font-medium text-cream mb-2">Especie *</label>
                 <input
@@ -160,7 +159,6 @@ export default function FloweringForm({
               </div>
             </div>
 
-            {/* Mes inicio / fin */}
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <label className="block text-sm font-medium text-cream mb-2">Inicio</label>
@@ -188,7 +186,6 @@ export default function FloweringForm({
               </div>
             </div>
 
-            {/* Notas */}
             <div>
               <label className="block text-sm font-medium text-cream mb-2">Notas</label>
               <textarea
@@ -200,7 +197,6 @@ export default function FloweringForm({
               />
             </div>
 
-            {/* Color: btn-redondo evita el min-height 44px móvil, que volvía óvalos las muestras */}
             <div>
               <label className="block text-sm font-medium text-cream mb-2">Color</label>
               <div className="flex gap-2">
@@ -220,7 +216,6 @@ export default function FloweringForm({
 
             </div>
 
-            {/* Botones */}
             <div className="flex gap-3 border-t border-line px-6 py-4">
               <motion.button
                 type="button"

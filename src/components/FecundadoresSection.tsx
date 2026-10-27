@@ -43,9 +43,9 @@ interface FecundadoresSectionProps {
   apiaries?: { id: string; name?: string }[];
   currentApiaryId?: string;
   onTransferFecundador?: (fecundador: Fecundador, destApiaryId: string, motivo: string, fecha: string) => boolean;
-  /** Id del fecundador a abrir desde fuera (p. ej. al escanear su QR). */
+
   focusFecundadorId?: string | null;
-  /** Callback para limpiar el foco después de abrir el detalle. */
+
   onFocusFecundadorConsumed?: () => void;
 }
 
@@ -70,7 +70,7 @@ export default function FecundadoresSection({
   focusFecundadorId,
   onFocusFecundadorConsumed,
 }: FecundadoresSectionProps) {
-  // Siempre la lista más reciente: el análisis de IA termina segundos después de guardar.
+
   const fecundadoresRef = useRef(fecundadores);
   fecundadoresRef.current = fecundadores;
   const [showForm, setShowForm] = useState(false);
@@ -80,10 +80,9 @@ export default function FecundadoresSection({
   const [searchQuery, setSearchQuery] = useState('');
   const [promoteId, setPromoteId] = useState<string | null>(null);
   const [deleteId, setDeleteId] = useState<string | null>(null);
-  // Id del fecundador cuya inspección se está registrando (abre el modal).
+
   const [inspectingId, setInspectingId] = useState<string | null>(null);
 
-  // Panel de detalle con NODO ÚNICO: estado closing + clearTimeout al reabrir
   const { closingId, beginClose, cancelClosing } = useClosingPanel();
 
   const openDetail = (id: string) => {
@@ -117,7 +116,6 @@ export default function FecundadoresSection({
 
   const debouncedSearch = useDebouncedValue(searchQuery, 200);
 
-  // Búsqueda "Buscar fecundador..." (filtra por código, nombre, ubicación o estado)
   const searchFiltered = useMemo(() => {
     if (!debouncedSearch.trim()) return active;
     const q = debouncedSearch.toLowerCase();
@@ -135,7 +133,6 @@ export default function FecundadoresSection({
     [searchFiltered, filter],
   );
 
-  // Siguiente código F-XX disponible
   const nextCode = useMemo(() => {
     const numeros = fecundadores
       .map(f => {
@@ -151,7 +148,6 @@ export default function FecundadoresSection({
 
   const shownFecundadores = visibleFecundadores;
 
-  // Agrupar fecundadores en filas alternadas: impares `even`, pares `odd` (izquierda a derecha)
   const rows = useMemo(() => {
     const { even, odd } = cols;
     const out: Fecundador[][] = [];
@@ -185,11 +181,11 @@ export default function FecundadoresSection({
         animate={{ scale: selected ? 1.05 : 1 }}
         transition={{ type: 'tween', duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
       >
-        {/* Borde del color del TIPO (lila fecundador) */}
+
         <div className="hex-border" />
-        {/* Relleno con degradado (borde de 3px visible) */}
+
         <div className="hex-fill" />
-        {/* Contenido centrado: el ESTADO de la reina se indica dentro */}
+
         <div className="hex-content">
           <div className="hex-code" style={{ fontSize: 'max(calc(var(--hex-w) * 0.2), 11px)', fontWeight: 900, letterSpacing: 1, lineHeight: 1.15 }}>
             {f.code}
@@ -338,10 +334,8 @@ export default function FecundadoresSection({
     );
     setInspectingId(null);
 
-    // IA: analiza las fotos de la inspección en segundo plano.
     if (draft.photos.length > 0) void analizarInspeccion(fec, entries[0].id, draft);
 
-    // Toast DESPUÉS de guardar.
     onShowToast?.('Inspección registrada', `${fec.code} · ${FECUNDADOR_STATE_LABELS[draft.queenState]}`);
 
     if (draft.promover && draft.queenState === 'en_puesta' && fec.estado === 'activo') {
@@ -366,7 +360,7 @@ export default function FecundadoresSection({
 
   return (
     <div className="space-y-6">
-      {/* Encabezado */}
+
       <div className="flex items-start justify-between gap-3">
         <div>
           <h2 className="font-display text-3xl font-bold text-cream">Fecundadores</h2>
@@ -406,7 +400,7 @@ export default function FecundadoresSection({
         </div>
       ) : (
         <>
-          {/* Buscador de fecundadores */}
+
           <motion.div
             className="relative"
             initial={{ opacity: 0, y: -20 }}
@@ -435,7 +429,6 @@ export default function FecundadoresSection({
             )}
           </motion.div>
 
-          {/* Chips de filtro por estado de reina — indicador deslizante (misma animación que Tienda) */}
           <motion.div
             initial={{ opacity: 0, y: -20 }}
             animate={{ opacity: 1, y: 0 }}
@@ -478,7 +471,6 @@ export default function FecundadoresSection({
             />
           </motion.div>
 
-          {/* Mapa hexagonal compacto (baby nucs · hexágonos al 70%) */}
           <div
             ref={gridRef}
             className="card map-panal map-fecundadores relative overflow-visible"
@@ -495,7 +487,7 @@ export default function FecundadoresSection({
                 </div>
               )}
 
-              {/* Filas del panal: offset por paridad lo define index.css (.fila:nth-child(even)) */}
+              { }
               {rows.map((row, ri) => (
                 <div
                   key={ri}
@@ -516,7 +508,7 @@ export default function FecundadoresSection({
         </>
       )}
 
-      {/* Historial de promovidos */}
+      { }
       {promoted.length > 0 && (
         <div>
           <p className="tick-label mb-3 flex items-center gap-2">
@@ -552,9 +544,9 @@ export default function FecundadoresSection({
         </div>
       )}
 
-      {/* Botón flotante - Eliminado: el "+" vive en el encabezado de la sección */}
+      { }
 
-      {/* Formulario crear/editar */}
+      { }
       <AnimatePresence>
         {showForm && (
           <FecundadorForm
@@ -571,7 +563,6 @@ export default function FecundadoresSection({
         )}
       </AnimatePresence>
 
-      {/* Detalle: NODO ÚNICO, siempre en flujo normal (accordion-cell) */}
       <div>
         {selectedFecundador && (
           <DetailSheet onClose={requestClose} closing={closingId === selectedFecundador.id}>
@@ -603,7 +594,6 @@ export default function FecundadoresSection({
         )}
       </div>
 
-      {/* Modal de inspección del baby nuc: se abre con "+ Registrar inspección" */}
       <FecundadorInspectionModal
         open={inspectingId !== null}
         fecundador={inspectingId ? fecundadores.find((f) => f.id === inspectingId) ?? null : null}
@@ -612,7 +602,6 @@ export default function FecundadoresSection({
         onSubmit={handleSaveInspection}
       />
 
-      {/* Confirmar promoción */}
       <AnimatePresence>
         {promoteId && (
           <motion.div
@@ -659,7 +648,6 @@ export default function FecundadoresSection({
         )}
       </AnimatePresence>
 
-      {/* Confirmar eliminación */}
       <AnimatePresence>
         {deleteId && (
           <motion.div

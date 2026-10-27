@@ -8,7 +8,6 @@ export const COOKIE_CONSENT_KEY = 'panal_v1_cookie_consent';
 
 export type CookieConsent = 'accepted' | 'rejected';
 
-/** Lee la preferencia de cookies guardada (null = aún sin decidir). */
 export const getCookieConsent = (): CookieConsent | null => {
   try {
     const raw = localStorage.getItem(COOKIE_CONSENT_KEY);
@@ -18,14 +17,13 @@ export const getCookieConsent = (): CookieConsent | null => {
   }
 };
 
-/** True solo si el usuario aceptó las cookies (para analytics). */
 export const hasCookieConsent = (): boolean => getCookieConsent() === 'accepted';
 
 export const setCookieConsent = (value: CookieConsent): void => {
   try {
     localStorage.setItem(COOKIE_CONSENT_KEY, value);
   } catch {
-    /* almacenamiento lleno: no se bloquea la navegación */
+
   }
 };
 

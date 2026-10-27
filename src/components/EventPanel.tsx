@@ -71,7 +71,6 @@ export default function EventPanel({
 }: EventPanelProps) {
   useScrollLock(!!selectedDate);
 
-  // Soporte para tecla Escape
   useEffect(() => {
     const handleEscape = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -93,7 +92,7 @@ export default function EventPanel({
 
   return (
     <AnimatePresence>
-      {/* Overlay para cerrar al hacer click fuera */}
+
       <motion.div
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
@@ -110,7 +109,7 @@ export default function EventPanel({
         transition={{ type: 'spring', stiffness: 300, damping: 30 }}
         className="fixed inset-y-0 right-0 z-40 w-full max-w-md bg-pane border-l border-line shadow-2xl overflow-y-auto"
       >
-        {/* Header */}
+
         <div className="sticky top-0 bg-pane border-b border-line p-6 z-10">
           <div className="flex items-start justify-between mb-4">
             <div className="flex-1 pr-4">
@@ -122,7 +121,6 @@ export default function EventPanel({
               </h2>
             </div>
 
-            {/* Botón X mejorado - Más grande y visible */}
             <motion.button
               onClick={onClose}
               className="flex items-center justify-center w-11 h-11 rounded-full bg-honey/10 border-2 border-honey/30 hover:bg-honey/20 hover:border-honey/50 transition-all duration-200"
@@ -137,7 +135,6 @@ export default function EventPanel({
             </motion.button>
           </div>
 
-          {/* Botón Agregar Evento */}
           <motion.button
             onClick={onAddEvent}
             className="w-full flex items-center justify-center gap-2 rounded-xl bg-honey py-3.5 font-semibold text-ink transition-all hover:bg-honeysoft hover:shadow-lg"
@@ -150,7 +147,7 @@ export default function EventPanel({
             Agregar Evento
           </motion.button>
         </div>
-        {/* Lista de eventos */}
+
         <div className="p-6">
           {dayEvents.length === 0 ? (
             <motion.div
@@ -182,7 +179,7 @@ export default function EventPanel({
                     whileHover={{ scale: 1.02 }}
                   >
                     <div className="flex items-start gap-3">
-                      {/* Icono del evento */}
+
                       <div
                         className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg"
                         style={{
@@ -193,7 +190,6 @@ export default function EventPanel({
                         {getEventIcon(event.type)}
                       </div>
 
-                      {/* Contenido del evento */}
                       <div className="flex-1 min-w-0">
                         <div className="flex items-start justify-between gap-2 mb-1">
                           <h3 className="font-semibold text-cream text-sm truncate">
@@ -222,7 +218,7 @@ export default function EventPanel({
                           </p>
                         )}
 
-                        {/* Acciones */}
+                        { }
                         <div className="flex items-center gap-2 mt-3">
                           <motion.button
                             onClick={() => onEditEvent(event)}

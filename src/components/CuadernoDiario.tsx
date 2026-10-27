@@ -4,7 +4,6 @@ import { es } from 'date-fns/locale';
 import type { CuadernoEntry } from '../types/breeding';
 import { IconSearch, IconTrash } from '../ui';
 
-/** Categorías de las notas libres del diario. */
 const CATEGORIAS = [
   { id: 'observacion', label: 'Observación', color: 'text-honey' },
   { id: 'clima', label: 'Clima', color: 'text-sky-300' },
@@ -26,11 +25,6 @@ interface Props {
 
 type Vista = 'todo' | 'notas' | 'auto';
 
-/**
- * Diario de campo: lo que NO vive en Colmenas. Notas libres del apicultor (clima, floración,
- * visitas, ideas) más el registro automático de cría y traslados. Las inspecciones
- * se ven en cada colmena, aquí no se repiten.
- */
 export default function CuadernoDiario({ entries, colonias, onAdd, onDelete }: Props) {
   const hoy = format(new Date(), 'yyyy-MM-dd');
   const [texto, setTexto] = useState('');
@@ -70,7 +64,7 @@ export default function CuadernoDiario({ entries, colonias, onAdd, onDelete }: P
   const guardar = () => {
     const t = texto.trim();
     if (!t) return;
-    // Mediodía local: evita que la zona horaria mueva la nota al día anterior.
+
     onAdd({ text: t, categoria, colonyId: colonyId || undefined, date: new Date(`${fecha}T12:00:00`).toISOString() });
     setTexto('');
     setColonyId('');

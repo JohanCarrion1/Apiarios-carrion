@@ -13,7 +13,7 @@ import { getCurrentPosition, reverseGeocode } from '../services/geolocation';
 
 interface CreateApiaryModalProps {
   open: boolean;
-  /** 'modal' → ventana superpuesta (dropdown del dashboard) | 'screen' → pantalla completa (onboarding) */
+
   variant?: 'modal' | 'screen';
   title?: string;
   subtitle?: string;
@@ -36,7 +36,7 @@ export default function CreateApiaryModal({
   const [location, setLocation] = useState('');
   const [altitud, setAltitud] = useState('');
   const [hiveTypes, setHiveTypes] = useState<HiveType[]>([DEFAULT_HIVE_TYPE]);
-  // Elige uno o más tipos; siempre queda al menos uno marcado.
+
   const toggleHiveType = (t: HiveType) =>
     setHiveTypes((prev) => (prev.includes(t) ? (prev.length > 1 ? prev.filter((x) => x !== t) : prev) : [...prev, t]));
   const [coords, setCoords] = useState<LatLng | null>(null);
@@ -123,7 +123,7 @@ export default function CreateApiaryModal({
 
   const formContent = (
     <form onSubmit={handleSubmit} className="space-y-5">
-      {/* Nombre */}
+
       <div>
         <label className="block text-xs font-mono uppercase tracking-widest text-husk mb-2">
           Nombre del apiario *
@@ -139,7 +139,6 @@ export default function CreateApiaryModal({
         />
       </div>
 
-      {/* Ubicación */}
       <div>
         <label className="block text-xs font-mono uppercase tracking-widest text-husk mb-2">
           Ubicación (texto)
@@ -153,7 +152,6 @@ export default function CreateApiaryModal({
         />
       </div>
 
-      {/* Coordenadas / Mapa */}
       <div>
         <label className="block text-xs font-mono uppercase tracking-widest text-husk mb-2">
           Coordenadas / punto en el mapa
@@ -206,7 +204,6 @@ export default function CreateApiaryModal({
         )}
       </div>
 
-      {/* Tipo de colmena */}
       <div>
         <label className="block text-xs font-mono uppercase tracking-widest text-husk mb-2">
           Tipos de colmena (elige uno o más)
@@ -237,7 +234,6 @@ export default function CreateApiaryModal({
         </div>
       </div>
 
-      {/* Altitud (opcional) */}
       <div>
         <label className="block text-xs font-mono uppercase tracking-widest text-husk mb-2">
           Altitud (opcional)
