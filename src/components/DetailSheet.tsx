@@ -34,7 +34,7 @@ export default function DetailSheet({ children, onClose, closing = false }: Prop
       aria-modal="true"
     >
       <div className="absolute inset-0 bg-black/75 backdrop-blur-[2px]" onClick={onClose} />
-      <div className="relative max-h-[92dvh] w-full overflow-y-auto overscroll-contain rounded-t-2xl sm:max-w-xl sm:rounded-2xl">
+      <div className="relative max-h-[92dvh] w-full overflow-y-auto overscroll-contain rounded-t-2xl pb-[env(safe-area-inset-bottom)] sm:max-w-xl sm:rounded-2xl">
         {children}
       </div>
     </div>,
