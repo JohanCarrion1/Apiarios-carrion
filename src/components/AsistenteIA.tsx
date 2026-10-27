@@ -1355,6 +1355,8 @@ function Compositor({
   onAbrirFotos: () => void;
   textareaRef: React.RefObject<HTMLTextAreaElement>;
 }) {
+  const [menuIA, setMenuIA] = useState(false);
+  const provIA = proveedorIA(proveedor);
   return (
     <div className="shrink-0 border-t border-line bg-pane/70 px-3 py-3 sm:px-6 sm:py-4 lg:px-12">
       {editando && (
@@ -1365,29 +1367,6 @@ function Compositor({
           </button>
         </div>
       )}
-      <div className="mx-auto mb-2 flex w-full max-w-3xl flex-wrap items-center gap-1.5">
-        <span className="font-mono text-[10px] uppercase tracking-wide text-husk/80">IA:</span>
-        {AI_PROVEEDORES.map((p) => {
-          const activo = p.id === proveedor;
-          return (
-            <button
-              key={p.id}
-              type="button"
-              onClick={() => onElegirProveedor(p.id)}
-              aria-pressed={activo}
-              title={p.vision ? 'Puede analizar fotos' : 'Solo texto (no ve fotos)'}
-              className={
-                activo
-                  ? 'rounded-full border border-honey/60 bg-honey/15 px-2.5 py-1 text-[11px] font-semibold text-honey'
-                  : 'rounded-full border border-line bg-ink/60 px-2.5 py-1 text-[11px] font-semibold text-husk transition-colors hover:border-honey/40 hover:text-cream'
-              }
-            >
-              <span aria-hidden>{p.icono}</span> {p.nombre}
-            </button>
-          );
-        })}
-      </div>
-
       {adjuntos.length > 0 && (
         <div className="mx-auto mb-2.5 flex w-full max-w-3xl flex-wrap gap-2">
           {adjuntos.map((img, i) => (
@@ -1461,12 +1440,67 @@ function Compositor({
           type="button"
           onClick={onAbrirFotos}
           disabled={enviando || bloqueado}
+          title="Fotos de inspecciones"
           aria-label="Fotos de inspecciones"
-          className="flex h-11 items-center gap-1.5 rounded-xl border border-line bg-ink px-3 text-sm font-semibold text-cream transition-colors hover:border-honey/50 hover:text-honey disabled:opacity-50"
+          className="flex h-11 w-11 items-center justify-center rounded-xl border border-line bg-ink text-lg transition-colors hover:border-honey/50 hover:text-honey disabled:opacity-50"
         >
-          <span aria-hidden>📁</span>
-          <span className="hidden sm:inline">Fotos de inspecciones</span>
+          <span aria-hidden>🖼️</span>
         </button>
+
+        <div className="relative">
+          <button
+            type="button"
+            onClick={() => setMenuIA(!menuIA)}
+            disabled={enviando}
+            title="Elegir IA"
+            aria-label="Elegir IA"
+            aria-expanded={menuIA}
+            className="flex h-11 items-center gap-1.5 rounded-xl border border-line bg-ink px-2.5 text-sm font-semibold text-cream transition-colors hover:border-honey/50 hover:text-honey disabled:opacity-50"
+          >
+            <span aria-hidden>{provIA.icono}</span>
+            <span className="hidden sm:inline">{provIA.nombre}</span>
+            <span aria-hidden className="text-[10px] text-husk">▾</span>
+          </button>
+          <AnimatePresence>
+            {menuIA && (
+              <motion.div
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: 8 }}
+                transition={{ duration: 0.15 }}
+                className="absolute bottom-14 left-0 z-20 w-44 overflow-hidden rounded-xl border border-line bg-pane2 shadow-xl"
+                role="menu"
+                aria-label="Elegir IA"
+              >
+                {AI_PROVEEDORES.map((p, i) => {
+                  const activo = p.id === proveedor;
+                  return (
+                    <button
+                      key={p.id}
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        onElegirProveedor(p.id);
+                        setMenuIA(false);
+                      }}
+                      title={p.vision ? 'Puede analizar fotos' : 'Solo texto (no ve fotos)'}
+                      className={
+                        activo
+                          ? 'flex w-full items-center gap-2 bg-honey/10 px-4 py-3 text-left text-sm font-semibold text-honey' +
+                            (i > 0 ? ' border-t border-line' : '')
+                          : 'flex w-full items-center gap-2 px-4 py-3 text-left text-sm text-cream transition-colors hover:bg-ink/60' +
+                            (i > 0 ? ' border-t border-line' : '')
+                      }
+                    >
+                      <span aria-hidden>{p.icono}</span> {p.nombre}
+                      {activo && <span aria-hidden className="ml-auto text-xs">✓</span>}
+                    </button>
+                  );
+                })}
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
 
         <textarea
           ref={textareaRef}
