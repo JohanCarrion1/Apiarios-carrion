@@ -233,9 +233,9 @@ export async function llamarGemini(keys, body) {
 // ---------------------------------------------------------------------------
 // Modo "equipo": consulta a todas las IA disponibles a la vez y une sus respuestas en una sola.
 // ---------------------------------------------------------------------------
-const EQUIPO_ESPERA_MS = 26000; // tope para recibir los borradores
-const EQUIPO_GRACIA_MS = 6000; // con 2 respuestas listas, se espera un poco más a las demás y se sigue
-const EQUIPO_UNION_MS = 18000; // tope para redactar la respuesta final
+const EQUIPO_ESPERA_MS = 15000; // tope para recibir los borradores (corto para no dejar esperando)
+const EQUIPO_GRACIA_MS = 2500; // con 2 respuestas listas, se espera un poco más a las demás y se sigue
+const EQUIPO_UNION_MS = 10000; // tope para redactar la respuesta final
 
 const textoDe = (data) =>
   (data?.candidates?.[0]?.content?.parts || []).map((p) => p.text || '').join('').trim();
