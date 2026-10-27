@@ -52,7 +52,7 @@ export default function RegistroPasoModal({ lot, paso, donante, onClose, onConfi
       format(new Date(new Date(inicio + 'T12:00:00').getTime() + offset * 86400000), 'yyyy-MM-dd');
     if (paso.id === 'aceptacion' && fecha < minBio(2)) return setError('La aceptación se revisa recién a partir del día 3');
     if (paso.id === 'enjauladas' && fecha < minBio(8)) return setError('El enjaulado se hace a partir del día 9: antes la celda aún está tierna');
-    if (paso.id === 'nacidas' && fecha < minBio(11)) return setError('El nacimiento ocurre recién a partir del día 12');
+    if (paso.id === 'nacidas' && fecha < minBio(9)) return setError('El nacimiento ocurre a partir del día 10: antes la reina aún no emerge');
     onConfirm(n, new Date(`${fecha}T12:00:00`).toISOString(), notas, conMarco ? estados : undefined);
   };
 
