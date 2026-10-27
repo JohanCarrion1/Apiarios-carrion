@@ -1,7 +1,6 @@
 
 import { useEffect, useRef, useState } from 'react';
 
-/** Marca el elemento como visible una sola vez (como `whileInView` + `once`). */
 export function useInViewOnce<T extends HTMLElement = HTMLDivElement>(rootMargin = '-60px') {
   const ref = useRef<T | null>(null);
   const [inView, setInView] = useState(false);

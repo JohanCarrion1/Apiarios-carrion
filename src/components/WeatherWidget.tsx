@@ -10,7 +10,6 @@ interface WeatherWidgetProps {
   };
 }
 
-// Componente de icono de clima animado
 function WeatherIcon({ icon, size = 'large' }: { icon: string; size?: 'small' | 'large' }) {
   const sizeClass = size === 'large' ? 'w-20 h-20' : 'w-8 h-8';
 
@@ -162,7 +161,7 @@ export default function WeatherWidget({ location }: WeatherWidgetProps) {
       setError(null);
 
       try {
-        // Verificar cache (30 minutos)
+
         const cached = localStorage.getItem('weather_cache');
         if (cached) {
           const { data, timestamp } = JSON.parse(cached);
@@ -177,7 +176,6 @@ export default function WeatherWidget({ location }: WeatherWidgetProps) {
           }
         }
 
-        // Fetch new data
         const data = await fetchWeatherData(
           currentLocation.latitude,
           currentLocation.longitude,
@@ -195,7 +193,6 @@ export default function WeatherWidget({ location }: WeatherWidgetProps) {
 
     loadWeather();
 
-    // Actualizar cada 30 minutos
     const interval = setInterval(loadWeather, 30 * 60 * 1000);
     return () => clearInterval(interval);
   }, [currentLocation]);
@@ -234,7 +231,7 @@ export default function WeatherWidget({ location }: WeatherWidgetProps) {
       transition={{ duration: 0.5 }}
       className="rounded-2xl bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-xl border border-white/10 p-6 shadow-2xl"
     >
-      {/* Alertas climáticas */}
+
       <AnimatePresence>
         {alerts.length > 0 && (
           <motion.div
@@ -267,7 +264,6 @@ export default function WeatherWidget({ location }: WeatherWidgetProps) {
         )}
       </AnimatePresence>
 
-      {/* Clima actual */}
       <div className="flex items-center justify-between mb-6">
         <div>
           <p className="text-white/60 text-sm mb-1">{weather.location.name}</p>
@@ -283,7 +279,6 @@ export default function WeatherWidget({ location }: WeatherWidgetProps) {
         <WeatherIcon icon={weatherIcon} size="large" />
       </div>
 
-      {/* Detalles */}
       <div className="grid grid-cols-3 gap-4 mb-6 pb-6 border-b border-white/10">
         <div className="text-center">
           <p className="text-white/60 text-xs mb-1">Humedad</p>
@@ -299,7 +294,6 @@ export default function WeatherWidget({ location }: WeatherWidgetProps) {
         </div>
       </div>
 
-      {/* Pronóstico 5 días */}
       <div>
         <p className="text-white/60 text-xs mb-3">PRONÓSTICO 5 DÍAS</p>
         <div className="flex gap-2 overflow-x-auto pb-2">

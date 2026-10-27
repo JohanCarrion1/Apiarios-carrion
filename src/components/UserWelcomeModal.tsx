@@ -50,7 +50,7 @@ export default function UserWelcomeModal({
   const [ubicacion, setUbicacion] = useState(current?.ubicacion || '');
   const [altitud, setAltitud] = useState(current?.altitud || '');
   const [hiveTypes, setHiveTypes] = useState<HiveType[]>([DEFAULT_HIVE_TYPE]);
-  // Elige uno o más tipos; siempre queda al menos uno marcado.
+
   const toggleHiveType = (t: HiveType) =>
     setHiveTypes((prev) => (prev.includes(t) ? (prev.length > 1 ? prev.filter((x) => x !== t) : prev) : [...prev, t]));
   const [coords, setCoords] = useState<LatLng | null>(null);
@@ -78,7 +78,6 @@ export default function UserWelcomeModal({
     onClose?.();
   };
 
-  /** Rellena dirección + msnm a partir del pin actual. */
   const applyLocation = async (lat: number, lng: number, opts?: { forceAddress?: boolean }): Promise<boolean> => {
     setApplying(true);
     setError('');

@@ -10,12 +10,10 @@ import {
 } from '../../lib/storeMarketing';
 import { useCountUp, useInViewOnce } from './useStoreAnimations';
 
-/* Patrón hexagonal del tema, replicado del que ya usa la tienda. */
 const HEX = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='49'%3E%3Cpath d='M13.99 9.25l13 7.5v15l-13 7.5-13-7.5v-15z' fill='none' stroke='%23f0a41c' stroke-width='0.5'/%3E%3C/svg%3E")`;
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
-/** Formatea miles con separador de miles es-AR y decimales fijos. */
 function formatNumber(value: number, decimales = 0): string {
   return value.toLocaleString('es-PE', {
     minimumFractionDigits: decimales,
@@ -115,7 +113,6 @@ export function SabiasQue() {
           </div>
         </div>
 
-        {/* Paginación: los puntos también permiten saltar manualmente. */}
         <div className="relative mt-6 flex items-center gap-2" role="tablist" aria-label="Datos de la miel">
           {DATOS_MIEL_DEMO.map((d, idx) => (
             <button

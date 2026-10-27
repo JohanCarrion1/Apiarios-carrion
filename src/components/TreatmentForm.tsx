@@ -39,7 +39,6 @@ export default function TreatmentForm({
 
   useScrollLock(true);
 
-  // Fecha en la que ya se podría cosechar (previsualización en vivo)
   const preview = (() => {
     if (!startDate) return null;
     try {
@@ -99,7 +98,7 @@ export default function TreatmentForm({
 
         <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
           <div className="flex-1 space-y-5 overflow-y-auto px-6 py-5">
-            {/* Productos comunes */}
+
             <div>
               <label className="block text-sm font-medium text-cream mb-2">Productos comunes</label>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
@@ -125,7 +124,7 @@ export default function TreatmentForm({
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {/* Colmena / núcleo */}
+
               <div>
                 <label className="block text-sm font-medium text-cream mb-2">Colmena *</label>
                 <select
@@ -142,7 +141,6 @@ export default function TreatmentForm({
                 </select>
               </div>
 
-              {/* Producto */}
               <div>
                 <label className="block text-sm font-medium text-cream mb-2">Producto *</label>
                 <input
@@ -154,7 +152,6 @@ export default function TreatmentForm({
                 />
               </div>
 
-              {/* Dosis */}
               <div>
                 <label className="block text-sm font-medium text-cream mb-2">Dosis / presentación</label>
                 <input
@@ -166,7 +163,6 @@ export default function TreatmentForm({
                 />
               </div>
 
-              {/* Días de espera */}
               <div>
                 <label className="block text-sm font-medium text-cream mb-2">Período de espera (días) *</label>
                 <input
@@ -179,7 +175,6 @@ export default function TreatmentForm({
                 <p className="text-[10px] text-husk mt-1">Días sin cosechar tras el fin del tratamiento</p>
               </div>
 
-              {/* Fechas */}
               <div>
                 <label className="block text-sm font-medium text-cream mb-2">Inicio *</label>
                 <input
@@ -201,7 +196,6 @@ export default function TreatmentForm({
               </div>
             </div>
 
-            {/* Aviso de espera calculado */}
             {preview && (
               <div
                 className={`rounded-xl border px-4 py-3 text-sm ${
@@ -216,7 +210,7 @@ export default function TreatmentForm({
               </div>
             )}
 
-            {/* Notas */}
+            { }
             <div>
               <label className="block text-sm font-medium text-cream mb-2">Notas</label>
               <textarea
@@ -229,7 +223,6 @@ export default function TreatmentForm({
             </div>
           </div>
 
-          {/* Botones */}
           <div className="flex gap-3 border-t border-line px-6 py-4">
             <motion.button
               type="button"
