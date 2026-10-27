@@ -714,7 +714,7 @@ export default function BreedingSection({
             initial="hidden"
             animate="visible"
             exit="exit"
-            className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/80 touch-none"
+            className="fixed inset-0 z-[70] flex items-center justify-center p-2 bg-black/80 touch-none"
             onClick={requestClose}
             aria-modal="true"
             role="dialog"
@@ -724,7 +724,7 @@ export default function BreedingSection({
               initial="hidden"
               animate="visible"
               exit="exit"
-              className="relative w-full max-w-md max-h-[80dvh] md:max-h-[85vh] bg-[#1a140d] rounded-2xl flex flex-col border border-yellow-900/30 overflow-hidden shadow-2xl"
+              className="relative w-full max-w-lg md:max-w-2xl max-h-[80dvh] md:max-h-[85vh] bg-[#1a140d] rounded-2xl flex flex-col border border-yellow-900/30 overflow-hidden shadow-2xl"
               onClick={(e) => e.stopPropagation()}
             >
               <BreedingDetail
