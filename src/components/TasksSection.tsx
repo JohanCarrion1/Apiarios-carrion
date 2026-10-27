@@ -85,24 +85,21 @@ export default function TasksSection({ tasks, hives, onToggle, onSaveTask, onDel
     onDelete(id);
   };
 
-  // Filtrar tareas
   const filteredTasks = tasks.filter((t) => {
     if (filter === "pending") return !t.completed;
     if (filter === "completed") return t.completed;
     return true;
   });
 
-  // Ordenar tareas
   const sortedTasks = [...filteredTasks].sort((a, b) => {
-    // Primero las no completadas
+
     if (a.completed !== b.completed) return a.completed ? 1 : -1;
     
     if (sortBy === "priority") {
       const priorityOrder = { alta: 0, media: 1, baja: 2 };
       return priorityOrder[a.priority] - priorityOrder[b.priority];
     }
-    
-    // Ordenar por fecha
+
     if (a.dueDate && b.dueDate) {
       return new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime();
     }
@@ -134,7 +131,7 @@ export default function TasksSection({ tasks, hives, onToggle, onSaveTask, onDel
 
   return (
     <div className="space-y-6">
-      {/* Estadísticas rápidas */}
+
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="card p-4">
           <p className="text-xs font-mono uppercase tracking-wider text-husk mb-1">Total Tareas</p>
@@ -156,7 +153,6 @@ export default function TasksSection({ tasks, hives, onToggle, onSaveTask, onDel
         </div>
       </div>
 
-      {/* Barra de progreso general */}
       <div className="card p-6">
         <div className="flex items-center justify-between mb-3">
           <h3 className="font-display text-lg font-bold text-cream">Progreso General</h3>
@@ -174,9 +170,8 @@ export default function TasksSection({ tasks, hives, onToggle, onSaveTask, onDel
         </div>
       </div>
 
-      {/* Controles */}
       <div className="flex flex-wrap gap-3">
-        {/* Filtros */}
+
         <div className="flex rounded-xl border border-line overflow-hidden">
           <button
             onClick={() => setFilter("all")}
@@ -204,7 +199,6 @@ export default function TasksSection({ tasks, hives, onToggle, onSaveTask, onDel
           </button>
         </div>
 
-        {/* Ordenamiento */}
         <select
           value={sortBy}
           onChange={(e) => setSortBy(e.target.value as "date" | "priority")}
@@ -215,7 +209,6 @@ export default function TasksSection({ tasks, hives, onToggle, onSaveTask, onDel
         </select>
       </div>
 
-      {/* Formulario para agregar tarea */}
       <div className="card p-6">
         <div className="mb-4">
           <div>
@@ -246,7 +239,6 @@ export default function TasksSection({ tasks, hives, onToggle, onSaveTask, onDel
         </div>
       </div>
 
-      {/* Lista de tareas */}
       <div className="card p-6">
         <div className="mb-5 flex items-center gap-3">
           <span className="flex h-9 w-9 items-center justify-center rounded-lg border border-line bg-ink text-honey">
@@ -326,7 +318,6 @@ export default function TasksSection({ tasks, hives, onToggle, onSaveTask, onDel
         )}
       </div>
 
-      {/* Modal de nueva tarea */}
       {showTaskForm && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 touch-none">
           <div className="absolute inset-0 bg-black/80" onClick={closeTaskForm} />

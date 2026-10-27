@@ -13,7 +13,7 @@ export interface TaskFormData {
   recurrencia?: number;
   colmenaId?: string;
   asignado?: string;
-  /** Al crear varias tareas de una vez (una por colmena): posición y total, para avisar una sola vez. */
+
   lote?: { indice: number; total: number };
 }
 
@@ -77,7 +77,7 @@ export default function TaskForm({ hives, onClose, onSave, initialTitle }: TaskF
       recurrencia: tipo === 'recurrente' ? recurrencia : undefined,
       asignado: asignado.trim() || undefined,
     };
-    // Varias colmenas elegidas: se crea una tarea por cada una.
+
     if (colmenaIds.length === 0) {
       onSave(base);
       return;
@@ -87,7 +87,7 @@ export default function TaskForm({ hives, onClose, onSave, initialTitle }: TaskF
 
   return (
     <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
-      {/* Encabezado FIJO */}
+
       <div
         className="flex items-center justify-between border-b px-5 py-4"
         style={{ borderColor: 'rgba(245,158,11,0.2)' }}
@@ -107,7 +107,6 @@ export default function TaskForm({ hives, onClose, onSave, initialTitle }: TaskF
         </button>
       </div>
 
-      {/* Cuerpo SCROLLEABLE */}
       <div className="flex-1 space-y-4 overflow-y-auto px-5 py-4">
         {error && (
           <div className="rounded-lg border border-coral/40 bg-coral/10 p-3 text-sm text-coral">
@@ -115,7 +114,7 @@ export default function TaskForm({ hives, onClose, onSave, initialTitle }: TaskF
           </div>
         )}
 
-        {/* Título */}
+        { }
         <div>
           <label className={labelClass}>
             Título de la tarea *
@@ -130,7 +129,6 @@ export default function TaskForm({ hives, onClose, onSave, initialTitle }: TaskF
           />
         </div>
 
-        {/* Descripción */}
         <div>
           <label className={labelClass}>
             Descripción (opcional)
@@ -144,7 +142,6 @@ export default function TaskForm({ hives, onClose, onSave, initialTitle }: TaskF
           />
         </div>
 
-        {/* Fecha de vencimiento */}
         <div>
           <label className={labelClass}>
             Fecha de vencimiento
@@ -157,7 +154,6 @@ export default function TaskForm({ hives, onClose, onSave, initialTitle }: TaskF
           />
         </div>
 
-        {/* Prioridad */}
         <div>
           <label className={labelClass}>
             Prioridad
@@ -179,7 +175,6 @@ export default function TaskForm({ hives, onClose, onSave, initialTitle }: TaskF
           </div>
         </div>
 
-        {/* Tipo */}
         <div>
           <label className={labelClass}>
             Tipo de tarea
@@ -208,7 +203,6 @@ export default function TaskForm({ hives, onClose, onSave, initialTitle }: TaskF
           </div>
         </div>
 
-        {/* Recurrencia */}
         {tipo === 'recurrente' && (
           <motion.div
             initial={{ opacity: 0, height: 0 }}
@@ -236,7 +230,7 @@ export default function TaskForm({ hives, onClose, onSave, initialTitle }: TaskF
           </motion.div>
         )}
 
-        {/* Colmena asociada */}
+        { }
         <div>
           <label className={labelClass}>
             Colmenas asociadas (opcional, elige una o varias)
@@ -273,7 +267,6 @@ export default function TaskForm({ hives, onClose, onSave, initialTitle }: TaskF
           </div>
         </div>
 
-        {/* Asignado a */}
         <div>
           <label className={labelClass}>
             Asignado a (opcional)
@@ -288,7 +281,6 @@ export default function TaskForm({ hives, onClose, onSave, initialTitle }: TaskF
         </div>
       </div>
 
-      {/* Pie FIJO */}
       <div
         className="flex gap-3 border-t px-5 py-4"
         style={{ borderColor: 'rgba(245,158,11,0.2)' }}

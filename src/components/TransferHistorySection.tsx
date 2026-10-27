@@ -211,7 +211,7 @@ export default function TransferHistorySection({ userId, apiaries = [], onShowTo
 
   return (
     <div className="space-y-6">
-      {/* Filtros */}
+
       <div className="card p-5">
         <div className="flex items-center justify-between mb-4">
           <p className="tick-label">Filtros</p>
@@ -279,7 +279,6 @@ export default function TransferHistorySection({ userId, apiaries = [], onShowTo
         </div>
       </div>
 
-      {/* Lista de transferencias */}
       <div>
         <div className="flex items-center justify-between mb-3">
           <p className="tick-label">Historial ({filtered.length})</p>
@@ -334,7 +333,7 @@ export default function TransferHistorySection({ userId, apiaries = [], onShowTo
                   className={`card relative p-5 transition-colors ${selectionMode ? 'cursor-pointer' : ''} ${isSelected ? 'border-honey/50 ring-1 ring-honey/40' : ''}`}
                   onClick={() => selectionMode && handleToggleSelect(r.id)}
                 >
-                  {/* Ícono de basura individual (esquina superior derecha) */}
+
                   {!selectionMode && (
                     <button
                       onClick={(e) => {
@@ -349,7 +348,7 @@ export default function TransferHistorySection({ userId, apiaries = [], onShowTo
                   )}
 
                   <div className="flex items-start gap-4">
-                    {/* Checkbox circular en modo selección */}
+
                     {selectionMode && (
                       <button
                         onClick={(e) => {
@@ -363,7 +362,7 @@ export default function TransferHistorySection({ userId, apiaries = [], onShowTo
                       </button>
                     )}
 
-                    {/* Ícono del tipo */}
+                    { }
                     <div
                       className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl"
                       style={{ background: color + '20', border: `2px solid ${color}` }}
@@ -384,12 +383,10 @@ export default function TransferHistorySection({ userId, apiaries = [], onShowTo
                         </span>
                       </div>
 
-                      {/* Código entidad */}
                       <p className="font-display text-2xl font-black tracking-tight text-cream">
                         {r.entidadCodigo}
                       </p>
 
-                      {/* Origen → Destino */}
                       {isApiarioMove ? (
                         <p className="mt-1 flex flex-wrap items-center gap-1.5 text-sm text-husk">
                           <span className="font-semibold text-cream">
@@ -407,7 +404,7 @@ export default function TransferHistorySection({ userId, apiaries = [], onShowTo
                         </p>
                       )}
 
-                      {/* Motivo */}
+                      { }
                       {r.motivo && (
                         <p className="mt-2 rounded-lg border border-honey/25 bg-honey/5 px-3 py-1.5 text-xs italic text-husk">
                           Motivo: {r.motivo}
@@ -422,7 +419,6 @@ export default function TransferHistorySection({ userId, apiaries = [], onShowTo
         )}
       </div>
 
-      {/* Barra inferior fija del modo selección */}
       <AnimatePresence>
         {selectionMode && (
           <motion.div
@@ -463,7 +459,6 @@ export default function TransferHistorySection({ userId, apiaries = [], onShowTo
         )}
       </AnimatePresence>
 
-      {/* Modal de Confirmación (estructura FIX 1: fixed inset-0 z-[100], tarjeta relative, SIN portal) */}
       <AnimatePresence>
         {confirmAction && (
           <motion.div
@@ -475,7 +470,7 @@ export default function TransferHistorySection({ userId, apiaries = [], onShowTo
             aria-modal="true"
             role="dialog"
           >
-            {/* Backdrop - tapa TODA la pantalla */}
+
             <motion.div
               variants={backdropVariants}
               initial="hidden"
@@ -485,7 +480,6 @@ export default function TransferHistorySection({ userId, apiaries = [], onShowTo
               onClick={() => !isClearing && setConfirmAction(null)}
             />
 
-            {/* Modal - tarjeta relative, encima del backdrop */}
             <motion.div
               variants={modalVariants}
               initial="hidden"

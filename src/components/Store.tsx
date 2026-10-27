@@ -139,7 +139,7 @@ function ProductCard({
   const emoji = catEmoji(product.categoria);
   const porEncargo = esMaterialBiologico(product);
   const agotado = !product.activo || (!porEncargo && product.stock <= 0);
-  // Animación al agregar: el «+» se vuelve ✓ un instante, lanza un anillo y un «+1».
+
   const [recienAgregado, setRecienAgregado] = useState(false);
   const [pulso, setPulso] = useState(0);
   useEffect(() => {
@@ -155,7 +155,7 @@ function ProductCard({
       role="button"
       tabIndex={0}
       onKeyDown={(e) => {
-        // Los controles internos (el "+" del pie) manejan su propia tecla.
+
         if (e.target !== e.currentTarget) return;
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
@@ -435,7 +435,7 @@ function CartDrawer({
   onRemove: (productId: string) => void;
   onClear: () => void;
   onOrder: () => void;
-  /** Alternativa: pago con Yape. */
+
   onOrderYape: () => void;
 }) {
   const subtotal = lines.reduce(
@@ -608,7 +608,6 @@ const OFICIO_CARDS = [
   },
 ];
 
-/* Calendario apícola de la zona (Atipayán, Independencia — Áncash). */
 const OFICIO_CALENDARIO = [
   {
     emoji: '🌧️',
@@ -633,7 +632,6 @@ const OFICIO_CALENDARIO = [
   },
 ];
 
-/* Bloques de marca del tab Inicio */
 const VALUE_PROPS = [
   { emoji: '🏔️', titulo: 'Apiario de altura', texto: '3,052 m sobre el mar, Cordillera Blanca' },
   { emoji: '🍯', titulo: 'Miel cruda', texto: 'Sin pasteurizar ni mezclar: como sale del panal' },
@@ -681,7 +679,7 @@ function PublicBrandHeader({
   onWhatsApp: () => void;
   onVolver: () => void;
 }) {
-  // El ref cubre botón + dropdown: tocar el hamburguesa no cuenta como "afuera".
+
   const wrapRef = useRef<HTMLDivElement>(null);
 
   return (
@@ -703,7 +701,7 @@ function PublicBrandHeader({
           title="Volver al inicio"
           className="flex w-auto flex-shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-honey px-2.5 py-1.5 text-xs font-medium leading-none text-ink transition-all duration-200 hover:bg-honeysoft active:scale-95 md:gap-2 md:px-4 md:py-2 md:text-sm md:leading-normal md:shadow-[0_2px_10px_rgba(255,169,10,.35)]"
         >
-          {/* Una sola flecha (Lucide ArrowLeft) en móvil y escritorio */}
+
           <svg
             className="h-3.5 w-3.5 shrink-0"
             fill="none"
@@ -776,7 +774,6 @@ const dropdownVariants: Variants = {
   exit: { opacity: 0, y: -8, scale: 0.98, transition: tOut },
 };
 
-/* Transición de entrada de cada pestaña de /tienda (fade + slide 200ms) */
 const tabVariants: Variants = {
   hidden: { opacity: 0, y: 16 },
   visible: { opacity: 1, y: 0, transition: tIn },
@@ -798,7 +795,7 @@ function BrandMenu({
   onNavigate: (id: TabId) => void;
   onWhatsApp: () => void;
 }) {
-  // Cerrar al tocar afuera del dropdown (clickOutside; incluye el botón como zona interna)
+
   useEffect(() => {
     if (!open) return;
     const handle = (e: MouseEvent | TouchEvent) => {
@@ -904,7 +901,7 @@ export default function Store() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const userId = user?.uid || 'anonymous';
-  // Rol admin (Firestore config/admins + semilla .env).
+
   const isAdminUser = !!user && isEmailAdmin(user?.email);
 
   const [products, setProducts] = useState<StoreProduct[]>(() => {
@@ -943,7 +940,7 @@ export default function Store() {
   const location = useLocation();
 
   const urlTab = (location.state as { tab?: TabId } | null)?.tab;
-  // useMemo: antes se leía localStorage + JSON.parse en CADA render.
+
   const savedTiendaView = useMemo(() => loadTiendaUltimaVista(user?.uid), [user?.uid]);
   const savedTab = savedTiendaView?.tab;
   const isTab = (t: string | undefined): t is TabId =>
@@ -970,7 +967,7 @@ export default function Store() {
     }
     return 'Todas' as Subcategoria;
   });
-  // Si localStorage está lleno (quota) se muestra el botón "Limpiar caché".
+
   const [storageAlert, setStorageAlert] = useState(false);
 
   useEffect(() => {
@@ -983,7 +980,7 @@ export default function Store() {
     try {
       productsService.clearProductsCache();
     } catch {
-      /* noop */
+
     }
     window.location.reload();
   };
@@ -1008,13 +1005,11 @@ export default function Store() {
     );
   }, [tab, macro, sub, user?.uid]);
 
-  // Cambiar de tab: cierra el menú y muestra solo esa pestaña (fade del wrapper).
   const goToTab = (id: TabId) => {
     setTab(id);
     setMenuOpen(false);
   };
 
-  // Al cambiar de pestaña siempre se sube al tope.
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [tab]);
@@ -1092,7 +1087,6 @@ export default function Store() {
     };
   }, []);
 
-  // Debugging: estado de imagen de cada producto al cargar/actualizar.
   useEffect(() => {
     products.forEach((p) => {
       console.log(
@@ -1226,14 +1220,13 @@ export default function Store() {
     if (!silencioso) pushToast('Carrito vaciado');
   };
 
-  // Regreso de Mercado Pago: /tienda?mp=success|pending|failure&pedido=PED-xxx
   useEffect(() => {
     const retorno = leerRetornoMercadoPago(location.search);
     if (!retorno) return;
     if (retorno.estado === 'failure') {
       pushToast('El pago no se completó', `Tu pedido ${retorno.pedido} sigue pendiente. Puedes intentarlo de nuevo.`);
     } else {
-      // Aprobado o pendiente (p. ej. PagoEfectivo): el pedido ya existe, se vacía el carrito.
+
       setCart([]);
       pushToast(
         retorno.estado === 'success' ? '¡Pago recibido!' : 'Pago en proceso',
@@ -1249,7 +1242,7 @@ export default function Store() {
   const orderByWhatsApp = () => {
     if (cartLines.length === 0) return;
     const msg = buildOrderMessage(user?.email || null, cartLines);
-    // Registrar el pedido en el panel admin (panal_v1_admin_orders)
+
     try {
       const lineas: OrderLine[] = cartLines.map((l) => ({
         productId: l.productId,
@@ -1324,7 +1317,7 @@ export default function Store() {
     try {
       localStorage.removeItem('lastSelection');
     } catch {
-      /* ignore */
+
     }
 
     saveUltimaVista('/seleccionar', user?.uid);
@@ -1335,7 +1328,6 @@ export default function Store() {
       <SelectionBackdrop fixed />
       <LivingHive />
 
-      {/* Aviso de almacenamiento lleno: permite liberar localStorage y recargar. */}
       {storageAlert && (
         <div className="fixed inset-x-0 top-0 z-[95] px-3 pt-3">
           <div className="mx-auto flex max-w-md flex-col items-center gap-3 rounded-2xl border border-coral/50 bg-ink/95 p-4 shadow-[0_10px_40px_rgba(0,0,0,.6)] backdrop-blur">
@@ -1354,7 +1346,7 @@ export default function Store() {
       )}
 
       <div className="relative z-10">
-        {/* Header público (logo + hamburguesa→X), visible en todas las pestañas */}
+
         <div className="w-full px-4 sm:px-6 lg:px-12 xl:px-16">
           <PublicBrandHeader
             open={menuOpen}
@@ -1367,7 +1359,6 @@ export default function Store() {
           />
         </div>
 
-        {/* Cada pestaña muestra SOLO su contenido, con fade+slide de entrada 200ms */}
         <AnimatePresence mode="wait">
           <motion.div key={tab} variants={tabVariants} initial="hidden" animate="visible" exit="exit">
             {tab === 'inicio' && (
@@ -1431,7 +1422,6 @@ export default function Store() {
 
                 <HeroAmbient />
 
-                {/* Halo ámbar tenue sobre el hero (reemplaza la figura hexagonal grande) */}
                 <div
                   className="pointer-events-none absolute inset-0 z-0"
                   style={{ background: 'radial-gradient(ellipse at 50% 20%, rgba(245,166,35,0.06) 0%, transparent 60%)' }}
@@ -1441,10 +1431,8 @@ export default function Store() {
 
               <HoneyDrips />
 
-              {/* Cifras del apiario (contadores al entrar en viewport) */}
               <CifrasApiario />
 
-              {/* 1 — Propuestas de valor */}
               <section className="w-full px-4 sm:px-6 lg:px-12 xl:px-16 py-10 sm:py-14">
                 <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
                   {VALUE_PROPS.map((v, i) => (
@@ -1466,10 +1454,8 @@ export default function Store() {
                 </div>
               </section>
 
-              {/* Rotativo «Sabías que» sobre la miel */}
               <SabiasQue />
 
-              {/* 2 — Del panal a tu mesa */}
               <section className="w-full px-4 sm:px-6 lg:px-12 xl:px-16 py-10 sm:py-14">
                 <div className="mb-10 text-center">
                   <p className="tick-label mb-2 flex items-center justify-center gap-3">
@@ -1511,7 +1497,6 @@ export default function Store() {
                 </div>
               </section>
 
-              {/* 3 — Banda de foto con cita */}
               <section className="relative h-[220px] overflow-hidden sm:h-[320px]">
                 <StoreImage
                   src={BAND_IMG}
@@ -1530,16 +1515,12 @@ export default function Store() {
                 </div>
               </section>
 
-              {/* Testimonios de clientes (carrusel con arrastre) */}
               <Testimonios />
 
-              {/* Franja de garantías (envío, llegada, pago…) */}
               <Garantias />
 
-              {/* Preguntas frecuentes (acordeón) */}
               <PreguntasFrecuentes />
 
-              {/* 4 — CTA final */}
               <section className="w-full px-4 sm:px-6 lg:px-12 xl:px-16 py-14 sm:py-20">
                 <div className="card relative overflow-hidden rounded-2xl px-6 py-10 text-center sm:px-12 sm:py-14">
                   <div
@@ -1653,7 +1634,7 @@ href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(WA_MENSAJE_CON
 
             {tab === 'tienda' && (
               <div id="tienda" className="w-full px-4 sm:px-6 lg:px-12 xl:px-16 pb-32">
-          {/* Header */}
+
         <header className="flex flex-wrap items-center justify-between gap-3 py-5 sm:py-6">
           <div className="min-w-0">
             <div className="flex items-center gap-3">
@@ -1704,7 +1685,6 @@ href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(WA_MENSAJE_CON
           </div>
         </header>
 
-        {/* Botones de macro-categorías + buscador + sub-chips */}
         <div className="mb-6 space-y-3">
 
           <AnimatedTabs
@@ -1780,7 +1760,6 @@ href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(WA_MENSAJE_CON
           )}
         </div>
 
-        {/* Grid de productos */}
         {filtered.length === 0 ? (
           <div className="card flex flex-col items-center justify-center gap-3 p-12 text-center">
             <span className="text-6xl">🔍</span>
@@ -1939,7 +1918,6 @@ href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(WA_MENSAJE_CON
         )}
       </AnimatePresence>
 
-      {/* Modal de detalle */}
       <ProductDetailModal
         product={selected}
         onClose={() => {
@@ -1950,7 +1928,6 @@ href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(WA_MENSAJE_CON
         onExitComplete={() => setDetailExiting(false)}
       />
 
-      {/* Carrito */}
       <CartDrawer
         open={cartOpen}
         onClose={() => setCartOpen(false)}
@@ -1962,7 +1939,6 @@ href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(WA_MENSAJE_CON
         onOrderYape={handlePagarYape}
       />
 
-      {/* Modal de pago con Mercado Pago (principal) */}
       <PagoMercadoPagoModal
         open={pagoMpAbierto}
         onClose={() => setPagoMpAbierto(false)}
@@ -1980,7 +1956,6 @@ href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(WA_MENSAJE_CON
         }}
       />
 
-      {/* Modal de pago con Yape (alternativa) */}
       <PagoYapeModal
         open={pagoAbierto}
         onClose={() => setPagoAbierto(false)}
@@ -2000,10 +1975,8 @@ href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(WA_MENSAJE_CON
         }}
       />
 
-      {/* Toasts */}
       <StoreToasts toasts={toasts} />
 
-      {/* Footer con enlaces legales */}
       <StoreFooter />
     </div>
   );

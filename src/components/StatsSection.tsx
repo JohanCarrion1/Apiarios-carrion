@@ -64,7 +64,6 @@ const PERIODS = [
 
 type PeriodId = (typeof PERIODS)[number]['id'];
 
-// Custom tooltip para gráficos
 const CustomTooltip = ({ active, payload, label }: any) => {
   if (active && payload && payload.length) {
     return (
@@ -100,7 +99,6 @@ export default function StatsSection({
   const [period, setPeriod] = useState<PeriodId>('mes');
   const [selectedHiveId, setSelectedHiveId] = useState<string>('');
 
-  // Datos de cosechas: se mantienen frescos leyendo del storage del apiario
   const [liveHarvests, setLiveHarvests] = useState<Harvest[]>(initialHarvests);
   useEffect(() => {
     setLiveHarvests(initialHarvests);
@@ -115,7 +113,7 @@ export default function StatsSection({
             setLiveHarvests(next);
           }
         } catch {
-          /* storage no disponible */
+
         }
       };
       reload();
@@ -130,7 +128,6 @@ export default function StatsSection({
   const currentYear = now.getFullYear();
   const prevYear = currentYear - 1;
 
-  // Los fecundadores promovidos ya cuentan como núcleo: solo se suman los activos.
   const fecundadoresActivos = fecundadores.filter(f => f.estado !== 'promovido').length;
 
   const colonies = useMemo(() => [...hives, ...nuclei], [hives, nuclei]);
@@ -138,7 +135,6 @@ export default function StatsSection({
 
   const round = (n: number) => Math.round(n * 10) / 10;
 
-  // Tarjetas básicas
   const basicStats = useMemo(() => {
     const totalProduction = harvests.reduce((sum, h) => sum + (h.honeyKg || 0), 0);
     const avgVarroa = inspections.length > 0
@@ -169,7 +165,6 @@ export default function StatsSection({
     };
   }, [colonies, harvests, inspections, tasks, currentYear, now]);
 
-  // ============ 1. RANKING DE PRODUCCIÓN ============
   const periodStart = useMemo(() => {
     if (period === 'mes') return new Date(currentYear, now.getMonth(), 1);
     if (period === '3meses') return new Date(currentYear, now.getMonth() - 2, 1);
@@ -196,7 +191,6 @@ export default function StatsSection({
       .slice(0, 5);
   }, [harvests, periodStart, colonies]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // ============ 2. PRODUCCIÓN POR COLMEÑA (DETALLE) ============
   const effectiveSelected = selectedHiveId || colonies[0]?.id || '';
   const selectedColony = colonies.find(c => c.id === effectiveSelected) || colonies[0] || null;
 
@@ -241,7 +235,6 @@ export default function StatsSection({
     ? ((selectedAvgPerHarvest - apiaryAvgPerHarvest) / apiaryAvgPerHarvest) * 100
     : null;
 
-  // ============ 3. SALUD DEL COLMENAR ============
   const statusData = useMemo(() => {
     const counts: Record<string, number> = { saludable: 0, revision: 0, alerta: 0, sin_reina: 0 };
     colonies.forEach(c => {
@@ -260,7 +253,6 @@ export default function StatsSection({
     ? (colonies.filter(c => c.status === 'saludable').length / colonies.length) * 100
     : null;
 
-  // Estimación de salud hace 1 mes a partir de inspecciones previas
   const healthMonthAgo = useMemo(() => {
     const cutoff = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
     const oldInspections = inspections.filter(i => new Date(i.date).getTime() < cutoff.getTime());
@@ -299,7 +291,6 @@ export default function StatsSection({
     return (recent / colonies.length) / (30 / 7);
   }, [colonies, inspections, now]);
 
-  // ============ 4. ANÁLISIS ESTACIONAL ============
   const seasonData = useMemo(() => {
     return SEASONS.map(s => {
       const total = harvests
@@ -360,7 +351,6 @@ export default function StatsSection({
   );
   const hasPrevYear = prevYearTotal > 0;
 
-  // ============ 5. EFICIENCIA POR APIARIO ============
   const apiaryEfficiency = useMemo(() => {
     const userId = getCurrentUserId();
 
@@ -386,7 +376,6 @@ export default function StatsSection({
       .sort((a, b) => b.total - a.total);
   }, [colonies, harvests, apiaryId]);
 
-  // ============ Producción mensual (línea) ============
   const monthlyData = useMemo(() => {
     return MONTHS.map((month, index) => {
       const total = harvests
@@ -399,7 +388,6 @@ export default function StatsSection({
     });
   }, [harvests, currentYear]);
 
-  // ============ Comparativa anual ============
   const yearlyData = useMemo(() => {
     const years = [...new Set(harvests.map(h => new Date(h.date).getFullYear()))].sort();
     const lastYears = years.slice(-3);
@@ -413,7 +401,6 @@ export default function StatsSection({
     });
   }, [harvests]);
 
-  // ============ Evolución de varroa ============
   const varroaData = useMemo(() => {
     const sorted = [...inspections].sort(
       (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime()
@@ -424,7 +411,6 @@ export default function StatsSection({
     }));
   }, [inspections]);
 
-  // ============ Inspecciones por mes ============
   const inspectionsData = useMemo(() => {
     return MONTHS.map((month, index) => {
       const count = inspections.filter(i => {
@@ -441,7 +427,7 @@ export default function StatsSection({
 
   return (
     <div className="space-y-4 sm:space-y-6">
-      {/* Tarjetas de estadísticas básicas */}
+
       <motion.div
         className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"
         initial={{ opacity: 0, y: -20 }}
@@ -477,7 +463,6 @@ export default function StatsSection({
         </div>
       </motion.div>
 
-      {/* Estadísticas adicionales */}
       <motion.div
         className="grid grid-cols-1 sm:grid-cols-3 gap-4"
         initial={{ opacity: 0, y: 20 }}
@@ -498,7 +483,6 @@ export default function StatsSection({
         </div>
       </motion.div>
 
-      {/* ============ 1. RANKING DE PRODUCCIÓN ============ */}
       <motion.div
         className={cardCls}
         initial={{ opacity: 0, y: 20 }}
@@ -570,7 +554,6 @@ export default function StatsSection({
         )}
       </motion.div>
 
-      {/* ============ 2. PRODUCCIÓN POR COLMEÑA (DETALLE) ============ */}
       {colonies.length > 0 && (
         <motion.div
           className={cardCls}
@@ -655,7 +638,7 @@ export default function StatsSection({
         </motion.div>
       )}
 
-      {/* Producción de Miel por Mes */}
+      { }
       <motion.div
         className={cardCls}
         initial={{ opacity: 0, y: 20 }}
@@ -698,7 +681,6 @@ export default function StatsSection({
         )}
       </motion.div>
 
-      {/* ============ 4. ANÁLISIS ESTACIONAL ============ */}
       <motion.div
         className={cardCls}
         initial={{ opacity: 0, y: 20 }}
@@ -783,7 +765,6 @@ export default function StatsSection({
         </div>
       </motion.div>
 
-      {/* Comparativa Anual */}
       <motion.div
         className={cardCls}
         initial={{ opacity: 0, y: 20 }}
@@ -818,7 +799,6 @@ export default function StatsSection({
         )}
       </motion.div>
 
-      {/* ============ 3. SALUD DEL COLMENAR ============ */}
       <motion.div
         className={cardCls}
         initial={{ opacity: 0, y: 20 }}
@@ -897,10 +877,8 @@ export default function StatsSection({
         </div>
       </motion.div>
 
-      {/* Capa técnica: varroa vs umbral, fuerza y reinas por año */}
       <TechStatsCards hives={[...hives, ...nuclei]} inspections={inspections} />
 
-      {/* Evolución de Varroa */}
       <motion.div
         className={cardCls}
         initial={{ opacity: 0, y: 20 }}
@@ -945,7 +923,6 @@ export default function StatsSection({
         )}
       </motion.div>
 
-      {/* Inspecciones por Mes */}
       <motion.div
         className={cardCls}
         initial={{ opacity: 0, y: 20 }}
@@ -980,7 +957,6 @@ export default function StatsSection({
         )}
       </motion.div>
 
-      {/* ============ 5. EFICIENCIA POR APIARIO ============ */}
       {apiaryEfficiency.length > 1 && (
         <motion.div
           className={cardCls}

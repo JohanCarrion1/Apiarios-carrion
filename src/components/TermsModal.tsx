@@ -18,7 +18,7 @@ export default function TermsModal({
 }: {
   nombre: string;
   onContinue: () => void;
-  /** Rechazar: la app cierra la sesión (sin aceptación no hay acceso). */
+
   onCancel: () => void;
   guardando?: boolean;
 }) {

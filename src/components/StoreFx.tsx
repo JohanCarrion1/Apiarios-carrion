@@ -3,7 +3,6 @@ import LivingHive from './LivingHive';
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
-/** Hexágonos que flotan + silueta de cordillera que se dibuja con el marcador de altitud. */
 export function HeroAmbient() {
   const reduce = useReducedMotion();
   const hexes = [
@@ -58,7 +57,6 @@ export function HeroAmbient() {
   );
 }
 
-/** Borde de miel que gotea, para separar secciones. */
 export function HoneyDrips() {
   const reduce = useReducedMotion();
   const drips = [8, 17, 29, 41, 53, 66, 78, 90];

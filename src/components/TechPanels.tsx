@@ -23,7 +23,7 @@ export const strengthOf = (frames: number, mounted?: number, capacidad = 10): St
   const r = frames / base;
   return r >= 0.8 ? 'Fuerte' : r >= 0.6 ? 'Media' : 'Débil';
 };
-/** Capacidad máxima de cuadros según el tipo de unidad de la inspección. */
+
 const capacidadDe = (h?: { entityType?: string }, i?: { entityType?: string }): number =>
   (h?.entityType ?? i?.entityType) === 'nucleo' ? 5 : 10;
 const strengthColor: Record<Strength, string> = { Fuerte: COL.ok, Media: COL.warn, Débil: COL.bad };
@@ -37,7 +37,6 @@ const markColorByYear = (year: number): { name: string; hex: string } => {
   return { name: 'azul', hex: QUEEN_YEAR_COLORS.azul };
 };
 
-/** Última inspección de cada entidad (por fecha). */
 export function latestByHive(inspections: Inspection[]): Map<string, Inspection> {
   const m = new Map<string, Inspection>();
   inspections.forEach((i) => {
@@ -53,7 +52,6 @@ const framesOf = (i?: Inspection): number | undefined => {
   return typeof f === 'number' ? f : undefined;
 };
 
-/* ---------- Anillo animado ---------- */
 export function Ring({ pct, color, value, label, delay = 0 }: { pct: number; color: string; value: ReactNode; label: string; delay?: number }) {
   const p = Math.max(0, Math.min(100, pct));
   return (
@@ -100,7 +98,6 @@ function TechBadge() {
   );
 }
 
-/* ---------- Ficha técnica de una colmena ---------- */
 export function HiveTechCard({ hive, inspections, queen }: { hive: Hive; inspections: Inspection[]; queen?: Queen | null }) {
   const mine = useMemo(
     () => inspections.filter((i) => i.hiveId === hive.id).sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime()),
@@ -170,7 +167,6 @@ export function HiveTechCard({ hive, inspections, queen }: { hive: Hive; inspect
   );
 }
 
-/* ---------- Tarjeta base ---------- */
 function TCard({ title, children, note }: { title: string; children: ReactNode; note?: ReactNode }) {
   return (
     <motion.div
@@ -218,7 +214,6 @@ function Cols({ items }: { items: { label: string; n: number; color: string }[] 
   );
 }
 
-/* ---------- Panel: fuerza del apiario ---------- */
 export function ApiaryStrengthCard({ hives, inspections }: { hives: Hive[]; inspections: Inspection[] }) {
   const d = useMemo(() => {
     const last = latestByHive(inspections);
@@ -263,7 +258,6 @@ export function ApiaryStrengthCard({ hives, inspections }: { hives: Hive[]; insp
   );
 }
 
-/* ---------- Estadísticas: varroa vs umbral, fuerza, reinas por año ---------- */
 export function TechStatsCards({ hives, inspections }: { hives: Hive[]; inspections: Inspection[] }) {
   const d = useMemo(() => {
     const last = latestByHive(inspections);
@@ -302,8 +296,6 @@ export function TechStatsCards({ hives, inspections }: { hives: Hive[]; inspecti
   );
 }
 
-/* ---------- Cría de reinas: cronología biológica ---------- */
-
 const CHRONO: { day: number; title: string; text: string }[] = [
   { day: 1, title: 'Injerto de larvas', text: 'Larvas de menos de 24 h en copas con jalea real.' },
   { day: 3, title: 'Aceptación', text: 'Revisa que las celdas estén cuidadas y con jalea abundante.' },
@@ -319,9 +311,9 @@ const STAGES: BreedingLot['estado'][] = ['enRealeras', 'enjauladas', 'nacidas', 
 
 type ChronoStep = {
   key: string; title: string; text: string; est: Date; real?: Date; done: boolean;
-  /** Etapa que el usuario registra a mano: solo estas pueden ser «la etapa actual». */
+
   registrable?: boolean;
-  /** Hecha por avance del ciclo pero sin fecha registrada (lotes anteriores al registro por etapas). */
+
   sinRegistro?: boolean;
 };
 
@@ -392,7 +384,6 @@ export function QueenChronology({ lots }: { lots: BreedingLot[] }) {
   const lot = activeLots.find((l) => l.id === pickedId) ?? activeLots[0];
   const steps = useMemo(() => (lot ? buildChronology(lot, today) : []), [lot, today]);
 
-  // Sin lote en curso: referencia estándar por días, sin fechas.
   if (!lot) {
     return (
       <TCard title="Cronología biológica" note="Cuando empieces un lote de cría, esta cronología se arma con sus fechas reales. Mientras tanto, la referencia estándar:">
@@ -410,7 +401,6 @@ export function QueenChronology({ lots }: { lots: BreedingLot[] }) {
     );
   }
 
-  // La etapa actual es la próxima que el usuario debe REGISTRAR (no las informativas).
   const cur = steps.findIndex((x) => x.registrable && !x.done);
   const doneCount = steps.filter((x) => x.done).length;
   const fill = Math.round((doneCount / steps.length) * 100);

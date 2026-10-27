@@ -25,11 +25,11 @@ import {
 
 interface Props {
   open: boolean;
-  /** Caja a editar (null = nueva). */
+
   current?: TrapBox | null;
-  /** Apiarios del usuario para el selector "¿Dónde queda?". */
+
   apiaries: { id: string; name: string }[];
-  /** Apiario activo (asociación por defecto / para "Nuevo lugar"). */
+
   apiaryId: string;
   apiaryName?: string;
   onClose: () => void;
@@ -216,7 +216,7 @@ export default function TrapBoxForm({
               </div>
 
               <form onSubmit={submit} className="space-y-4">
-                {/* Lugar */}
+
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div>
                     <label className={labelCls}>¿Dónde queda esta caja trampa?</label>
@@ -246,7 +246,6 @@ export default function TrapBoxForm({
                   </div>
                 </div>
 
-                {/* Tipo */}
                 <div>
                   <label className={labelCls}>Tipo</label>
                   <div className="grid grid-cols-2 gap-3">
@@ -274,7 +273,6 @@ export default function TrapBoxForm({
                   </div>
                 </div>
 
-                {/* Ubicación */}
                 <div>
                   <label className={labelCls}>Ubicación (coordenadas)</label>
                   <input
@@ -325,7 +323,6 @@ export default function TrapBoxForm({
                   </p>
                 </div>
 
-                {/* Fechas */}
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div>
                     <label className={labelCls}>Fecha de instalación</label>
@@ -347,7 +344,6 @@ export default function TrapBoxForm({
                   </div>
                 </div>
 
-                {/* Notas */}
                 <div>
                   <label className={labelCls}>
                     <span className="flex items-center gap-1">
