@@ -466,7 +466,7 @@ export default function AsistenteIA({
   const agregarAdjunto = (img: ImagenUI) => {
     const prov = proveedorIA(proveedor);
     if (!prov.vision) {
-      onShowToast?.(prov.nombre + ' no puede ver fotos', 'Para analizar imágenes usa Gemini o Mistral.', 'error');
+      onShowToast?.(prov.nombre + ' no puede ver fotos', 'Para analizar imágenes usa Gemini o Nemotron VL.', 'error');
     }
     setAdjuntos((prev) => {
       if (prev.length >= MAX_ADJUNTOS) {

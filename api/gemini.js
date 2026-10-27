@@ -3,13 +3,7 @@ import { datosDelToken, firestoreAdmin, env } from './_mercadopago.js';
 const MODELOS = ['gemini-3.6-flash', 'gemini-3.8-flash', 'gemini-3.5-flash-lite'];
 
 // Proveedores alternativos (API compatible con OpenAI) que el usuario puede elegir en la app.
-const PROVEEDORES = {
-  mistral: {
-    url: 'https://api.mistral.ai/v1/chat/completions',
-    envKey: 'MISTRAL_API_KEY',
-    modelo: 'mistral-small-latest',
-  },
-  qwen: { url: 'https://openrouter.ai/api/v1/chat/completions', envKey: 'OPENROUTER_API_KEY', modelo: 'qwen/qwen3.8-27b:free' },
+export const PROVEEDORES = {
   'nemotron-ultra': {
     url: 'https://openrouter.ai/api/v1/chat/completions',
     envKey: 'OPENROUTER_API_KEY',
@@ -25,16 +19,15 @@ const PROVEEDORES = {
     envKey: 'OPENROUTER_API_KEY',
     modelo: 'nvidia/nemotron-3.5-lightning:free',
   },
-  // NVIDIA directo (build.nvidia.com): gratis ~1000 consultas/mes con cuenta NVIDIA Developer.
-  'nemotron-omni': {
-    url: 'https://integrate.api.nvidia.com/v1/chat/completions',
-    envKey: 'NVIDIA_API_KEY',
-    modelo: 'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning',
-  },
-  'deepseek-v4-pro': {
-    url: 'https://integrate.api.nvidia.com/v1/chat/completions',
-    envKey: 'NVIDIA_API_KEY',
-    modelo: 'deepseek-ai/deepseek-v4-pro',
+  // Xiaomi MiMo (compatible con OpenAI). Con el Token Plan ($5 / 4M de tokens) la clave empieza con
+  // "tp-" y la URL es regional: pon XIAOMI_BASE_URL (ej. https://token-plan-sgp.xiaomimimo.com/v1).
+  // Con pago por uso la clave empieza con "sk-" y se usa la URL por defecto. El modelo se cambia con XIAOMI_MODEL.
+  mimo: {
+    url: () =>
+      String(process.env.XIAOMI_BASE_URL || 'https://api.xiaomimimo.com/v1').trim().replace(/\/+$/, '') +
+      '/chat/completions',
+    envKey: 'XIAOMI_API_KEY',
+    modelo: () => String(process.env.XIAOMI_MODEL || 'mimo-v2.6-pro').trim(),
   },
 };
 
@@ -75,11 +68,11 @@ const aMensajesOpenAI = (body) => {
 
 // Llama a un proveedor OpenAI-compatible y devuelve la respuesta reconvertida a
 // formato Gemini, para que el frontend no cambie su forma de leerla.
-async function llamarOpenAICompatible(prov, body, modeloElegido) {
+export async function llamarOpenAICompatible(prov, body, modeloElegido) {
   const key = String(process.env[prov.envKey] || '').trim();
   if (!key) return { status: 500, data: { error: 'falta ' + prov.envKey + ' en Vercel' } };
   const payload = {
-    model: modeloElegido || prov.modelo,
+    model: modeloElegido || (typeof prov.modelo === 'function' ? prov.modelo() : prov.modelo),
     messages: aMensajesOpenAI(body),
     temperature: body.generationConfig?.temperature ?? 0.7,
     max_tokens: body.generationConfig?.maxOutputTokens ?? 4096,
@@ -88,7 +81,7 @@ async function llamarOpenAICompatible(prov, body, modeloElegido) {
   if (body.generationConfig?.responseMimeType === 'application/json')
     payload.response_format = { type: 'json_object' };
   try {
-    const r = await fetch(prov.url, {
+    const r = await fetch(typeof prov.url === 'function' ? prov.url() : prov.url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
       body: JSON.stringify(payload),
@@ -270,15 +263,7 @@ export default async function handler(req, res) {
   }
 
   // Proveedor de IA elegido por el usuario en la app (por defecto, Gemini).
-  const PROVEEDORES_VALIDOS = [
-    'mistral',
-    'qwen',
-    'nemotron-ultra',
-    'nemotron-vl',
-    'nemotron-lightning',
-    'nemotron-omni',
-    'deepseek-v4-pro',
-  ];
+  const PROVEEDORES_VALIDOS = ['nemotron-ultra', 'nemotron-vl', 'nemotron-lightning', 'mimo'];
   const proveedor = PROVEEDORES_VALIDOS.includes(body.proveedor) ? body.proveedor : 'gemini';
   delete body.proveedor;
   delete body.modelo;

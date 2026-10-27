@@ -9,13 +9,10 @@ export const AI_MODEL = 'gemini-3.6-flash';
 /** Proveedores de IA que el usuario puede elegir en el asistente. */
 export type ProveedorIAId =
   | 'gemini'
-  | 'mistral'
-  | 'qwen'
   | 'nemotron-ultra'
   | 'nemotron-vl'
   | 'nemotron-lightning'
-  | 'nemotron-omni'
-  | 'deepseek-v4-pro';
+  | 'mimo';
 
 export interface ProveedorIA {
   id: ProveedorIAId;
@@ -27,20 +24,14 @@ export interface ProveedorIA {
 
 export const AI_PROVEEDORES: ProveedorIA[] = [
   { id: 'gemini', nombre: 'Gemini', icono: '✨', vision: true },
-  { id: 'mistral', nombre: 'Mistral', icono: '🌬️', vision: true },
-  // Qwen gratis vía OpenRouter (qwen3.8-27b:free): ve fotos, sin tarjeta, ~50 consultas/día.
-  { id: 'qwen', nombre: 'Qwen', icono: '🐉', vision: true },
   // NVIDIA Nemotron gratis vía OpenRouter. Ultra (550B MoE): razonamiento potente, solo texto.
   { id: 'nemotron-ultra', nombre: 'Nemotron Ultra', icono: '🛡️', vision: false },
   // Nemotron 3.5 Super VL (120B MoE): ve fotos, documentos y video.
   { id: 'nemotron-vl', nombre: 'Nemotron VL', icono: '👁️', vision: true },
   // Nemotron 3.5 Lightning (30B MoE): rápido y ligero, solo texto.
   { id: 'nemotron-lightning', nombre: 'N. Lightning', icono: '⚡', vision: false },
-  // NVIDIA directo (build.nvidia.com, NVIDIA_API_KEY): gratis ~1000 consultas/mes.
-  // Nemotron 3 Nano Omni (30B MoE): omni-modal, ve fotos, video y audio.
-  { id: 'nemotron-omni', nombre: 'Nemotron Omni', icono: '🎧', vision: true },
-  // DeepSeek V4 Pro (1.6T MoE): razonamiento tope, contexto 1M, solo texto.
-  { id: 'deepseek-v4-pro', nombre: 'DeepSeek V4 Pro', icono: '🧠', vision: false },
+  // Xiaomi MiMo (Token Plan de pago, clave XIAOMI_API_KEY en Vercel). Por ahora solo texto: si tu modelo ve fotos, cambia vision a true.
+  { id: 'mimo', nombre: 'MiMo', icono: '🟠', vision: false },
 ];
 
 export const AI_PROVEEDOR_PREDETERMINADO: ProveedorIAId = 'gemini';
@@ -610,9 +601,8 @@ async function mensajeDeError(res: Response, nombreProveedor = 'Gemini'): Promis
   if (t.includes('sin_sesion')) return 'Tu sesión expiró. Cierra sesión y vuelve a entrar.';
   if (res.status === 401) return 'La clave de esa IA no es válida. Revísala en Vercel.';
   if (
-    t.includes('falta mistral_api_key') ||
     t.includes('falta openrouter_api_key') ||
-    t.includes('falta nvidia_api_key')
+    t.includes('falta xiaomi_api_key')
   ) return 'Esa IA aún no tiene su clave configurada en Vercel.';
   if (t.includes('api key not valid') || t.includes('api_key_invalid') || t.includes('expired'))
     return 'La clave de ' + nombreProveedor + ' no es válida o venció. Revísala en Vercel.';
@@ -660,7 +650,7 @@ export async function ejecutarConsulta(
         const n = (m.imagenes ?? []).length;
         if (n === 0) return m;
         const nota =
-          '[El usuario adjuntó ' + n + ' foto(s) de su colmena, pero este modelo no puede ver imágenes; para analizarlas pídele que use una IA con visión (Gemini, Mistral, Qwen, Nemotron VL u Omni).]';
+          '[El usuario adjuntó ' + n + ' foto(s) de su colmena, pero este modelo no puede ver imágenes; para analizarlas pídele que use una IA con visión (Gemini o Nemotron VL).]';
         return { ...m, imagenes: undefined, texto: m.texto ? m.texto + '\n\n' + nota : nota };
       });
     }

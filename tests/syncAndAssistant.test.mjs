@@ -184,3 +184,48 @@ test('marco técnico: la aceptación sale de las celdas marcadas y se guarda en 
   const r2 = registrarPaso(base, paso, 5, '2026-10-13T12:00:00.000Z', '', ['aceptada']);
   assert.equal(r2.lot.marco.estados.length, 21);
 });
+
+test('asistente: MiMo usa la URL, la clave y el modelo de Vercel (Token Plan regional o pago por uso)', async () => {
+  const { PROVEEDORES, llamarOpenAICompatible } = await carga('api/gemini.js');
+  assert.ok(PROVEEDORES.mimo, 'existe el proveedor mimo');
+  for (const quitado of ['mistral', 'qwen', 'nemotron-omni', 'deepseek-v4-pro']) {
+    assert.equal(PROVEEDORES[quitado], undefined, quitado + ' ya no está');
+  }
+  const llamadas = [];
+  const fetchOriginal = globalThis.fetch;
+  globalThis.fetch = async (url, init) => {
+    llamadas.push({ url, init });
+    return { ok: true, status: 200, json: async () => ({ choices: [{ message: { content: 'hola' } }] }) };
+  };
+  const body = { contents: [{ role: 'user', parts: [{ text: 'hola' }] }] };
+  try {
+    delete process.env.XIAOMI_API_KEY;
+    const sinClave = await llamarOpenAICompatible(PROVEEDORES.mimo, body, '');
+    assert.equal(sinClave.status, 500);
+    assert.match(sinClave.data.error, /XIAOMI_API_KEY/);
+    assert.equal(llamadas.length, 0);
+
+    process.env.XIAOMI_API_KEY = 'sk-prueba';
+    delete process.env.XIAOMI_BASE_URL;
+    delete process.env.XIAOMI_MODEL;
+    const normal = await llamarOpenAICompatible(PROVEEDORES.mimo, body, '');
+    assert.equal(normal.status, 200);
+    assert.equal(normal.data.candidates[0].content.parts[0].text, 'hola');
+    assert.equal(llamadas[0].url, 'https://api.xiaomimimo.com/v1/chat/completions');
+    assert.equal(llamadas[0].init.headers.Authorization, 'Bearer sk-prueba');
+    assert.equal(JSON.parse(llamadas[0].init.body).model, 'mimo-v2.6-pro');
+
+    process.env.XIAOMI_API_KEY = 'tp-plan';
+    process.env.XIAOMI_BASE_URL = 'https://token-plan-sgp.xiaomimimo.com/v1/';
+    process.env.XIAOMI_MODEL = 'mimo-otro';
+    await llamarOpenAICompatible(PROVEEDORES.mimo, body, '');
+    assert.equal(llamadas[1].url, 'https://token-plan-sgp.xiaomimimo.com/v1/chat/completions');
+    assert.equal(llamadas[1].init.headers.Authorization, 'Bearer tp-plan');
+    assert.equal(JSON.parse(llamadas[1].init.body).model, 'mimo-otro');
+  } finally {
+    globalThis.fetch = fetchOriginal;
+    delete process.env.XIAOMI_API_KEY;
+    delete process.env.XIAOMI_BASE_URL;
+    delete process.env.XIAOMI_MODEL;
+  }
+});
