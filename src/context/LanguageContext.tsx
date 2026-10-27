@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { translations, Language, TranslationKey } from '../i18n/translations';
+import { activarTraduccion, desactivarTraduccion } from '../i18n/runtimeTranslator';
 
 interface LanguageContextType {
   language: Language;
@@ -17,6 +18,9 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     localStorage.setItem('language', language);
+    document.documentElement.lang = language;
+    if (language === 'en') activarTraduccion();
+    else desactivarTraduccion();
   }, [language]);
 
   const setLanguage = (lang: Language) => {
