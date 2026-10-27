@@ -47,6 +47,12 @@ export default function RegistroPasoModal({ lot, paso, donante, onClose, onConfi
     if (!fecha) return setError('Elige la fecha del registro');
     if (fecha < inicio) return setError('La fecha no puede ser anterior al inicio del lote');
     if (fecha > hoy()) return setError('La fecha no puede ser futura');
+    // Validación biológica: cada etapa tiene su día mínimo desde el injerto (día 1).
+    const minBio = (offset: number) =>
+      format(new Date(new Date(inicio + 'T12:00:00').getTime() + offset * 86400000), 'yyyy-MM-dd');
+    if (paso.id === 'aceptacion' && fecha < minBio(2)) return setError('La aceptación se revisa recién a partir del día 3');
+    if (paso.id === 'enjauladas' && fecha < minBio(8)) return setError('El enjaulado se hace a partir del día 9: antes la celda aún está tierna');
+    if (paso.id === 'nacidas' && fecha < minBio(11)) return setError('El nacimiento ocurre recién a partir del día 12');
     onConfirm(n, new Date(`${fecha}T12:00:00`).toISOString(), notas, conMarco ? estados : undefined);
   };
 
