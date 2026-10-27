@@ -24,8 +24,8 @@ export interface ProveedorIA {
 }
 
 export const AI_PROVEEDORES: ProveedorIA[] = [
-  // En equipo: consulta a todas las IA a la vez (con fotos, solo las que ven imágenes) y entrega UNA respuesta.
-  { id: 'equipo', nombre: 'En equipo', icono: '👥', vision: true },
+  // Enjambre (equipo): consulta a todas las IA a la vez (con fotos, solo las que ven imágenes) y entrega UNA respuesta.
+  { id: 'equipo', nombre: 'Enjambre', icono: '🐝', vision: true },
   { id: 'gemini', nombre: 'Gemini', icono: '✨', vision: true },
   // NVIDIA Nemotron gratis vía OpenRouter. Ultra (550B MoE): razonamiento potente, solo texto.
   { id: 'nemotron-ultra', nombre: 'Nemotron Ultra', icono: '🛡️', vision: false },
@@ -34,7 +34,7 @@ export const AI_PROVEEDORES: ProveedorIA[] = [
   // Nemotron 3.5 Lightning (30B MoE): rápido y ligero, solo texto.
   { id: 'nemotron-lightning', nombre: 'N. Lightning', icono: '⚡', vision: false },
   // Xiaomi MiMo V2.6 (Token Plan de pago, clave XIAOMI_API_KEY en Vercel): omnimodal, ve fotos, contexto 1M.
-  { id: 'mimo', nombre: 'MiMo', icono: '🟠', vision: true },
+  { id: 'mimo', nombre: 'MiMo', icono: '🐰', vision: true },
 ];
 
 export const AI_PROVEEDOR_PREDETERMINADO: ProveedorIAId = 'equipo';
