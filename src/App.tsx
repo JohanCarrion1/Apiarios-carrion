@@ -146,8 +146,6 @@ const VIEW_SECTIONS: readonly string[] = NAV.map((n) => n.id);
 const isViewSection = (v: string | null | undefined): v is ViewSection =>
   !!v && VIEW_SECTIONS.includes(v);
 
-/* ---------- ambiente ---------- */
-
 function Ambient() {
   return (
     <>
@@ -183,8 +181,6 @@ function Ambient() {
     </>
   );
 }
-
-/* ---------- cabecera de página ---------- */
 
 function IntroHead({ temp, wind, activity, apiaryName, apiaryLocation, apiaryHiveType }: { temp: number | null; wind: number | null; activity: number; apiaryName: string; apiaryLocation: string; apiaryHiveType?: string }) {
   const now = useClock();
@@ -306,8 +302,6 @@ function SectionSuspense({ children }: { children: ReactNode }) {
     <Suspense fallback={<LoadingHint fullScreen={false} />}>{children}</Suspense>
   );
 }
-
-/* ---------- app ---------- */
 
 export default function App() {
   console.log('🟣 [APP] App renderizado');
@@ -489,7 +483,6 @@ export default function App() {
   );
 }
 
-/** Destino al que resuelve /dashboard y /dashboard/:id. */
 type DashboardTarget =
   | { kind: 'dashboard'; apiaryId: string }
   | { kind: 'redirect'; to: string }
@@ -522,7 +515,6 @@ function DashboardWrapper() {
 
     if (apiaries.length === 0) return { kind: 'onboarding' };
 
-    // Entrar directo al último apiario usado (o al primero si no existe/borrado)
     const lastActiveId = loadLastActiveApiaryId(user.uid);
     const lastApiary = apiaries.find((a: any) => a.id === lastActiveId);
     const apiaryId = lastApiary ? lastApiary.id : apiaries[0].id;
@@ -537,7 +529,6 @@ function DashboardWrapper() {
 
   if (!user) return null;
 
-  // Sin frame de espera: `target` ya está resuelto en el primer render.
   if (target === null) return null;
 
   if (needsProfileOnboarding && target.kind !== 'redirect') {
@@ -549,7 +540,7 @@ function DashboardWrapper() {
   }
 
   if (target.kind === 'onboarding') {
-    // Misma pantalla de bienvenida: crea el apiario y entra al dashboard.
+
     return (
       <UserWelcomeModal
         variant="screen"
@@ -589,13 +580,11 @@ function ApiariosRedirect() {
   return <Navigate to={id ? `/dashboard/${id}` : '/dashboard'} replace />;
 }
 
-/* ---------- ruteo de inicio ---------- */
-
 function HomeOrLanding() {
   const { user, loading } = useAuth();
 
   if (loading) return <LoadingScreen size="lg" label="Cargando..." fullScreen />;
-  // App instalada (PWA): sin sesión va directo al login, sin landing.
+
   const instalada =
     typeof window !== 'undefined' &&
     (window.matchMedia?.('(display-mode: standalone)').matches ||
@@ -610,9 +599,9 @@ function HomeRedirect() {
   const navigate = useNavigate();
 
   useEffect(() => {
-    if (!user) return; // aún no autenticado
+    if (!user) return; 
     const last = loadUltimaVista(user.uid);
-    // '/dashboard' sin apiario cae en el alta de apiario: mejor la selección.
+
     const target = last?.vista && last.vista !== '/dashboard' ? last.vista : '/seleccionar';
     console.log(
       `🧭 [HOMEREDIRECT] user=${user.uid} | ultima_vista=${JSON.stringify(last)} | redirigiendo a → ${target}`
@@ -647,7 +636,7 @@ function ColdStartRestore() {
     didRestore.current = true;
 
     const startSection = primarySectionOf(startPath.current);
-    if (!startSection) return; // rutas neutrales (/ , /seleccionar) ya las manejan HomeRedirect/SelectionScreen
+    if (!startSection) return; 
 
     const last = loadUltimaVista(uid);
     if (!last) return;
@@ -671,13 +660,11 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
   if (import.meta.env.DEV) console.log('🟣 [DASHBOARD] User en Dashboard:', user ? user.uid : 'null');
   if (import.meta.env.DEV) console.log('🟣 [DASHBOARD] Apiario ID:', apiaryId);
 
-  // Cargar datos del apiario
   const [apiaryName, setApiaryName] = useState<string>('');
   const [apiaryLocation, setApiaryLocation] = useState<string>('');
   const [apiaryHiveTypes, setApiaryHiveTypes] = useState<string[]>([]);
   const [apiaries, setApiaries] = useState<any[]>([]);
 
-  // Cargar datos desde localStorage (separados por usuario Y apiario)
   const [hives, setHives] = useState<Hive[]>([]);
   const [nuclei, setNuclei] = useState<Hive[]>([]);
   const [inspections, setInspections] = useState<Inspection[]>([]);
@@ -691,24 +678,20 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
 
   const [iaFullscreen, setIaFullscreen] = useState(false);
 
-  // Contratos de polinización (listener en tiempo real por usuario).
   const { contratos: polinizacionContratos } = usePolinizacion(user?.uid);
   const polinizacionCodes = useMemo(
     () => polinizacionContratos.filter((c) => c.estado === 'activo').flatMap((c) => c.colmenasAsignadas || []),
     [polinizacionContratos]
   );
 
-  // Calendario: eventos, tareas recurrentes y floración (compartidos entre secciones)
   const [events, setEvents] = useState<CalendarEvent[]>([]);
   const [eventTemplates, setEventTemplates] = useState<EventTemplate[]>([]);
   const [recurringTasks, setRecurringTasks] = useState<RecurringTask[]>([]);
   const [floweringEntries, setFloweringEntries] = useState<FloweringEntry[]>([]);
   const [notifications, setNotifications] = useState<Notification[]>(() => loadNotifications());
 
-  // Tratamientos sanitarios del apiario (con período de espera antes de cosechar)
   const [treatments, setTreatments] = useState<Treatment[]>([]);
 
-  // Inventario de material, herramientas e insumos (compartido entre apiarios)
   const [inventory, setInventory] = useState<InventoryItem[]>([]);
 
   const [loadedScope, setLoadedScope] = useState<string | null>(null);
@@ -733,7 +716,6 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
     tasks: notificationCfg.kinds?.tasks ?? true,
   };
 
-  // Recordatorios calculados (campanita + widget del panel)
   const reminders = useMemo(
     () =>
       computeReminders({
@@ -750,7 +732,6 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
 
   setUnitLabels([...hives, ...nuclei, ...fecundadores]);
 
-  // Estados para colmenas
   const [selectedId, setSelectedId] = useState<string>("");
   const [filter, setFilter] = useState<"saludable" | "revision" | "alerta" | "sin_reina" | "todas">("todas");
   const [query, setQuery] = useState("");
@@ -758,7 +739,6 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
   const [showAddHiveModal, setShowAddHiveModal] = useState(false);
   const [editingHive, setEditingHive] = useState<Hive | null>(null);
 
-  // Estados para núcleos
   const [selectedNucleusId, setSelectedNucleusId] = useState<string | null>(null);
   const [modalNucleus, setModalNucleus] = useState<string | null>(null);
   const [showAddNucleusModal, setShowAddNucleusModal] = useState(false);
@@ -771,7 +751,6 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
 
   const [focusFecundadorId, setFocusFecundadorId] = useState<string | null>(null);
 
-  // Estados para reinas
   const [queenModal, setQueenModal] = useState<{
     open: boolean;
     hive: Hive | null;
@@ -784,14 +763,12 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
   const [temp, setTemp] = useState<number | null>(null);
   const [wind, setWind] = useState<number | null>(null);
 
-  // Gestión de apiarios desde el dropdown del dashboard
   const [showCreateApiaryModal, setShowCreateApiaryModal] = useState(false);
   const [showManageApiariesModal, setShowManageApiariesModal] = useState(false);
 
-  // Cargar datos del apiario
   useEffect(() => {
     if (user && apiaryId) {
-      // Guardar el apiario actual como último activo
+
       saveLastActiveApiaryId(apiaryId);
 
       const apiariesList = loadApiaries(user.uid);
@@ -805,7 +782,6 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
     }
   }, [user, apiaryId]);
 
-  // Función para gestionar los apiarios (editar/eliminar) desde el dropdown
   const handleChangeApiary = () => {
     setShowManageApiariesModal(true);
   };
@@ -832,7 +808,7 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
     try {
       await deleteApiary(user.uid, apiaryIdToDelete);
       if (apiaryIdToDelete === apiaryId) {
-        // Se eliminó el apiario activo: entrar al siguiente disponible.
+
         saveLastActiveApiaryId(null, user.uid);
         navigate('/dashboard');
       } else {
@@ -845,7 +821,6 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
     }
   };
 
-  // Cargar datos al montar o cuando cambia el usuario o apiario
   useEffect(() => {
     console.log('🟣 [DASHBOARD] useEffect de carga de datos ejecutado');
     if (import.meta.env.DEV) console.log('🟣 [DASHBOARD] User:', user ? user.uid : 'null');
@@ -916,7 +891,7 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
       setInventory(loadedInventory);
       setLoadedScope(scopeKey);
     } else {
-      // Si no hay apiario activo, limpiar estados (sin tocar storage)
+
       setHives([]);
       setNuclei([]);
       setInspections([]);
@@ -937,7 +912,6 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
     }
   }, [user, apiaryId, dataRevision]);
 
-  // Guardar datos cuando cambian (solo tras hidratar el apiario actual)
   useEffect(() => {
     if (user && apiaryId && scopeKey && loadedScope === scopeKey) {
       const storageKeySuffix = `_${user.uid}_${apiaryId}`;
@@ -1009,14 +983,12 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
     }
   }, [fecundadores, user, apiaryId, scopeKey, loadedScope]);
 
-  // Guardar inventario (solo por usuario, compartido entre apiarios)
   useEffect(() => {
     if (user && apiaryId && scopeKey && loadedScope === scopeKey) {
       saveInventory(inventory, user.uid);
     }
   }, [inventory, user, scopeKey, loadedScope]);
 
-  // Guardar calendario (eventos, tareas recurrentes, floración, notificaciones)
   useEffect(() => {
     if (user && apiaryId && scopeKey && loadedScope === scopeKey) {
       const storageKeySuffix = `_${user.uid}_${apiaryId}`;
@@ -1051,7 +1023,6 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
     }
   }, [notifications, scopeKey, loadedScope]);
 
-  // Aviso con toast cuando se restauran datos desde un backup
   useEffect(() => {
     return onDataRestored((info) => {
       pushToast(`Datos restaurados desde backup del ${info.date}`, info.entity);
@@ -1059,7 +1030,6 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Alertas del análisis automático de fotos (IA) → campanita + aviso en pantalla.
   useEffect(() => {
     return subscribeAiAlerts((a) => {
       setNotifications(prev => {
@@ -1080,7 +1050,6 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Sincronizar recordatorios calculados con la lista persistente de notificaciones
   useEffect(() => {
     if (!user) return;
     setNotifications(prev => {
@@ -1111,13 +1080,12 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
     });
   }, [reminders, user]);
 
-  // Alertas de stock bajo → notificaciones en la campanita
   useEffect(() => {
     if (!user) return;
     const lowItems = inventory.filter(isStockBajo);
     setNotifications(prev => {
       const stockIds = new Set(lowItems.map(i => `stock_${i.id}`));
-      // Quitar notificaciones de stock de ítems que ya no están bajos
+
       const kept = prev.filter(n => !(n.id.startsWith('stock_') && !stockIds.has(n.id)));
       const existing = new Set(kept.map(n => n.id));
       const newNotifs: Notification[] = lowItems.flatMap(i => {
@@ -1181,14 +1149,12 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
     });
   }, [treatments, hives, nuclei, user, scopeKey, loadedScope]);
 
-  // Inventario: ítems críticos para el widget del panel
   const inventoryLowStockCount = useMemo(() => inventory.filter(isStockBajo).length, [inventory]);
   const inventoryAlerts = useMemo(
     () => [...inventory].filter(isStockBajo).sort((a, b) => inventoryDisponible(a) - inventoryDisponible(b)).slice(0, 5),
     [inventory]
   );
 
-  // Clima en tiempo real basado en la ubicación GPS real del dispositivo
   const apiaryCoords = useMemo(() => {
     const apiary = apiaries.find((a: any) => a.id === apiaryId);
     return apiary?.coordinates ? { lat: apiary.coordinates.lat, lng: apiary.coordinates.lng } : null;
@@ -1224,7 +1190,6 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
   const pushToastHives = (message: string, type: 'success' | 'error' = 'success') =>
     pushToast(message, undefined, type);
 
-  // Funciones CRUD para colmenas
   const addHive = (hive: Omit<Hive, 'id' | 'createdAt' | 'updatedAt'>) => {
     const newHive: Hive = {
       ...hive,
@@ -1243,7 +1208,6 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
     pushToast("Colmena actualizada");
   };
 
-  // Actualización silenciosa de equipamiento desde la ficha rápida (sin toast repetitivo).
   const updateHiveEquipment = (id: string, equipamiento: Equipamiento) => {
     setHives(prev => prev.map(h =>
       h.id === id ? { ...h, equipamiento, updatedAt: new Date().toISOString() } : h
@@ -1263,7 +1227,6 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
     pushToast("Colmena eliminada");
   };
 
-  // Funciones CRUD para núcleos
   const addNucleus = (nucleus: Omit<Hive, 'id' | 'createdAt' | 'updatedAt'>) => {
     const newNucleus: Hive = {
       ...nucleus,
@@ -1296,7 +1259,6 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
     pushToast("Núcleo eliminado");
   };
 
-  // Sincronizar hasQueen cuando se registra o cambia una reina
   const syncColonyHasQueen = (id: string) => {
     setHives(prev => prev.map(h => h.id === id && (!h.hasQueen || h.status === 'sin_reina')
       ? { ...h, hasQueen: true, status: h.status === 'sin_reina' ? 'saludable' : h.status, updatedAt: new Date().toISOString() }
@@ -1306,7 +1268,6 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
       : n));
   };
 
-  // FUNCIONALIDAD 1: Convertir núcleo en colmena
   const handleConvertNucleus = (nucleus: Hive) => {
     if (!user || !apiaryId) return;
     try {
@@ -1338,7 +1299,6 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
     }
   };
 
-  // FECUNDADORES (baby nucs): CRUD
   const addFecundador = (f: Fecundador) => {
     setFecundadores(prev => sortByEntityCode([...prev, f]));
   };
@@ -1366,7 +1326,6 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
     setFecundadores(prev => prev.filter(f => f.id !== id));
   };
 
-  // PROMOCIÓN: fecundador → núcleo (con historial y registro en el cuaderno)
   const handlePromoteFecundador = (fec: Fecundador) => {
     if (!user || !apiaryId) return;
     if (fec.estado !== 'activo' || fec.queenState !== 'en_puesta') {
@@ -1429,7 +1388,6 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
     navigateToSection('cria');
   };
 
-  // FUNCIONALIDAD 2 y 3: Transferir núcleo/colmena a otro apiario
   const handleTransfer = (hive: Hive, destApiaryId: string, motivo: string, fecha: string): boolean => {
     if (!user || !apiaryId) {
       pushToast('Error al transferir la colmena', undefined, 'error');
@@ -1507,7 +1465,6 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
     }
   };
 
-  // FUNCIONALIDAD 4: Transferir fecundador (baby nuc) a otro apiario
   const handleTransferFecundador = (fecundador: Fecundador, destApiaryId: string, motivo: string, fecha: string): boolean => {
     if (!user || !apiaryId) {
       pushToast('Error al transferir el fecundador', undefined, 'error');
@@ -1599,7 +1556,7 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
 
     let note = d.note;
     if (status === 'sin_reina') {
-      // Marcar como huérfana: estado SIN REINA en la colmena/núcleo
+
       setHives(prev => prev.map(h => h.id === d.hiveId
         ? { ...h, status, hasQueen: false, updatedAt: new Date().toISOString() }
         : h));
@@ -1640,7 +1597,6 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
     setModalNucleus(null);
     pushToast("Inspección registrada", `${unitLabel(d.hiveId)} · ${d.queenSeen ? "reina vista" : "sin ver reina"} · varroa ${d.varroa.toFixed(1)}% · Estado: ${HIVE_STATUS_LABELS[status]}`);
 
-    // IA: analiza las fotos del registro en segundo plano y avisa por la campanita si ve algo.
     void analizarInspeccionConIA(inspection, d);
 
     if (status === 'alerta') {
@@ -1793,7 +1749,7 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
         }
         pushToast("Tarea creada", title);
       } else if (lote.indice === lote.total - 1) {
-        // Varias a la vez: un solo aviso y una sola nota en el cuaderno.
+
         addCuadernoEntry(`📋 ${lote.total} tareas creadas (una por colmena): ${title}`);
         pushToast(`${lote.total} tareas creadas`, title);
       }
@@ -1805,7 +1761,6 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
     }
   };
 
-  // Integración con Calendario: crear/eliminar eventos de cría
   const addCalendarEvent = (eventData: { title: string; date: string; description: string }) => {
     const newEvent: CalendarEvent = {
       id: uid(),
@@ -1824,7 +1779,6 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
     setEvents(prev => prev.filter(e => e.title !== pattern));
   };
 
-  // Campanita de notificaciones
   const markNotificationAsRead = (id: string) => {
     setNotifications(prev => prev.map(n => (n.id === id ? { ...n, read: true } : n)));
   };
@@ -1834,7 +1788,7 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
   };
 
   const handleNotificationClick = (notification?: Notification) => {
-    // Alerta de IA: abre la unidad afectada en vez de ir al calendario.
+
     if (notification?.type === 'ia_alert' && notification.hiveId) {
       const id = notification.hiveId;
       const esFecundador = fecundadores.some(f => f.id === id);
@@ -1860,7 +1814,6 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
     navigateToSection('calendario');
   };
 
-  // Integración con Cuaderno: registro automático
   const addCuadernoEntry = (text: string) => {
     const entry: CuadernoEntry = {
       id: uid(),
@@ -1985,14 +1938,12 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
     pushToast('Reina asignada a colmena', getHiveCode(hiveId));
   };
 
-  // Alertas de cría para el panel principal
   const breedingAlertCount = breedingLots.filter((lot) => {
     if (lot.estado !== 'enRealeras' && lot.estado !== 'enjauladas') return false;
     const days = differenceInDays(new Date(lot.fechaEnjauladoEstimada), new Date());
     return days >= 0 && days <= 1;
   }).length;
 
-  // Colmenas con reinas viejas (> 12 semanas) para el panel principal
   const oldQueenCount = queens.filter(q => q.estado === 'activa' && getQueenAlert(q)?.nivel === 'vieja').length;
 
   const navigateToSection = (section: ViewSection, anchorId: string | null = null) => {
@@ -2019,7 +1970,6 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
     if (activeSection !== 'asistente-ia' && iaFullscreen) setIaFullscreen(false);
   }, [activeSection, iaFullscreen]);
 
-  // Botón "Salir" del Asistente IA: vuelve al Panel del dashboard.
   const salirAsistente = () => {
     setIaFullscreen(false);
     navigateToSection('panel');
@@ -2078,7 +2028,7 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
     const params = new URLSearchParams(window.location.search);
     const tieneQr = params.get('u') || params.get('c') || params.get('f');
     if (!tieneQr) return;
-    if (hives.length === 0 && nuclei.length === 0 && fecundadores.length === 0) return; // aún cargando
+    if (hives.length === 0 && nuclei.length === 0 && fecundadores.length === 0) return; 
     const r = resolverUnidad(window.location.href, hives, nuclei, fecundadores);
     qrAtendidoRef.current = true;
     window.history.replaceState(null, '', window.location.pathname);
@@ -2149,11 +2099,10 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
 
   return (
     <div className="relative min-h-screen pb-20 lg:pb-0">
-      {/* Mismo fondo que la pantalla de selección, sin abejas: todo el panal brilla. */}
+
       <SelectionBackdrop fixed />
       <LivingHive bees={false} />
 
-      {/* Header Responsive (se oculta en pantalla completa del Asistente IA) */}
       {!(activeSection === 'asistente-ia' && iaFullscreen) && (
         <ResponsiveHeader
           onNavigate={jumpTo}
@@ -2170,7 +2119,7 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
         />
       )}
 
-      {/* contenido */}
+      { }
       <div className="relative z-10">
 
         <main className="relative w-full space-y-12 sm:space-y-16 md:space-y-20 px-4 pb-10 pt-6 sm:px-6 lg:px-12 xl:px-16 sm:pt-8 md:pt-10">
@@ -2227,7 +2176,7 @@ queenAlerts={{
                   currentApiaryId={apiaryId}
                   onSelectApiary={(id) => {
                     if (id) {
-                      // Recordar el apiario elegido (clave documentada en FLUJO-COMPLEMENTO.md)
+
                       saveLastActiveApiaryId(id, user?.uid);
                       navigate(`/dashboard/${id}`);
                     } else {
@@ -2529,7 +2478,6 @@ queenAlerts={{
         </main>
       </div>
 
-      {/* Modal de inspección de colmena */}
       <InspectionModal
         open={modalHive !== null}
         hives={hives}
@@ -2539,7 +2487,6 @@ queenAlerts={{
         onSubmit={handleInspection}
       />
 
-      {/* Modal de inspección de núcleo */}
       <InspectionModal
         open={modalNucleus !== null}
         hives={nuclei}
@@ -2549,7 +2496,6 @@ queenAlerts={{
         onSubmit={handleInspection}
       />
 
-      {/* Modal de agregar/editar colmena */}
       <AddHiveModal
         open={showAddHiveModal || editingHive !== null}
         hive={editingHive}
@@ -2572,7 +2518,6 @@ queenAlerts={{
         }}
       />
 
-      {/* Modal de agregar/editar núcleo */}
       <AddHiveModal
         open={showAddNucleusModal || editingNucleus !== null}
         hive={editingNucleus}
@@ -2595,12 +2540,11 @@ queenAlerts={{
         }}
       />
 
-      {/* Página completa de ajustes */}
       {showSettingsPage && (
         <SettingsPage onClose={() => setShowSettingsPage(false)} />
       )}
 
-      {/* Modal de reina: registrar / editar / cambiar */}
+      { }
       <AnimatePresence>
         {queenModal.open && (
           <QueenForm
@@ -2616,7 +2560,6 @@ queenAlerts={{
         )}
       </AnimatePresence>
 
-      {/* Modal: marcar reina como perdida */}
       <AnimatePresence>
         {lostQueen && (
           <QueenLostModal
@@ -2628,14 +2571,12 @@ queenAlerts={{
         )}
       </AnimatePresence>
 
-      {/* Modal: crear nuevo apiario desde el dropdown */}
       <CreateApiaryModal
         open={showCreateApiaryModal}
         onClose={() => setShowCreateApiaryModal(false)}
         onCreated={handleApiaryCreated}
       />
 
-      {/* Modal: gestionar apiarios (editar / eliminar) */}
       <ManageApiariesModal
         open={showManageApiariesModal}
         apiaries={apiaries}
@@ -2645,7 +2586,6 @@ queenAlerts={{
         onDelete={handleDeleteApiary}
       />
 
-      {/* toasts */}
       <div className="fixed bottom-24 lg:bottom-5 right-5 z-[60] flex w-72 flex-col gap-2">
         <AnimatePresence>
           {toasts.map((t) => {

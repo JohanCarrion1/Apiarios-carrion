@@ -25,11 +25,9 @@ self.addEventListener("notificationclick", (event: any) => {
   );
 });
 
-// Cache-First para los assets estáticos (JS, CSS, HTML, íconos y fuentes)
 cleanupOutdatedCaches();
 precacheAndRoute(self.__WB_MANIFEST);
 
-// Network-First para los datos de clima con fallback a cache
 registerRoute(
   ({ url }) => url.hostname === "api.open-meteo.com",
   new NetworkFirst({
@@ -37,7 +35,7 @@ registerRoute(
     plugins: [
       new ExpirationPlugin({
         maxEntries: 10,
-        maxAgeSeconds: 1800, // 30 minutos
+        maxAgeSeconds: 1800, 
       }),
     ],
   })

@@ -199,7 +199,6 @@ export const IconHome = ({ className }: IconProps) => (
   </svg>
 );
 
-/** Abeja dibujada a mano (cuerpo rayado + alas que aletean). */
 export const IconBee = ({ className }: IconProps) => (
   <svg viewBox="0 0 24 24" className={className} fill="none">
     <g className="bee-wing">
@@ -214,7 +213,6 @@ export const IconBee = ({ className }: IconProps) => (
   </svg>
 );
 
-/** Robot del Asistente IA (cabezal, antena, ojos y brazos laterales). */
 export const IconRobot = ({ className }: IconProps) => (
   <svg viewBox="0 0 24 24" className={className} {...base}>
     <rect x="4.6" y="7.4" width="14.8" height="11.2" rx="2.6" />
@@ -226,7 +224,6 @@ export const IconRobot = ({ className }: IconProps) => (
   </svg>
 );
 
-/** Caja trampa (cajón de madera con listones y marca de trampa). */
 export const IconTrap = ({ className }: IconProps) => (
   <svg viewBox="0 0 24 24" className={className} {...base}>
     <path d="M3.6 7.6h16.8v11a1.9 1.9 0 0 1-1.9 1.9H5.5a1.9 1.9 0 0 1-1.9-1.9Z" />
@@ -235,15 +232,12 @@ export const IconTrap = ({ className }: IconProps) => (
   </svg>
 );
 
-/** Pin de ubicación (cabecera y estado vacío). */
 export const IconMapPin = ({ className }: IconProps) => (
   <svg viewBox="0 0 24 24" className={className} {...base}>
     <path d="M12 21.5s7-6.1 7-11.1a7 7 0 1 0-14 0c0 5 7 11.1 7 11.1Z" />
     <circle cx="12" cy="10.2" r="2.6" />
   </svg>
 );
-
-/* ---------- compartidos ---------- */
 
 export function StatusPill({ status, small }: { status: 'saludable' | 'revision' | 'alerta' | 'sin_reina'; small?: boolean }) {
   const color = STATUS_META[status as keyof typeof STATUS_META];
@@ -262,7 +256,6 @@ export function StatusPill({ status, small }: { status: 'saludable' | 'revision'
   );
 }
 
-/** Cabecera de sección: kicker mono + título Fraunces + línea. */
 export function SectionHead({ kicker, title, right, nowrap }: { kicker: string; title: string; right?: ReactNode; nowrap?: boolean }) {
   const { ref, inView } = useReveal();
   const kickerEl = (
@@ -272,7 +265,7 @@ export function SectionHead({ kicker, title, right, nowrap }: { kicker: string; 
     </p>
   );
   const h2 = <h2 className="font-display text-3xl font-bold tracking-tight text-cream sm:text-4xl">{title}</h2>;
-  // nowrap: el kicker ocupa su propia línea y el título comparte fila con `right` sin bajarlo.
+
   if (nowrap) {
     return (
       <div ref={ref} className={`reveal ${inView ? "in" : ""} mb-7`}>

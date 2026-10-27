@@ -2,34 +2,24 @@
 
 const env = import.meta.env;
 
-/** Email de contacto público de la tienda (footer / contacto). */
 export const CONTACT_EMAIL: string = env.VITE_CONTACT_EMAIL?.trim() ?? '';
 
-/** Email del responsable del tratamiento (páginas legales). */
 export const LEGAL_CONTACT_EMAIL: string = env.VITE_LEGAL_CONTACT_EMAIL?.trim() ?? '';
 
-/** RUC del titular, mostrado en la Política de Privacidad. Vacío = se omite. */
 export const LEGAL_RUC: string = env.VITE_LEGAL_RUC?.trim() ?? '';
 
-/** Domicilio fiscal declarado, mostrado en las páginas legales. Vacío = se omite. */
 export const LEGAL_ADDRESS: string = env.VITE_LEGAL_ADDRESS?.trim() ?? '';
 
-/** Número de WhatsApp para pedidos (código país + número, sin '+'). */
 export const WHATSAPP_NUMBER: string = env.VITE_WHATSAPP_NUMBER?.trim() ?? '';
 
-/** Etiqueta visible del WhatsApp (ej: '+51 941 668 305'). */
 export const WHATSAPP_LABEL: string = env.VITE_WHATSAPP_LABEL?.trim() ?? '';
 
-/** Nombre del titular de la cuenta Yape (se muestra como "A nombre de…"). */
 export const YAPE_TITULAR: string = env.VITE_YAPE_TITULAR?.trim() || 'Johan Carrión';
 
-/** Correos que pueden gestionar productos desde la propia tienda. */
-/** Cuenta propietaria/admin por defecto: funciona aunque no haya .env ni config/admins. */
 export const DEFAULT_OWNER_EMAIL = 'carrionvegajohanedinson@gmail.com';
 
 export const OWNER_EMAILS: string[] = [...new Set([DEFAULT_OWNER_EMAIL, ...parseEmails(env.VITE_OWNER_EMAILS)])];
 
-/** Correos con acceso al panel de administración /tienda/admin. */
 export const ADMIN_EMAILS: string[] = [...new Set([DEFAULT_OWNER_EMAIL, ...parseEmails(env.VITE_ADMIN_EMAILS)])];
 
 export const OWNER_EMAIL: string = parseEmails(env.VITE_OWNER_EMAILS)[0] ?? DEFAULT_OWNER_EMAIL;

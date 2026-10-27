@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { fetchWeatherData, type WeatherData } from "./services/weather";
 import { loadWeatherCache, saveWeatherCache } from "./utils/storage";
 
-/** Revela el elemento cuando entra en el viewport (una sola vez). */
 export function useReveal<T extends HTMLElement = HTMLDivElement>(threshold = 0.15) {
   const ref = useRef<T | null>(null);
   const [inView, setInView] = useState(false);
@@ -26,7 +25,6 @@ export function useReveal<T extends HTMLElement = HTMLDivElement>(threshold = 0.
   return { ref, inView };
 }
 
-/** Cuenta de 0 a `target` con easing cuando `start` es true. */
 export function useCountUp(target: number, start: boolean, duration = 1500, decimals = 0) {
   const [val, setVal] = useState(0);
 
@@ -47,7 +45,6 @@ export function useCountUp(target: number, start: boolean, duration = 1500, deci
   return val;
 }
 
-/** Hook para cargar datos desde Supabase con refresco automático. */
 export function useSupabaseData<T>(
   fetcher: () => Promise<T>,
   deps: any[] = []
@@ -77,7 +74,6 @@ export function useSupabaseData<T>(
   return { data, loading, error, refresh };
 }
 
-/** Reloj en vivo (HH:MM). */
 export function useClock() {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
@@ -87,7 +83,7 @@ export function useClock() {
   return now;
 }
 
-const WEATHER_REFRESH_MS = 30 * 60 * 1000; // 30 minutos
+const WEATHER_REFRESH_MS = 30 * 60 * 1000; 
 
 interface GeoCoords {
   lat: number;
@@ -118,7 +114,7 @@ async function fallbackByIP(): Promise<GeoCoords | null> {
       return { lat: data.latitude, lon: data.longitude };
     }
   } catch {
-    /* sin conexión o el servicio no responde */
+
   }
   return null;
 }
@@ -149,7 +145,6 @@ export function useWeather(
     setLoading(true);
     setError(null);
 
-    // 1. Cache de respuesta (30 minutos)
     try {
       const cached = loadWeatherCache(userId || undefined);
       if (cached && cached.data && typeof cached.timestamp === 'number') {
@@ -162,13 +157,11 @@ export function useWeather(
         }
       }
     } catch {
-      /* cache corrupto: se ignora */
+
     }
 
-    // 2. Resolver coordenadas
     let coords: GeoCoords | null = null;
 
-    // 2a. Coordenadas por apiario (prioridad) / guardadas por apiario
     const storedApiaryKey = apiaryId ? `apiary_${apiaryId}_coords` : null;
     try {
       const storedApiaryRaw = storedApiaryKey ? localStorage.getItem(storedApiaryKey) : null;
@@ -179,13 +172,12 @@ export function useWeather(
         }
       }
     } catch {
-      /* ignore */
+
     }
     if (!coords && apiaryCoords && typeof apiaryCoords.lat === 'number' && typeof apiaryCoords.lng === 'number') {
       coords = { lat: apiaryCoords.lat, lon: apiaryCoords.lng };
     }
 
-    // 2b. Última ubicación del dispositivo guardada (sin pedir permiso otra vez)
     const lastLocationKey = userId ? `user_${userId}_lastLocation` : 'user_lastLocation';
     let lastLocation: { lat: number; lon: number; timestamp: number } | null = null;
     try {
@@ -200,14 +192,13 @@ export function useWeather(
         }
       }
     } catch {
-      /* ignore */
+
     }
 
     if (!coords && lastLocation && Date.now() - lastLocation.timestamp < WEATHER_REFRESH_MS) {
       coords = { lat: lastLocation.lat, lon: lastLocation.lon };
     }
 
-    // 2c. GPS del dispositivo
     if (!coords) {
       try {
         const position = await getDevicePosition();
@@ -223,7 +214,7 @@ export function useWeather(
           );
         }
       } catch {
-        // 2d. Permiso denegado o sin señal → última guardada o fallback por IP
+
         if (lastLocation) {
           coords = { lat: lastLocation.lat, lon: lastLocation.lon };
         } else {
@@ -237,7 +228,6 @@ export function useWeather(
       }
     }
 
-    // 3. Fetch Open-Meteo
     try {
       const data = await fetchWeatherData(coords.lat, coords.lon);
       const timestamp = Date.now();
@@ -247,11 +237,11 @@ export function useWeather(
       try {
         saveWeatherCache({ data, timestamp }, userId || undefined);
       } catch {
-        /* almacenamiento lleno o no disponible */
+
       }
     } catch (err) {
       console.error('⚠️ [WEATHER] Error al obtener clima:', err);
-      // 4. Si falla la API: mostrar último dato cacheado con indicador de antigüedad
+
       setError('error');
       try {
         const cached = loadWeatherCache(userId || undefined);
@@ -261,7 +251,7 @@ export function useWeather(
           setLastUpdated(cached.timestamp || Date.now());
         }
       } catch {
-        /* ignore */
+
       }
     } finally {
       setLoading(false);

@@ -26,14 +26,13 @@ window.addEventListener('vite:preloadError', (event) => {
       try {
         if ('caches' in window) await Promise.all((await caches.keys()).map((k) => caches.delete(k)));
         if ('serviceWorker' in navigator) await Promise.all((await navigator.serviceWorker.getRegistrations()).map((r) => r.unregister()));
-      } catch { /* sin caché que limpiar */ }
+      } catch {  }
       window.location.reload();
     };
     void limpiar();
-  } catch { /* storage no disponible */ }
+  } catch {  }
 });
 
-// Error Boundary para capturar errores de React
 class ErrorBoundary extends React.Component<
   { children: React.ReactNode },
   { hasError: boolean; error: Error | null }
@@ -135,7 +134,6 @@ class ErrorBoundary extends React.Component<
   }
 }
 
-// Envolver la app con Error Boundary
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <ErrorBoundary>
     <App />
