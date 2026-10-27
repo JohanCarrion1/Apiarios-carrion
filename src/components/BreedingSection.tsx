@@ -724,7 +724,7 @@ export default function BreedingSection({
               initial="hidden"
               animate="visible"
               exit="exit"
-              className="relative w-full max-w-lg md:max-w-2xl max-h-[80dvh] md:max-h-[85vh] bg-[#1a140d] rounded-2xl flex flex-col border border-yellow-900/30 overflow-hidden shadow-2xl"
+              className="relative w-full max-w-lg md:max-w-2xl max-h-[80dvh] md:max-h-[85vh] bg-[#1a140d] rounded-2xl flex flex-col border border-yellow-900/30 overflow-hidden touch-auto shadow-2xl"
               onClick={(e) => e.stopPropagation()}
             >
               <BreedingDetail
@@ -781,7 +781,7 @@ export default function BreedingSection({
               initial="hidden"
               animate="visible"
               exit="exit"
-              className="card max-w-md w-full p-6"
+              className="card max-w-md w-full p-6 touch-auto"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-center gap-2 mb-4">
