@@ -185,7 +185,7 @@ export default function BreedingSection({
     const daysElapsed = differenceInDays(today, parseISO(lot.fechaInicio));
     return (
       getLotAlert(lot) !== null ||
-      (!lot.acceptance && daysElapsed >= 3) ||
+      (!lot.acceptance && daysElapsed >= 2) ||
       pendingAssign(lot)
     );
   };
@@ -500,7 +500,7 @@ export default function BreedingSection({
                           {alert.text}
                         </span>
                       )}
-                      {!lot.acceptance && daysElapsed >= 3 && (
+                      {!lot.acceptance && daysElapsed >= 2 && (
                         <button
                           type="button"
                           onClick={(e) => { e.stopPropagation(); setRegistro({ lotId: lot.id, editar: false }); }}
