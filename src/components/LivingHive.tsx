@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { perfTier } from '../lib/perfTier';
 
 type Bee = {
   x: number; y: number; a: number; sp: number; ph: number; s: number;
@@ -18,7 +19,9 @@ export default function LivingHive({ bees: withBees = true }: { bees?: boolean }
     const bctx = bg.getContext('2d'), fctx = fx.getContext('2d');
     if (!bctx || !fctx) return;
 
+    const tier = perfTier();
     const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0.5 : 1;
+    const FRAME_MS = tier === 'low' ? 66 : tier === 'mid' ? 45 : 33;
 
     const grid = document.createElement('canvas');
     const gctx = grid.getContext('2d');
@@ -47,19 +50,19 @@ export default function LivingHive({ bees: withBees = true }: { bees?: boolean }
     const size = () => {
       W = window.innerWidth; H = window.innerHeight;
 
-      DPR = Math.min(window.devicePixelRatio || 1, W < 520 ? 1.5 : 2);
+      DPR = tier === 'low' ? 1 : Math.min(window.devicePixelRatio || 1, W < 520 ? 1.5 : 2);
 
-      minFrameMs = withBees || W < 520 ? 33 : 0; 
+      minFrameMs = FRAME_MS;
       [bg, fx, grid].forEach((c) => { c.width = Math.round(W * DPR); c.height = Math.round(H * DPR); });
       bg.style.width = fx.style.width = W + 'px';
       bg.style.height = fx.style.height = H + 'px';
 
-      R = W < 520 ? 26 : W < 1024 ? 28 : 20;
+      R = (W < 520 ? 26 : W < 1024 ? 28 : 20) * (tier === 'low' ? 1.3 : 1);
       cw = Math.sqrt(3) * R;
       rh = 1.5 * R;
       cols = Math.ceil(W / cw) + 3; rows = Math.ceil(H / rh) + 3;
       gctx.setTransform(DPR, 0, 0, DPR, 0, 0); gctx.clearRect(0, 0, W, H);
-      gctx.strokeStyle = 'rgba(242,167,27,.10)'; gctx.lineWidth = 1; gctx.beginPath();
+      gctx.strokeStyle = 'rgba(242,167,27,.15)'; gctx.lineWidth = 1; gctx.beginPath();
       for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) hexPath(gctx, cxOf(c, r), cyOf(r), R - 1);
       gctx.stroke();
       glow.clear();
@@ -150,13 +153,27 @@ export default function LivingHive({ bees: withBees = true }: { bees?: boolean }
       ctx.restore();
     };
 
+    const NIVELES = [
+      { max: 0.4, fill: 0.07, line: 0.4 },
+      { max: 0.75, fill: 0.12, line: 0.65 },
+      { max: 9, fill: 0.18, line: 0.9 },
+    ];
     const drawGlow = () => {
       bctx.setTransform(DPR, 0, 0, DPR, 0, 0); bctx.clearRect(0, 0, W, H); bctx.drawImage(grid, 0, 0, W, H);
-      glow.forEach((o) => {
-        bctx.beginPath(); hexPath(bctx, cxOf(o.c, o.r), cyOf(o.r), R - 1.5);
-        bctx.fillStyle = `rgba(242,167,27,${(o.v * 0.2).toFixed(3)})`; bctx.fill();
-        bctx.strokeStyle = `rgba(255,196,70,${(o.v * 0.75).toFixed(3)})`; bctx.lineWidth = 1.2; bctx.stroke();
-      });
+      if (!glow.size) return;
+      let lo = 0;
+      bctx.lineWidth = 1.2;
+      for (const n of NIVELES) {
+        bctx.beginPath();
+        let any = false;
+        glow.forEach((o) => {
+          if (o.v > lo && o.v <= n.max) { hexPath(bctx, cxOf(o.c, o.r), cyOf(o.r), R - 1.5); any = true; }
+        });
+        lo = n.max;
+        if (!any) continue;
+        bctx.fillStyle = `rgba(242,167,27,${n.fill})`; bctx.fill();
+        bctx.strokeStyle = `rgba(255,205,90,${n.line})`; bctx.stroke();
+      }
     };
 
     size();
@@ -193,7 +210,7 @@ export default function LivingHive({ bees: withBees = true }: { bees?: boolean }
             const w2 = Math.sin(x * -0.006 + y * 0.012 + t * 0.62 + 1.7);
             const tw = Math.sin(t * 1.3 + (r * 31 + c * 17) % 23);
             const v = 0.5 + 0.28 * w1 + 0.2 * w2 + 0.12 * tw;
-            if (v > 0.52) glow.set(r * cols + c, { c, r, v: Math.min(1, (v - 0.5) * 1.9) });
+            if (v > 0.46) glow.set(r * cols + c, { c, r, v: Math.min(1, (v - 0.44) * 2.1) });
             else glow.delete(r * cols + c);
           }
         }

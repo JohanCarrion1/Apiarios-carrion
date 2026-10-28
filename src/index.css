@@ -331,6 +331,18 @@ body {
 }
 .glow-a { animation: drift-a 26s ease-in-out infinite alternate; }
 .glow-b { animation: drift-b 32s ease-in-out infinite alternate; }
+.glow-a, .glow-b { will-change: transform; }
+
+html[data-perf="low"] .glow-a,
+html[data-perf="low"] .glow-b { animation: none; will-change: auto; }
+html[data-perf="low"] .bee-fly { display: none; }
+html[data-perf="low"] .card-sheen::after { display: none; }
+html[data-perf="low"] .backdrop-blur-sm,
+html[data-perf="low"] .backdrop-blur,
+html[data-perf="low"] .backdrop-blur-md,
+html[data-perf="low"] .backdrop-blur-lg,
+html[data-perf="low"] .backdrop-blur-xl { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+html[data-perf="mid"] .bee-bob { animation: none; }
 
 @keyframes fly-x {
   from { transform: translateX(-12vw) rotate(7deg); }

@@ -8,6 +8,7 @@ import { auth } from "./lib/firebase";
 import { setAiTokenProvider } from "./services/aiAssistant";
 import { setAiAdminCheck } from "./services/aiUsage";
 import { isEmailAdmin } from "./lib/adminAccess";
+import { perfTier } from "./lib/perfTier";
 
 runMigrations();
 
@@ -133,6 +134,8 @@ class ErrorBoundary extends React.Component<
     return this.props.children;
   }
 }
+
+perfTier();
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <ErrorBoundary>
