@@ -2456,28 +2456,6 @@ queenAlerts={{
               </section>
             )}
 
-          {!iaFullscreen && (
-          <motion.footer
-            className={`flex flex-col sm:flex-row flex-wrap items-center justify-between gap-4 border-t border-line pt-8 text-xs text-husk ${
-              activeSection === 'asistente-ia' ? 'hidden' : ''
-            }`}
-            initial={{ opacity: 0 }}
-            whileInView={{ opacity: 1 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.6 }}
-          >
-            <span className="flex items-center gap-2">
-              <AppLogo size="sm" />
-              <b className="font-display text-sm tracking-wider text-cream">PANAL</b> — cuaderno apícola digital
-            </span>
-            <span className="font-mono">
-              {apiaryLocation || 'Sin ubicación'}
-            </span>
-            <span>
-              {hives.length} colmenas · {nuclei.length} núcleos · {fecundadores.filter(f => f.estado === 'activo').length} fecundadores
-            </span>
-          </motion.footer>
-          )}
         </main>
       </div>
 
