@@ -36,6 +36,7 @@ import {
   catEmoji,
   esMaterialBiologico,
   formatSoles,
+  sortProducts,
   subcategoriasDe,
   type StoreOrder,
   type StoreProduct,
@@ -331,7 +332,7 @@ function ProductsTab({
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return products.filter((p) => {
+    return sortProducts(products).filter((p) => {
       if (cat !== 'Todas' && p.categoria !== cat) return false;
       if (!q) return true;
       return (
