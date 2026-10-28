@@ -18,6 +18,7 @@ import { useScrollToTopOnMount } from '../hooks/useScrollToTopOnMount';
 import { useDebouncedValue } from '../hooks/useDebouncedValue';
 import StoreImage from './StoreImage';
 import { normalizeProductImageUrl } from '../lib/cloudinary';
+import { volarAlCarrito } from '../lib/volarAlCarrito';
 import Logo from './Logo';
 import QuantityInput from './QuantityInput';
 import { HeroAmbient, HoneyDrips } from './StoreFx';
@@ -256,6 +257,7 @@ function ProductCard({
             <motion.button
               onClick={(e) => {
                 e.stopPropagation();
+                if (!agotado) volarAlCarrito(e.currentTarget);
                 onAdd(product);
                 setPulso((n) => n + 1);
                 setRecienAgregado(true);
@@ -403,7 +405,11 @@ function ProductDetailModal({
                   ariaLabel={product?.nombre}
                 />
                 <button
-                  onClick={() => product && onAdd(product, qty)}
+                  onClick={(e) => {
+                    if (!product) return;
+                    if (!agotado) volarAlCarrito(e.currentTarget);
+                    onAdd(product, qty);
+                  }}
                   disabled={agotado}
                   className="flex-1 rounded-xl bg-honey py-3 text-sm font-bold text-ink transition-colors hover:bg-honeysoft disabled:cursor-not-allowed disabled:bg-line2 disabled:text-husk"
                 >
