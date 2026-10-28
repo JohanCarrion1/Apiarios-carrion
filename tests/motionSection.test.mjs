@@ -21,7 +21,7 @@ describe('cambio de sección directo, sin animación', () => {
     assert.ok(!app.includes('sectionSlideVariants'), 'no debería usar variants de sección');
 
     const inicio = app.search(/^ *<section$/m);
-    const fin = app.indexOf('<motion.footer', inicio);
+    const fin = app.indexOf('</main>', inicio);
     assert.ok(inicio >= 0 && fin > inicio, 'no se encontró el bloque de secciones');
     const bloque = app.slice(inicio, fin);
     assert.ok(!bloque.includes('variants='), 'las secciones no deberían llevar variants');
