@@ -333,8 +333,6 @@ body {
 .glow-b { animation: drift-b 32s ease-in-out infinite alternate; }
 .glow-a, .glow-b { will-change: transform; }
 
-html[data-perf="low"] .glow-a,
-html[data-perf="low"] .glow-b { animation: none; will-change: auto; }
 html[data-perf="low"] .bee-fly { display: none; }
 html[data-perf="low"] .card-sheen::after { display: none; }
 html[data-perf="low"] .backdrop-blur-sm,
