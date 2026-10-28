@@ -8,7 +8,6 @@ import {
   backdropVariants,
   modalVariants,
   drawerVariants,
-  toastVariants,
   tIn,
   tOut,
 } from '../lib/motion';
@@ -24,7 +23,7 @@ import QuantityInput from './QuantityInput';
 import { HeroAmbient, HoneyDrips } from './StoreFx';
 import LivingHive from './LivingHive';
 import { SelectionBackdrop } from './StoreFx';
-import { IconPlus, IconCheck } from '../ui';
+import { IconPlus } from '../ui';
 import {
   STORE_MACROS,
   catEmoji,
@@ -104,23 +103,48 @@ const buildOrderMessage = (userEmail: string | null, lines: CartLine[]): string 
 
 function StoreToasts({ toasts }: { toasts: Toast[] }) {
   return (
-
-    <div className="fixed bottom-24 right-4 z-[80] flex w-[min(18rem,calc(100vw-2rem))] flex-col gap-2 sm:right-5">
+    <div className="fixed bottom-24 right-4 z-[80] flex w-[min(19rem,calc(100vw-2rem))] flex-col gap-2 sm:right-5">
       <AnimatePresence>
         {toasts.map((t) => (
           <motion.div
             key={t.id}
-            className="card flex items-start gap-3 border-honey/40 p-4 shadow-[0_16px_40px_rgba(0,0,0,.5)]"
-            variants={toastVariants}
-            initial="hidden"
-            animate="visible"
-            exit="exit"
+            layout
+            className="card relative flex items-start gap-3 overflow-hidden border-sage/50 p-4 shadow-[0_16px_40px_rgba(0,0,0,.5)]"
+            initial={{ opacity: 0, x: 80, scale: 0.9 }}
+            animate={{ opacity: 1, x: 0, scale: 1, transition: { type: 'spring', stiffness: 380, damping: 24 } }}
+            exit={{ opacity: 0, x: 60, scale: 0.95, transition: { duration: 0.22 } }}
           >
-            <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-honey text-ink">✓</span>
-            <div className="min-w-0">
+            <motion.span
+              className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-sage text-ink"
+              initial={{ scale: 0, rotate: -90 }}
+              animate={{ scale: [0, 1.25, 1], rotate: 0 }}
+              transition={{ duration: 0.45, ease: 'easeOut', delay: 0.1 }}
+            >
+              <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={3.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <motion.path
+                  d="M5 12.5l4.5 4.5L19 7.5"
+                  initial={{ pathLength: 0 }}
+                  animate={{ pathLength: 1 }}
+                  transition={{ duration: 0.35, delay: 0.3, ease: 'easeOut' }}
+                />
+              </svg>
+            </motion.span>
+            <motion.div
+              className="min-w-0"
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.15, duration: 0.3 }}
+            >
               <p className="text-sm font-semibold text-cream">{t.title}</p>
               {t.desc && <p className="mt-0.5 truncate font-mono text-[11px] text-husk">{t.desc}</p>}
-            </div>
+            </motion.div>
+            <motion.span
+              aria-hidden
+              className="absolute inset-x-0 bottom-0 h-[3px] origin-left bg-sage"
+              initial={{ scaleX: 1 }}
+              animate={{ scaleX: 0 }}
+              transition={{ duration: 3.1, ease: 'linear' }}
+            />
           </motion.div>
         ))}
       </AnimatePresence>
@@ -145,7 +169,7 @@ function ProductCard({
   const [pulso, setPulso] = useState(0);
   useEffect(() => {
     if (!recienAgregado) return;
-    const t = setTimeout(() => setRecienAgregado(false), 1100);
+    const t = setTimeout(() => setRecienAgregado(false), 1300);
     return () => clearTimeout(t);
   }, [recienAgregado, pulso]);
 
@@ -234,18 +258,41 @@ function ProductCard({
                   <motion.span
                     key={`ring-${pulso}`}
                     aria-hidden
-                    className="pointer-events-none absolute inset-0 rounded-full border-2 border-honey"
+                    className="pointer-events-none absolute inset-0 rounded-full border-2 border-sage"
                     initial={{ scale: 1, opacity: 0.9 }}
-                    animate={{ scale: 2.1, opacity: 0 }}
+                    animate={{ scale: 2.4, opacity: 0 }}
                     exit={{ opacity: 0 }}
-                    transition={{ duration: 0.6, ease: 'easeOut' }}
+                    transition={{ duration: 0.65, ease: 'easeOut' }}
                   />
+                  <motion.span
+                    key={`ring2-${pulso}`}
+                    aria-hidden
+                    className="pointer-events-none absolute inset-0 rounded-full bg-sage/40"
+                    initial={{ scale: 1, opacity: 0.7 }}
+                    animate={{ scale: 1.9, opacity: 0 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: 0.5, ease: 'easeOut', delay: 0.05 }}
+                  />
+                  {Array.from({ length: 8 }).map((_, i) => {
+                    const ang = (i / 8) * Math.PI * 2;
+                    return (
+                      <motion.span
+                        key={`chispa-${pulso}-${i}`}
+                        aria-hidden
+                        className="pointer-events-none absolute left-1/2 top-1/2 -ml-[3px] -mt-[3px] h-1.5 w-1.5 rounded-full bg-sage"
+                        initial={{ x: 0, y: 0, opacity: 1, scale: 1 }}
+                        animate={{ x: Math.cos(ang) * 30, y: Math.sin(ang) * 30, opacity: 0, scale: 0.3 }}
+                        exit={{ opacity: 0 }}
+                        transition={{ duration: 0.6, ease: 'easeOut' }}
+                      />
+                    );
+                  })}
                   <motion.span
                     key={`plus-${pulso}`}
                     aria-hidden
-                    className="pointer-events-none absolute -top-1 left-1/2 -translate-x-1/2 text-xs font-black text-honey"
-                    initial={{ y: 0, opacity: 1 }}
-                    animate={{ y: -28, opacity: 0 }}
+                    className="pointer-events-none absolute -top-1 left-1/2 -translate-x-1/2 text-xs font-black text-sage"
+                    initial={{ y: 0, opacity: 1, scale: 0.6 }}
+                    animate={{ y: -32, opacity: 0, scale: 1.25 }}
                     exit={{ opacity: 0 }}
                     transition={{ duration: 0.8, ease: 'easeOut' }}
                   >
@@ -264,7 +311,7 @@ function ProductCard({
               }}
               disabled={agotado}
               aria-label={`Agregar ${product.nombre} al carrito`}
-              animate={recienAgregado ? { scale: [1, 1.3, 1], rotate: [0, -12, 0] } : { scale: 1, rotate: 0 }}
+              animate={recienAgregado ? { scale: [1, 1.35, 0.94, 1], rotate: [0, -14, 8, 0] } : { scale: 1, rotate: 0 }}
               transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
               whileTap={{ scale: 0.88 }}
               style={{ aspectRatio: '1 / 1' }}
@@ -273,7 +320,24 @@ function ProductCard({
               }`}
             >
               {recienAgregado ? (
-                <IconCheck className="h-4 w-4 sm:h-[18px] sm:w-[18px]" />
+                <motion.svg
+                  key={`check-${pulso}`}
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={3}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="h-4 w-4 sm:h-[18px] sm:w-[18px]"
+                  aria-hidden
+                >
+                  <motion.path
+                    d="M5 12.5l4.5 4.5L19 7.5"
+                    initial={{ pathLength: 0 }}
+                    animate={{ pathLength: 1 }}
+                    transition={{ duration: 0.35, ease: 'easeOut', delay: 0.08 }}
+                  />
+                </motion.svg>
               ) : (
                 <IconPlus className="h-4 w-4 sm:h-[18px] sm:w-[18px]" />
               )}
