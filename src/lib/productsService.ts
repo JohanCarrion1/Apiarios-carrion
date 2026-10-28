@@ -290,7 +290,7 @@ export const getAll = (): StoreProduct[] => {
 
           .filter((p) => p.id !== 'herr-faja-transporte')
           .map((p) =>
-            (p.imageUrl || '').includes('res.cloudinary.com/hjyakli5/') || (p.imageUrl || '').startsWith('/productos/')
+            (p.imageUrl || '').startsWith('/productos/')
               ? { ...p, imageUrl: '' }
               : p
           );

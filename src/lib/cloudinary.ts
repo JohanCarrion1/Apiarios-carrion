@@ -39,9 +39,9 @@ const assertConfigured = (folder: string): void => {
   }
 };
 
+// Cualquier URL de entrega de Cloudinary vale (si la variable del cloud no cargó, no hay que borrar las fotos).
 const isCloudinaryDeliveryUrl = (url: string): boolean =>
-  !!CLOUDINARY_CLOUD_NAME &&
-  url.trim().toLowerCase().startsWith(`https://res.cloudinary.com/${CLOUDINARY_CLOUD_NAME.toLowerCase()}/`);
+  url.trim().toLowerCase().startsWith('https://res.cloudinary.com/');
 
 export function normalizeProductImageUrl(url: string | null | undefined): string {
   const raw = (url || '').trim();
