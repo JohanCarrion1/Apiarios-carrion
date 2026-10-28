@@ -5,6 +5,7 @@ import { format } from 'date-fns';
 import type { BreedingLot } from '../types/breeding';
 import type { Fecundador, FecundadorQueenState } from '../types/fecundador';
 import { FECUNDADOR_STATE_LABELS, FECUNDADOR_STATE_ORDER, fecundadorStateDateField } from '../types/fecundador';
+import { hiveTypeLabel } from '../types/apiary';
 import { IconPlus, IconX } from '../ui';
 import { useScrollLock } from '../hooks/useScrollLock';
 import Portal from './Portal';
@@ -20,11 +21,13 @@ export interface FecundadorFormData {
   fechaFecundacion?: string;
   fechaPuesta?: string;
   notes?: string;
+  hiveType?: string;
 }
 
 interface FecundadorFormProps {
   breedingLots: BreedingLot[];
   nextCode: string;
+  apiaryHiveTypes?: string[];
   existingCodes: string[];
   fecundador?: Fecundador | null;
   onClose: () => void;
@@ -33,9 +36,33 @@ interface FecundadorFormProps {
 
 const toDateStr = (date: Date) => format(date, 'yyyy-MM-dd');
 
+const TIPOS_CAJA = ['Langstroth', 'Dadant', 'Layens', 'Top bar', 'Warré', 'Otra'];
+
+/** Fila de «chips» de selección única (tocar de nuevo desmarca). */
+function Chips({ opciones, valor, onChange }: { opciones: string[]; valor: string; onChange: (v: string) => void }) {
+  return (
+    <div className="flex flex-wrap gap-1.5">
+      {opciones.map((o) => (
+        <button
+          key={o}
+          type="button"
+          onClick={() => onChange(valor === o ? '' : o)}
+          aria-pressed={valor === o}
+          className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
+            valor === o ? 'border-honey bg-honey/15 text-honey' : 'border-line text-husk hover:border-honey/50 hover:text-cream'
+          }`}
+        >
+          {o}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export default function FecundadorForm({
   breedingLots,
   nextCode,
+  apiaryHiveTypes = [],
   existingCodes = [],
   fecundador,
   onClose,
@@ -53,6 +80,9 @@ export default function FecundadorForm({
   const [fechaPuesta, setFechaPuesta] = useState<string>(fecundador?.fechaPuesta || '');
   const [notes, setNotes] = useState<string>(fecundador?.notes || '');
   const [errors, setErrors] = useState<string[]>([]);
+
+  const tiposApiario = Array.from(new Set((apiaryHiveTypes ?? []).filter(Boolean).map((t) => hiveTypeLabel(t))));
+  const [hiveType, setHiveType] = useState<string>(fecundador?.hiveType || (tiposApiario.length === 1 ? tiposApiario[0] : ''));
 
   const getLotLabel = (id: string) => {
     const lot = breedingLots.find(l => l.id === id);
@@ -96,6 +126,7 @@ export default function FecundadorForm({
       fechaFecundacion: fechaFecundacion || undefined,
       fechaPuesta: fechaPuesta || undefined,
       notes: notes.trim() || undefined,
+      hiveType: hiveType || undefined,
     });
   };
 
@@ -179,6 +210,16 @@ export default function FecundadorForm({
               />
             </div>
           </div>
+
+          {tiposApiario.length !== 1 && (
+            <div>
+              <label className="block text-xs font-mono uppercase tracking-wider text-husk mb-2">Tipo de caja</label>
+              {tiposApiario.length > 1 && (
+                <p className="mb-2 text-[11px] text-husk">Tu apiario maneja varios tipos: elige el de esta unidad.</p>
+              )}
+              <Chips opciones={tiposApiario.length > 1 ? tiposApiario : TIPOS_CAJA} valor={hiveType} onChange={setHiveType} />
+            </div>
+          )}
 
           <div>
             <label className="block text-xs font-mono uppercase tracking-wider text-husk mb-2">

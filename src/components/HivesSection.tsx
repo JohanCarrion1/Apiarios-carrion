@@ -49,6 +49,7 @@ interface HivesSectionProps {
   onShowQueenLot?: (loteId: string) => void;
   apiaries?: { id: string; name?: string }[];
   currentApiaryId?: string;
+  apiaryHiveTypes?: string[];
   onConvertNucleus?: (hive: Hive) => void;
   onTransfer?: (hive: Hive, destApiaryId: string, motivo: string, fecha: string) => boolean;
   fecundadores?: Fecundador[];
@@ -106,6 +107,7 @@ export default function HivesSection({
   onShowQueenLot,
   apiaries = [],
   currentApiaryId,
+  apiaryHiveTypes = [],
   onConvertNucleus,
   onTransfer,
   fecundadores = [],
@@ -539,6 +541,7 @@ export default function HivesSection({
           onShowBreedingLot={onShowFecundadorBreedingLot}
           apiaries={apiaries}
           currentApiaryId={currentApiaryId}
+          apiaryHiveTypes={apiaryHiveTypes}
           onTransferFecundador={onTransferFecundador}
           focusFecundadorId={focusFecundadorId}
           onFocusFecundadorConsumed={onFocusFecundadorConsumed}
@@ -548,3 +551,4 @@ export default function HivesSection({
     </div>
   );
 }
+

@@ -66,6 +66,7 @@ export interface ApiarioContexto {
   nombre: string;
   ubicacion: string;
   temporada: string;
+  tipos?: string[];
 }
 
 export interface SujetoContexto {
@@ -73,6 +74,7 @@ export interface SujetoContexto {
   codigo: string;
   nombre?: string;
   estado: string;
+  tipoCaja?: string;
   detalle?: string;
   ultimaInspeccion?: string;
 }
@@ -144,6 +146,7 @@ Cómo responder:
 - Apóyate en las cifras reales de los datos y cita las unidades por su código (C-19, N-01, F-03). Si la pregunta es general ("¿cómo ves las colmenas?"), da un panorama claro: qué va bien, qué preocupa y qué harías primero.
 - BASE OBLIGATORIA: cuando hables de una unidad o del apiario, parte SIEMPRE de las inspecciones registradas en los datos (fechas, cría, miel, varroa, reina vista, notas). Cita la fecha de la inspección en la que te apoyas (ej.: "según tu inspección del 25-10, C-01 tiene varroa 3%") y di cuántos días hace que fue. Si no hay inspecciones de esa unidad, dilo y recomienda cuándo inspeccionar; nunca respondas como si conocieras su estado sin un registro.
 - Igual de obligatorio con la CRÍA DE REINAS: parte de los REGISTROS REALES de cada lote (aceptación, enjaulado, nacimiento: cantidades y fechas) y del día del ciclo que indica el contexto. Si una etapa figura como SIN REGISTRAR, jamás digas que ya está hecha: avisa cuándo toca revisarla (aceptación día 3, enjaulado día 9, nacimiento día 10). Y ojo: los mensajes anteriores de la conversación pueden citar lotes o cifras que ya cambiaron o ya no existen; ante cualquier duda manda con el bloque DATOS ACTUALES del contexto, que siempre es la verdad.
+- TIPO DE CAJA: si el contexto trae los tipos de colmena del apiario o el tipo de caja de una unidad, úsalos para cualquier consejo de manejo (espaciado, cuadros, alimentación, migración, materiales). NUNCA lo adivines ni digas «probablemente tienes Langstroth»: si no aparece en los datos, pregunta qué tipo maneja antes de dar consejos que dependan del tipo de caja.
 - Si falta un dato para aconsejar bien, dilo y haz como máximo una pregunta. Nunca inventes registros ni cifras que no estén en los datos.
 - Si hay fotos, describe lo que realmente se ve (cría, reina, signos de enfermedad, población, reservas, estado del cuadro) y relaciónalo con los datos de esa unidad.
 - Si algo es serio, dilo con calma y claridad, sin dramatizar.
@@ -195,6 +198,7 @@ export function sujetoDesdeColmena(
     codigo: hive.code,
     nombre: hive.name,
     estado: HIVE_STATUS_LABELS[hive.status] ?? hive.status,
+    tipoCaja: hive.hiveType || undefined,
     detalle,
     ultimaInspeccion: ultima ? formatearFecha(ultima.date) : undefined,
   };
@@ -208,6 +212,7 @@ export function sujetoDesdeFecundador(f: Fecundador): SujetoContexto {
     codigo: f.code,
     nombre: f.name,
     estado: f.estado === 'promovido' ? 'Promovido a núcleo' : 'Activo',
+    tipoCaja: f.hiveType || undefined,
     detalle: `Etapa de la reina: ${FECUNDADOR_STATE_LABELS[f.queenState]}`,
     ultimaInspeccion: ultima ? formatearFecha(ultima.fecha) : undefined,
   };
@@ -411,6 +416,7 @@ function bloqueContextoBase(apiario: ApiarioContexto): string {
     `Apiario: ${apiario.nombre || 'sin nombre'}`,
     `Ubicación: ${apiario.ubicacion || 'Huaraz, 3052 msnm'}`,
     `Temporada actual: ${apiario.temporada}`,
+    ...(apiario.tipos?.length ? [`Tipos de colmena del apiario: ${apiario.tipos.join(' + ')}`] : []),
   ].join('\n');
 }
 
@@ -419,6 +425,7 @@ function bloqueSujeto(s: SujetoContexto): string {
     `Tipo: ${s.tipo}`,
     `Código: ${s.codigo}${s.nombre ? ` (${s.nombre})` : ''}`,
     `Estado actual: ${s.estado}`,
+    s.tipoCaja ? `Tipo de caja: ${s.tipoCaja}` : '',
     s.detalle ? `Última inspección: ${s.detalle}` : '',
     s.ultimaInspeccion ? `Fecha última inspección: ${s.ultimaInspeccion}` : '',
   ]
@@ -748,3 +755,4 @@ export async function ejecutarConsulta(
   }
   throw new Error(ultimoError);
 }
+

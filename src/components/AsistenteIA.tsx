@@ -19,6 +19,7 @@ import { construirContextoGlobal, type DatosApp } from '../services/aiContext';
 import { loadAnnualGoal, loadBasePrice, loadWeatherCache } from '../utils/storage';
 import { uploadImage } from '../lib/cloudinary';
 import { isEmailAdmin } from '../lib/adminAccess';
+import { hiveTypeLabel } from '../types/apiary';
 import {
   consultarChat,
   isAiConfigured,
@@ -59,6 +60,7 @@ interface Props {
   userId: string;
   apiaryName?: string;
   apiaryLocation?: string;
+  apiaryHiveTypes?: string[];
   hives?: Hive[];
   nuclei?: Hive[];
   fecundadores?: Fecundador[];
@@ -260,6 +262,7 @@ export default function AsistenteIA({
   userId,
   apiaryName = '',
   apiaryLocation = '',
+  apiaryHiveTypes = [],
   hives = [],
   nuclei = [],
   fecundadores = [],
@@ -716,6 +719,7 @@ export default function AsistenteIA({
         nombre: apiaryName,
         ubicacion: apiaryLocation ? `${apiaryLocation} — Huaraz, 3052 msnm` : 'Huaraz, 3052 msnm',
         temporada: temporadaActual(),
+        tipos: apiaryHiveTypes.map(hiveTypeLabel).filter((t) => t && t !== '—'),
       };
 
       const contexto = construirContextoChat({

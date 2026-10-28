@@ -35,6 +35,7 @@ export interface Fecundador {
   code: string; // F-XX
   name?: string;
   location?: string;
+  hiveType?: string; // tipo de caja (Langstroth, Layens, etc.)
   breedingLotId?: string; // vínculo con un lote de cría
   queenState: FecundadorQueenState;
   fechaCelda?: string; // 'yyyy-MM-dd' instalación de la celda real

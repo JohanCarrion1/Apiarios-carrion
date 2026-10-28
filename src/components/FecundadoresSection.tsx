@@ -42,6 +42,7 @@ interface FecundadoresSectionProps {
   onShowBreedingLot: (lotId: string) => void;
   apiaries?: { id: string; name?: string }[];
   currentApiaryId?: string;
+  apiaryHiveTypes?: string[];
   onTransferFecundador?: (fecundador: Fecundador, destApiaryId: string, motivo: string, fecha: string) => boolean;
 
   focusFecundadorId?: string | null;
@@ -66,6 +67,7 @@ export default function FecundadoresSection({
   onShowBreedingLot,
   apiaries = [],
   currentApiaryId,
+  apiaryHiveTypes = [],
   onTransferFecundador,
   focusFecundadorId,
   onFocusFecundadorConsumed,
@@ -552,6 +554,7 @@ export default function FecundadoresSection({
           <FecundadorForm
             breedingLots={breedingLots}
             nextCode={nextCode}
+            apiaryHiveTypes={apiaryHiveTypes}
             existingCodes={fecundadores.map(f => f.code)}
             fecundador={editing}
             onClose={() => {

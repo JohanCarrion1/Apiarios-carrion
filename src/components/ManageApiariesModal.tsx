@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useScrollLock } from '../hooks/useScrollLock';
 import { backdropVariants, modalVariants } from '../lib/motion';
 import { IconX } from '../ui';
-import type { Apiary } from '../services/apiaryService';
+import { HIVE_TYPE_OPTIONS, apiaryHiveTypes as tiposExistentes, type Apiary, type HiveType } from '../services/apiaryService';
 
 interface ManageApiariesModalProps {
   open: boolean;
@@ -18,6 +18,7 @@ interface EditState {
   name: string;
   location: string;
   altitud: string;
+  hiveTypes: HiveType[];
 }
 
 export default function ManageApiariesModal({
@@ -29,7 +30,7 @@ export default function ManageApiariesModal({
   onDelete,
 }: ManageApiariesModalProps) {
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [editState, setEditState] = useState<EditState>({ name: '', location: '', altitud: '' });
+  const [editState, setEditState] = useState<EditState>({ name: '', location: '', altitud: '', hiveTypes: [] });
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
 
@@ -48,12 +49,22 @@ export default function ManageApiariesModal({
       name: apiary.name || '',
       location: apiary.location || '',
       altitud: apiary.altitud != null ? String(apiary.altitud) : '',
+      hiveTypes: tiposExistentes(apiary) as HiveType[],
     });
   };
 
   const cancelEdit = () => {
     setEditingId(null);
   };
+
+  const toggleHiveType = (t: HiveType) =>
+    setEditState((s) =>
+      s.hiveTypes.includes(t)
+        ? s.hiveTypes.length > 1
+          ? { ...s, hiveTypes: s.hiveTypes.filter((x) => x !== t) }
+          : s
+        : { ...s, hiveTypes: [...s.hiveTypes, t] },
+    );
 
   const saveEdit = async (apiaryId: string) => {
     if (!editState.name.trim()) return;
@@ -67,6 +78,11 @@ export default function ManageApiariesModal({
       if (!Number.isNaN(altitud)) updates.altitud = altitud;
     } else {
       updates.altitud = undefined;
+    }
+
+    if (editState.hiveTypes.length) {
+      updates.hiveTypes = editState.hiveTypes;
+      updates.hiveType = editState.hiveTypes[0];
     }
 
     setBusyId(apiaryId);
@@ -176,6 +192,33 @@ export default function ManageApiariesModal({
                                   onChange={(e) => setEditState((s) => ({ ...s, altitud: e.target.value }))}
                                   className="w-full rounded-lg border border-line bg-ink px-3 py-2 text-sm text-cream placeholder:text-husk/60 focus:border-honey/70"
                                 />
+                              <div>
+                                <label className="block text-xs font-mono uppercase tracking-widest text-husk mb-1.5">
+                                  Tipos de colmena (elige uno o más)
+                                </label>
+                                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                                  {HIVE_TYPE_OPTIONS.map((opt) => (
+                                    <button
+                                      key={opt.value}
+                                      type="button"
+                                      onClick={() => toggleHiveType(opt.value)}
+                                      aria-pressed={editState.hiveTypes.includes(opt.value)}
+                                      className={`flex items-start rounded-xl border px-4 py-2.5 text-left transition-colors ${
+                                        editState.hiveTypes.includes(opt.value)
+                                          ? 'border-honey bg-honey/15'
+                                          : 'border-line bg-ink hover:border-honey/40'
+                                      }`}
+                                    >
+                                      <span
+                                        className={`font-display text-sm font-bold ${
+                                          editState.hiveTypes.includes(opt.value) ? 'text-honey' : 'text-cream'
+                                        }`}
+                                      >
+                                        {opt.label}
+                                      </span>
+                                    </button>
+                                  ))}
+                                </div>
                               </div>
                               <div className="flex gap-2 pt-1">
                                 <button

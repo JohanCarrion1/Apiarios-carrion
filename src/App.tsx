@@ -1342,6 +1342,7 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
       hasQueen: true,
       queenInfo: { origin: 'criada', introducedAt: fec.fechaPuesta || now.slice(0, 10) },
       notes: [fec.notes, `Promovido desde fecundador ${fec.code}`].filter(Boolean).join('\n') || undefined,
+      hiveType: fec.hiveType || (apiaryHiveTypes.length ? hiveTypeLabel(apiaryHiveTypes[0]) : undefined),
       entityType: 'nucleo',
       createdAt: now,
       updatedAt: now,
@@ -2088,6 +2089,7 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
         ]
           .filter(Boolean)
           .join('\n') || undefined,
+      hiveType: apiaryHiveTypes.length ? hiveTypeLabel(apiaryHiveTypes[0]) : undefined,
       entityType: 'nucleo',
       createdAt: now,
       updatedAt: now,
@@ -2199,6 +2201,7 @@ queenAlerts={{
                 <HivesSection
                   hives={hives}
                   nuclei={nuclei}
+                  apiaryHiveTypes={apiaryHiveTypes}
                   focusAnchor={focusAnchor}
                   polinizacionCodes={polinizacionCodes}
                   onAnchorConsumed={consumeAnchor}
@@ -2438,6 +2441,7 @@ queenAlerts={{
                   userId={user?.uid ?? ''}
                   apiaryName={apiaryName}
                   apiaryLocation={apiaryLocation}
+                  apiaryHiveTypes={apiaryHiveTypes}
                   hives={hives}
                   nuclei={nuclei}
                   fecundadores={fecundadores}
@@ -2620,4 +2624,5 @@ queenAlerts={{
     </div>
   );
 }
+
 

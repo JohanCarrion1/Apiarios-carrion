@@ -12,7 +12,7 @@ import type { FloweringEntry } from '../types/reminders';
 import type { InventoryItem } from '../types/inventory';
 
 export interface DatosApp {
-  apiario: { nombre: string; ubicacion: string; temporada: string };
+  apiario: { nombre: string; ubicacion: string; temporada: string; tipos?: string[] };
   hives: Hive[];
   nuclei: Hive[];
   fecundadores: Fecundador[];
@@ -90,6 +90,7 @@ export function construirContextoGlobal(d: DatosApp, ahora: Date = new Date()): 
       d.apiario.ubicacion
     }. Temporada: ${d.apiario.temporada}`
   );
+  if (d.apiario.tipos?.length) out.push(`TIPOS DE COLMENA DEL APIARIO: ${d.apiario.tipos.join(' + ')}`);
 
   // --- Resumen general -----------------------------------------------------
   const porEstado = new Map<string, number>();
@@ -130,7 +131,7 @@ export function construirContextoGlobal(d: DatosApp, ahora: Date = new Date()): 
     const tendencia =
       u && prev ? ` (varroa antes ${prev.varroa}% el ${dia(prev.date)})` : '';
     const dias = u ? Math.floor((hoy - ms(u.date)) / DIA) : null;
-    return `- ${h.code}${h.name ? ` "${h.name}"` : ''} [${tipo}, ${
+    return `- ${h.code}${h.name ? ` "${h.name}"` : ''} [${tipo}${h.hiveType ? ` ${h.hiveType}` : ''}, ${
       HIVE_STATUS_LABELS[h.status] ?? h.status
     }, ${reina}${equipo}] ${
       u ? `última inspección ${dias === 0 ? 'HOY' : `hace ${dias} d`}: ${lineaInspeccion(u)}${tendencia}` : 'sin inspecciones registradas'
@@ -162,7 +163,7 @@ export function construirContextoGlobal(d: DatosApp, ahora: Date = new Date()): 
             f.fechaPuesta ? `puesta ${dia(f.fechaPuesta)}` : '',
             f.proximaRevision ? `próxima revisión ${dia(f.proximaRevision)}` : '',
           ].filter(Boolean);
-          return `- ${f.code} [${f.estado === 'promovido' ? 'promovido a núcleo' : 'activo'}] reina: ${
+          return `- ${f.code} [${f.estado === 'promovido' ? 'promovido a núcleo' : 'activo'}${f.hiveType ? `, ${f.hiveType}` : ''}] reina: ${
             FECUNDADOR_STATE_LABELS[f.queenState]
           }${fechas.length ? `; ${fechas.join(', ')}` : ''}`;
         })
@@ -343,3 +344,4 @@ export function construirContextoGlobal(d: DatosApp, ahora: Date = new Date()): 
   const texto = out.join('\n\n');
   return texto.length > MAX_CHARS ? `${texto.slice(0, MAX_CHARS)}\n…(resumen recortado)` : texto;
 }
+
