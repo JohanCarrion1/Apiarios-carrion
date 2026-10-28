@@ -12,8 +12,8 @@ import {
   serverTimestamp,
   type QuerySnapshot,
 } from 'firebase/firestore';
-import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
-import { db, storage } from './firebase';
+import { db } from './firebase';
+import { uploadImage } from './cloudinary';
 import { sanitizeText } from '../utils/sanitize';
 import { isEmailAdmin } from './adminAccess';
 import { useAuth } from '../context/AuthContext';
@@ -81,16 +81,9 @@ export async function nextPedidoNumero(): Promise<string> {
   return `PED-${String(max + 1).padStart(3, '0')}`;
 }
 
-/** Sube el comprobante de pago a Storage y devuelve sus datos + URL pública. */
+/** Sube el comprobante de pago a Cloudinary (carpeta del usuario, por pedido) y devuelve sus datos + URL. */
 export async function subirComprobante(file: File, pedidoNumero: string): Promise<ComprobantePago> {
-  if (!storage) throw new Error('Firebase Storage no está disponible.');
-  const ts = Date.now();
-
-  const ext = file.type === 'image/png' ? 'png' : file.type === 'image/webp' ? 'webp' : 'jpg';
-  const path = `comprobantes/${pedidoNumero}/${ts}.${ext}`;
-  const storageRef = ref(storage, path);
-  await uploadBytes(storageRef, file, { contentType: file.type || 'image/jpeg' });
-  const url = await getDownloadURL(storageRef);
+  const url = await uploadImage(file, 'comprobantes', { unidad: pedidoNumero });
   return {
     url,
     nombre: nombreArchivo(file),
