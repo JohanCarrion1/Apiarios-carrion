@@ -14,7 +14,7 @@ import type {
   RecurringTask,
   FloweringEntry,
 } from '../types/reminders';
-import type { BreedingLot } from '../types/breeding';
+import { BREEDING_TYPE_LABELS, type BreedingLot } from '../types/breeding';
 
 const uid = () => Math.random().toString(36).slice(2, 11);
 
@@ -211,22 +211,22 @@ export function computeReminders({
   if (enabledKinds.breeding) {
     breedingLots.forEach((lot) => {
       if (lot.estado === 'perdidas' || lot.estado === 'aceptadas') return;
-      const lotTag = `lote ${lot.tipo}`;
+      const nombreLote = lot.nombre ?? `Lote ${BREEDING_TYPE_LABELS[lot.tipo] ?? lot.tipo}`;
 
       if (lot.estado === 'enRealeras') {
         push(
           'breeding',
           parseISO(lot.fechaEnjauladoEstimada),
-          `Enjaulado ${lotTag} de cría de reinas`,
-          `Lote ${lot.tipo} · donante ${hiveCode(lot.coloniaDonante) || lot.coloniaDonante || ''}`.trim()
+          `${nombreLote}: día de enjaulado`,
+          `${nombreLote} · donante ${hiveCode(lot.coloniaDonante) || lot.coloniaDonante || ''}`.trim()
         );
       }
       if (lot.estado === 'enRealeras' || lot.estado === 'enjauladas') {
         push(
           'breeding',
           parseISO(lot.fechaNacimientoEstimada),
-          `Nacimiento ${lotTag} de cría de reinas`,
-          `Nacimiento estimado del lote ${lot.tipo}`.trim()
+          `${nombreLote}: nacimiento de reinas`,
+          `Nacimiento estimado de ${nombreLote}`
         );
       }
       // Revisión de aceptación de celdas al día 3 del traslarve
@@ -234,7 +234,7 @@ export function computeReminders({
         push(
           'breeding',
           addDays(startOfDay(parseISO(lot.fechaInicio)), 3),
-          `Lote #${lot.id.slice(-6).toUpperCase()}: día de revisar aceptación de celdas`,
+          `${nombreLote}: día de revisar aceptación`,
           'A los 3 días del traslarve revisa cuántas celdas fueron aceptadas'
         );
       }
