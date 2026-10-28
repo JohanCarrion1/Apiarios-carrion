@@ -192,6 +192,7 @@ export default function ManageApiariesModal({
                                   onChange={(e) => setEditState((s) => ({ ...s, altitud: e.target.value }))}
                                   className="w-full rounded-lg border border-line bg-ink px-3 py-2 text-sm text-cream placeholder:text-husk/60 focus:border-honey/70"
                                 />
+                              </div>
                               <div>
                                 <label className="block text-xs font-mono uppercase tracking-widest text-husk mb-1.5">
                                   Tipos de colmena (elige uno o más)
