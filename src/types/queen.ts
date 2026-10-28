@@ -1,4 +1,3 @@
-// Tipos de datos para el seguimiento de reinas
 
 export type QueenOrigin = 'propia' | 'comprada' | 'lote';
 
@@ -11,7 +10,7 @@ export type QueenChangeReason = 'perdida' | 'recambio' | 'enjambrazon';
 export interface Queen {
   id: string;
   hiveId: string;
-  fechaNacimiento: string; // 'yyyy-MM-dd'
+  fechaNacimiento: string;
   origen: QueenOrigin;
   loteId?: string;
   colorAño: QueenYearColor;
@@ -81,7 +80,6 @@ export const QUEEN_CHANGE_REASON_LABELS: Record<QueenChangeReason, string> = {
   enjambrazon: 'Enjambrazón',
 };
 
-// Código de color por año (convención europea: 0/5 azul, 1/6 blanco, 2/7 amarillo, 3/8 rojo, 4/9 verde)
 export function queenColorForYear(year: number): QueenYearColor {
   const map: QueenYearColor[] = ['azul', 'blanco', 'amarillo', 'rojo', 'verde'];
   return map[Math.abs(year) % 5];
@@ -93,7 +91,6 @@ export interface QueenAge {
   totalDias: number;
 }
 
-// Edad calculada automáticamente a partir de la fecha de nacimiento
 export function getQueenAge(queen: Queen, now: Date = new Date()): QueenAge {
   const birth = new Date(queen.fechaNacimiento + 'T00:00:00');
   const totalDias = Math.max(0, Math.floor((now.getTime() - birth.getTime()) / 86400000));
@@ -104,7 +101,6 @@ export function getQueenAge(queen: Queen, now: Date = new Date()): QueenAge {
   };
 }
 
-// Alertas visuales según la edad de la reina
 export function getQueenAlert(
   queen: Queen,
   now: Date = new Date()

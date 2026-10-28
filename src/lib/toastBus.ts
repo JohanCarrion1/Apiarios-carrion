@@ -34,7 +34,6 @@ export function emitGlobalToast(
   return toast.id;
 }
 
-/** Suscribe un host (o emisor) a los toasts globales. Devuelve el unsubscribe. */
 export function subscribeGlobalToasts(fn: Listener): () => void {
   listeners.add(fn);
   return () => {

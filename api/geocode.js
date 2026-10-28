@@ -9,11 +9,9 @@ const MAPBOX_REVERSE = (lng, lat, token) =>
     token
   )}&language=es&limit=1&types=address,place,locality,neighborhood,region,country`;
 
-/** Construye una dirección legible a partir de features de Mapbox. */
 function direccionDesdeFeatures(features) {
   if (!Array.isArray(features) || features.length === 0) return null;
   const f = features[0];
-  // place_name ya viene localizado (language=es) y es la forma más natural.
   if (f.place_name) return String(f.place_name);
   if (f.text) return String(f.text);
   return null;
@@ -77,7 +75,6 @@ export default async function handler(req, res) {
       address,
       lat,
       lng,
-      // Datos útiles por si el cliente quiere más detalle
       place_name: data.features?.[0]?.place_name,
       place_type: data.features?.[0]?.place_type,
     });

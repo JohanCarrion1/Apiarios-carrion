@@ -117,7 +117,6 @@ export async function addInspection(inspection: Omit<Inspection, 'id' | 'created
     return null
   }
 
-  // Actualizar fecha de última inspección de la colmena
   if (data) {
     await updateHive(inspection.hive_id, {
       last_inspection_date: inspection.inspection_date

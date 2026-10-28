@@ -8,20 +8,17 @@ export function useStorageKeys() {
 
   const userId = user?.uid || null;
 
-  // Claves globales del usuario (independientes del apiario)
   const getUserKey = (key: string): string => {
     if (!userId) return entityKey(key);
     return entityKey(key, { userId });
   };
 
-  // Claves específicas del apiario activo
   const getApiaryKey = (key: string): string => {
     if (!userId) return entityKey(key);
     if (!activeApiaryId) return entityKey(key);
     return entityKey(key, { userId, apiaryId: activeApiaryId });
   };
 
-  // Verificar si hay un apiario activo
   const hasActiveApiary = (): boolean => {
     return userId !== null && activeApiaryId !== null;
   };

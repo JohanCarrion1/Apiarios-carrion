@@ -162,7 +162,6 @@ export default function BreedingDetail({ lot, hives, nuclei, breedingLots = [], 
           </div>
         )}
 
-        { }
         <div className="grid grid-cols-2 gap-3 mb-5">
           <div className="card p-3">
             <p className="text-[10px] font-mono uppercase tracking-wider text-husk mb-1">Portacúpulas</p>
@@ -306,7 +305,6 @@ export default function BreedingDetail({ lot, hives, nuclei, breedingLots = [], 
           </div>
         )}
 
-        { }
         {lot.notas && (
           <div className="mb-5">
             <p className="text-[10px] font-mono uppercase tracking-wider text-husk mb-1">Notas</p>
@@ -314,14 +312,12 @@ export default function BreedingDetail({ lot, hives, nuclei, breedingLots = [], 
           </div>
         )}
 
-        { }
         {lot.aiAnalysis && (
           <div className="mb-5">
             <AnalisisIA analisis={lot.aiAnalysis} titulo="Análisis de las fotos del lote" />
           </div>
         )}
 
-        { }
         <div className="mb-5">
           <PhotoUploader
             photos={lot.fotos || []}
@@ -406,7 +402,6 @@ export default function BreedingDetail({ lot, hives, nuclei, breedingLots = [], 
           </div>
         )}
 
-        { }
         {showDeleteConfirm && createPortal(
           <motion.div
             variants={backdropVariants}

@@ -10,7 +10,6 @@ import { normalizeProductImageUrl } from './cloudinary';
 let versionLocal = 0;
 let subidasEnCurso = 0;
 
-/** True mientras haya una subida al servidor sin terminar (no conviene leer del servidor entonces). */
 export const hayCambiosEnVuelo = (): boolean => subidasEnCurso > 0;
 
 const pushToCloud = (products: StoreProduct[]): void => {
@@ -51,13 +50,11 @@ const pushToCloud = (products: StoreProduct[]): void => {
     });
 };
 
-/** Evento que informa si el último guardado llegó a la nube (admin lo muestra). */
 export const PRODUCTS_SYNC_EVENT = 'products-sync';
 const emitSync = (detail: { ok: boolean; message?: string }): void => {
   try {
     if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(PRODUCTS_SYNC_EVENT, { detail }));
   } catch {
-    /* noop */
   }
 };
 
@@ -67,7 +64,6 @@ const setUnsynced = (v: boolean): void => {
     if (v) localStorage.setItem(UNSYNCED_KEY, '1');
     else localStorage.removeItem(UNSYNCED_KEY);
   } catch {
-    /* noop */
   }
 };
 export const hasUnsyncedChanges = (): boolean => {
@@ -78,15 +74,12 @@ export const hasUnsyncedChanges = (): boolean => {
   }
 };
 
-/** Clave única del catálogo: compatida por admin y tienda. */
 export const STORAGE_KEY = 'apiarios_carrion_products_v1';
 
-/** Evento lanzado cada vez que se guarda el catálogo (admin → tienda). */
 export const PRODUCTS_CHANGED_EVENT = 'products-changed';
 
 export const PRODUCTS_QUOTA_EVENT = 'products-quota-warning';
 
-/** Clave legada del catálogo global del panel admin (migración one-shot). */
 const LEGACY_ADMIN_KEY = 'panal_v1_admin_products';
 
 export const clearProductsCache = (): void => {
@@ -101,26 +94,19 @@ export const clearProductsCache = (): void => {
     try {
       localStorage.removeItem(key);
     } catch {
-      /* noop */
     }
   }
   console.log(`🧹 [PRODUCTS] Caché del catálogo limpiada (${doomed.length} claves)`);
   window.dispatchEvent(new CustomEvent(PRODUCTS_CHANGED_EVENT, { detail: { products: [] } }));
 };
 
-/** Los 22 productos iniciales con sus imágenes por defecto. */
 export const SEED_PRODUCTS: StoreProduct[] = STORE_SEED_PRODUCTS.map((p) => ({ ...p }));
 
-/** Emoji de reemplazo si la imagen falla (fallback en las tarjetas). */
-
-/** Umbral del catálogo en localStorage: si se supera se limpian los base64. */
 export const MAX_STORAGE_MB = 4;
 
-/** Tamaño máximo de una imagen base64 comprimida (500KB). */
 export const MAX_BASE64_KB = 500;
 const MAX_BASE64_BYTES = MAX_BASE64_KB * 1024;
 
-/** True si la imagen es base64 (ocupa ~4/3 de sus caracteres en localStorage). */
 export const isBase64Image = (url: string | null | undefined): boolean =>
   typeof url === 'string' && /^data:image\//i.test(url.trim());
 
@@ -132,11 +118,9 @@ const truncateImage = (url?: string | null): string => {
   return img.startsWith('data:') ? `${img.substring(0, 60)}…` : `${img.substring(0, 60)}…`;
 };
 
-/** Valida que imageUrl no sea null/undefined antes de guardar. */
 export const isValidImageUrl = (url: string | null | undefined): boolean =>
   typeof url === 'string' && url.trim().length > 0;
 
-/** Tamaño en MB que ocuparía el catálogo en localStorage (debugging). */
 export const getProductsStorageSizeMB = (products: StoreProduct[]): number => {
   try {
     return new Blob([JSON.stringify(products)]).size / (1024 * 1024);
@@ -145,7 +129,6 @@ export const getProductsStorageSizeMB = (products: StoreProduct[]): number => {
   }
 };
 
-/** Tamaño en MB del catálogo ACTUALMENTE guardado en localStorage. */
 export const getStoredCatalogSizeMB = (): number => {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -198,7 +181,6 @@ export const saveAll = (products: StoreProduct[]): StoreProduct[] => {
       : '',
   }));
 
-  // (6) Validación de tamaño antes de guardar (máx 4MB).
   let sizeMB = getProductsStorageSizeMB(clean);
   if (sizeMB > MAX_STORAGE_MB) {
     console.warn(`🧹 localStorage excede ${MAX_STORAGE_MB}MB, limpiando...`);
@@ -215,7 +197,6 @@ export const saveAll = (products: StoreProduct[]): StoreProduct[] => {
     notifyChanged(clean);
     return clean;
   } catch (error) {
-    // (1) Quota exceeded: limpiar TODAS las imágenes base64 y re-guardar.
     console.warn('⚠️ localStorage lleno, limpiando imágenes base64...');
     const cleaned = clearBase64Images(clean);
     localStorage.setItem(STORAGE_KEY, JSON.stringify(cleaned));
@@ -260,7 +241,6 @@ const migrateLegacy = (): StoreProduct[] | null => {
               break;
             }
           } catch {
-            /* probar la siguiente clave */
           }
         }
       }
@@ -306,7 +286,6 @@ export const getAll = (): StoreProduct[] => {
           saveAll(sanitized);
           return sanitized;
         }
-        // (2) Limpieza preventiva al iniciar si el catálogo guardado excede 4MB.
         const storedMB = getStoredCatalogSizeMB();
         if (storedMB > MAX_STORAGE_MB) {
           console.warn(`🧹 localStorage excede ${MAX_STORAGE_MB}MB, limpiando...`);
@@ -375,7 +354,6 @@ export const add = (product: StoreProduct): StoreProduct => {
   return persisted;
 };
 
-/** Elimina un producto por id y persiste. Devuelve el catálogo guardado. */
 export const deleteProduct = (id: string): StoreProduct[] => deleteProductSync(id).catalogo;
 
 export const deleteProductSync = (id: string): { catalogo: StoreProduct[]; nube: Promise<boolean> } => {
@@ -393,7 +371,6 @@ export const deleteProductSync = (id: string): { catalogo: StoreProduct[]; nube:
   return { catalogo: saved, nube };
 };
 
-/** Resetea el catálogo a los 22 productos semilla (con confirmación del llamador). */
 export const reset = (): StoreProduct[] => {
   const seeded = SEED_PRODUCTS.map((p) => ({ ...p }));
   console.log(`♻️ [PRODUCTS] Reset a semilla: ${seeded.length} productos`);
@@ -402,10 +379,6 @@ export const reset = (): StoreProduct[] => {
   return saved;
 };
 
-/**
- * Mezcla el catálogo del servidor con el local: por producto gana la versión editada más tarde,
- * así una lectura nunca borra un cambio que aún no terminó de subirse.
- */
 export const mezclarCatalogos = (local: StoreProduct[], remoto: StoreProduct[]): { lista: StoreProduct[]; localGana: boolean } => {
   const pendiente = hasUnsyncedChanges() || hayCambiosEnVuelo();
   const porId = new Map(local.map((p) => [p.id, p]));
@@ -452,7 +425,6 @@ export const refreshFromCloud = async (): Promise<boolean> => {
   return true;
 };
 
-/** Suscribirse a cambios del catálogo ('products-changed'). Devuelve unsubscribe. */
 export const onProductsChanged = (listener: (products: StoreProduct[]) => void): (() => void) => {
   if (typeof window === 'undefined') return () => undefined;
   const handler = (e: Event) => {
@@ -470,7 +442,6 @@ export const compressImage = (file: File, maxWidth = 400, quality = 0.5): Promis
     reader.onload = () => {
       const originalDataUrl = reader.result as string;
 
-      // Ya cabe: se conserva tal cual sin degradar calidad.
       if (originalDataUrl.length * 0.75 <= MAX_BASE64_BYTES) {
         resolve(originalDataUrl);
         return;

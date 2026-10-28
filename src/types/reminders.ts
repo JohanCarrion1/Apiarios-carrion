@@ -1,4 +1,3 @@
-// Tipos para el sistema de recordatorios, tareas recurrentes y calendario de floración
 
 export type ReminderKind =
   | 'inspection'
@@ -14,10 +13,10 @@ export interface Reminder {
   kind: ReminderKind;
   title: string;
   description?: string;
-  date: string; // ISO string
-  daysLeft: number; // 0 = hoy, 1 = mañana, n = en n días
-  label: string; // "Hoy", "Mañana", "En X días"
-  dateKey: string; // yyyy-MM-dd
+  date: string;
+  daysLeft: number;
+  label: string;
+  dateKey: string;
   apiaryName?: string;
   eventId?: string;
   read?: boolean;
@@ -34,13 +33,13 @@ export const REMINDER_KIND_LABELS: Record<ReminderKind, string> = {
 };
 
 export const REMINDER_COLORS: Record<ReminderKind, string> = {
-  inspection: '#93cc68', // verde
-  harvest: '#ffa90a', // ámbar
-  treatment: '#f4552b', // rojo
-  task: '#c987c3', // púrpura
-  breeding: '#c987c3', // púrpura
-  flowering: '#4ade80', // verde claro
-  recurring: '#f97316', // naranja
+  inspection: '#93cc68',
+  harvest: '#ffa90a',
+  treatment: '#f4552b',
+  task: '#c987c3',
+  breeding: '#c987c3',
+  flowering: '#4ade80',
+  recurring: '#f97316',
 };
 
 export const REMINDER_ICONS: Record<ReminderKind, string> = {
@@ -60,10 +59,10 @@ export interface RecurringTask {
   title: string;
   description?: string;
   frequency: RecurringTaskFrequency;
-  intervalDays: number; // 7, 3, 21, 30 (mensual)...
-  season?: 'all' | 'winter'; // "Alimentar cada 3 días en invierno"
-  startDate: string; // ISO date (inicio)
-  materializeAll: boolean; // true = "Crear todas las instancias futuras", false = "Solo la próxima"
+  intervalDays: number;
+  season?: 'all' | 'winter';
+  startDate: string;
+  materializeAll: boolean;
   active: boolean;
   createdAt: string;
 }
@@ -82,9 +81,9 @@ export interface FloweringEntry {
   id: string;
   apiaryId: string;
   apiaryName: string;
-  species: string; // "Eucalipto", "Romero", "Laurel"
-  startMonth: number; // 1-12 (enero = 1)
-  endMonth: number; // 1-12
+  species: string;
+  startMonth: number;
+  endMonth: number;
   notes?: string;
   color: string;
   active: boolean;
@@ -101,7 +100,6 @@ export interface FloweringEntryDraft {
   color: string;
 }
 
-// Plantillas de floración del documento CALENDARIO.md
 export const FLOWERING_PRESETS = [
   { species: 'Eucalipto', startMonth: 2, endMonth: 3, apiaryName: 'Huaraz', color: '#4ade80' },
   { species: 'Romero', startMonth: 5, endMonth: 6, apiaryName: 'Huaraz', color: '#93cc68' },

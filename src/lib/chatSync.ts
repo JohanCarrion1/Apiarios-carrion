@@ -1,6 +1,5 @@
 
 
-/** Tope del historial en la nube (el documento admite 1 MiB y lleva más campos). */
 const MAX_BYTES_NUBE = 600 * 1024;
 
 interface MsgNube {
@@ -27,7 +26,6 @@ const esDataUrl = (s: unknown): boolean => typeof s === 'string' && s.startsWith
 
 export function prepararChatsParaNube<T>(estado: T): T {
   if (!estado || typeof estado !== 'object') return estado;
-  // El viaje por JSON elimina todos los `undefined` anidados.
   const copia = JSON.parse(JSON.stringify(estado)) as EstadoNube;
   const convs = Array.isArray(copia.conversaciones) ? copia.conversaciones : [];
 
@@ -56,7 +54,6 @@ export function prepararChatsParaNube<T>(estado: T): T {
     convs.splice(idx, 1);
   }
 
-  // Una sola conversación enorme: se recortan sus mensajes más antiguos.
   const activa = convs.find((c) => c.id === copia.activaId) ?? convs[0];
   while (activa && bytes(copia) > MAX_BYTES_NUBE && (activa.mensajes?.length ?? 0) > 2) {
     activa.mensajes!.shift();

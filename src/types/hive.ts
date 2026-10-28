@@ -1,4 +1,3 @@
-// Tipos de datos para la aplicación
 import type { PhotoData } from '../services/photos';
 
 export type HiveStatus = 'saludable' | 'revision' | 'alerta' | 'sin_reina';
@@ -13,8 +12,8 @@ export type BroodPattern = 'uniforme' | 'fallada' | 'zanganera';
 
 export interface QueenInfo {
   origin?: QueenInfoOrigin;
-  introducedAt?: string; // fecha ISO 'yyyy-MM-dd'
-  mark?: string; // color/marca de la reina
+  introducedAt?: string;
+  mark?: string;
 }
 
 export interface Hive {
@@ -25,31 +24,27 @@ export interface Hive {
   queenYear?: number;
   queenMarkColor?: QueenMarkColor;
   status: HiveStatus;
-  hasQueen?: boolean; // true = tiene reina; false = huérfana (sin reina)
-  queenInfo?: QueenInfo; // datos opcionales de la reina actual
+  hasQueen?: boolean;
+  queenInfo?: QueenInfo;
   notes?: string;
-  entityType?: EntityType; // 'colmena' por defecto si no existe
+  entityType?: EntityType;
   fotos?: PhotoData[];
-  // Datos de instalación (opcionales)
-  hiveType?: string; // tipo de caja: Langstroth, Dadant, Layens…
-  colonyOrigin?: string; // cómo llegó la colonia: enjambre, división, compra…
-  installedAt?: string; // fecha de instalación (YYYY-MM-DD)
-  entranceFacing?: string; // orientación de la piquera: N, NE, E…
+  hiveType?: string;
+  colonyOrigin?: string;
+  installedAt?: string;
+  entranceFacing?: string;
   createdAt: string;
   updatedAt: string;
-  // Campos de transferencia entre apiarios
   apiario?: string;
   apiario_original?: string;
   transferida?: boolean;
   fecha_transferencia?: string;
   motivo_transferencia?: string;
-  // Equipamiento de la colmena (solo colmenas)
   equipamiento?: Equipamiento;
 }
 
-/** Equipamiento instalado en una colmena. */
 export interface Equipamiento {
-  alzas: number; // cantidad de alzas instaladas
+  alzas: number;
   rejillaExcluidora: boolean;
   alimentador: boolean;
   trampaPolen: boolean;
@@ -66,18 +61,15 @@ export const EMPTY_EQUIPAMIENTO: Equipamiento = {
   colectorApitoxina: false,
 };
 
-/** Devuelve el equipamiento con valores por defecto para una colmena sin datos previos. */
 export const getEquipamiento = (hive: Hive): Equipamiento => ({
   ...EMPTY_EQUIPAMIENTO,
   ...(hive.equipamiento || {}),
 });
 
-// Función helper para obtener el tipo de entidad
 export const getEntityType = (hive: Hive): EntityType => {
   return hive.entityType || 'colmena';
 };
 
-// Función helper para verificar si es un núcleo
 export const isNucleus = (hive: Hive): boolean => {
   return getEntityType(hive) === 'nucleo';
 };
@@ -93,7 +85,7 @@ export const QUEEN_INFO_ORIGIN_LABELS: Record<QueenInfoOrigin, string> = {
 export interface Inspection {
   id: string;
   hiveId: string;
-  entityType?: EntityType; // 'colmena' por defecto si no existe
+  entityType?: EntityType;
   date: string;
   queenSeen: boolean;
   brood: number;
@@ -102,24 +94,23 @@ export interface Inspection {
   calm: 1 | 2 | 3;
   note: string;
   fotos?: PhotoData[];
-  photos?: string[]; // URLs de Firebase Storage
-  // Recolección avanzada del "Parte de colmena"
-  framesMounted?: number; // Cuadros montados (Total) del nido
-  framesWorked?: number; // Cuadros trabajados (con panal construido a lo largo del año)
-  framesWithBees?: number; // Cuadros con abejas (cubiertos de abejas ahora): define la fuerza de la colonia
-  broodPattern?: BroodPattern; // Patrón de postura (uniforme | fallada | zanganera)
-  hasSupers?: boolean; // ¿Tiene sobre-nido / alza?
-  aiAnalysis?: import('./aiAnalysis').AnalisisFotos; // Análisis automático de las fotos (IA)
-  honeyArc?: boolean; // Reserva de miel en arco (sobre la cría): evita la alerta con 0 cuadros de miel
+  photos?: string[];
+  framesMounted?: number;
+  framesWorked?: number;
+  framesWithBees?: number;
+  broodPattern?: BroodPattern;
+  hasSupers?: boolean;
+  aiAnalysis?: import('./aiAnalysis').AnalisisFotos;
+  honeyArc?: boolean;
 }
 
 export interface Treatment {
   id: string;
-  hiveId: string; // id de colmena/núcleo, o 'apiario' para todo el apiario
+  hiveId: string;
   product: string;
   dose?: string;
-  startDate: string; // YYYY-MM-DD
-  endDate?: string; // YYYY-MM-DD (si falta, se toma el propio inicio)
+  startDate: string;
+  endDate?: string;
   waitingDays: number;
   notes?: string;
   createdAt: string;
@@ -181,16 +172,16 @@ export const STATUS_COLORS: Record<HiveStatus, string> = {
 };
 
 export const ENTITY_BORDER_COLORS: Record<'colmena' | 'nucleo' | 'fecundador', string> = {
-  colmena: '#E9B44C', // dorado (ámbar miel)
-  nucleo: '#C98A4B', // cobre (cera/bronce)
-  fecundador: '#B794D9', // lila suave (reina/cría)
+  colmena: '#E9B44C',
+  nucleo: '#C98A4B',
+  fecundador: '#B794D9',
 };
 
 export const STATUS_HALO_COLORS: Record<HiveStatus, string> = {
   saludable: 'transparent',
-  revision: '#F5A623', // ámbar
-  alerta: '#E2694A', // rojo
-  sin_reina: '#B794D9', // morado lila
+  revision: '#F5A623',
+  alerta: '#E2694A',
+  sin_reina: '#B794D9',
 };
 
 export const STATUS_META = STATUS_COLORS;

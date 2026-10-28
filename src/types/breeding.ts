@@ -12,26 +12,22 @@ export type BreedingStatus =
   | 'aceptadas'
   | 'perdidas';
 
-/** Registro de una etapa: cuántas pasaron, en qué fecha real y una nota opcional. */
 export interface EtapaRegistro {
   cantidad: number;
-  fecha: string; // ISO
+  fecha: string;
   notas?: string;
 }
 
 export type EstadoCelda = 'pendiente' | 'aceptada' | 'rechazada';
 
-/** Marco técnico del injerto: barras con portacúpulas y el estado de cada celda. */
 export interface MarcoInjerto {
   barras: number;
   celdasPorBarra: number;
-  /** Una entrada por celda, barra por barra (barras × celdasPorBarra). */
   estados: EstadoCelda[];
 }
 
 export interface BreedingLot {
   id: string;
-  /** Nombre legible: "Traslarve N" o "Sistema Nicot N". */
   nombre?: string;
   tipo: BreedingType;
   coloniaDonante: string;
@@ -48,7 +44,6 @@ export interface BreedingLot {
   fechaCreacion: string;
   estadoHistorial: { estado: BreedingStatus | 'aceptacion'; fecha: string; descripcion?: string }[];
 
-  /** Último análisis de IA de las fotos del lote y ids de las fotos ya analizadas. */
   aiAnalysis?: import('./aiAnalysis').AnalisisFotos;
   aiFotosAnalizadas?: string[];
   registros?: Partial<Record<'enjauladas' | 'nacidas' | 'fecundando' | 'aceptadas', EtapaRegistro>>;
@@ -97,7 +92,6 @@ export interface CuadernoEntry {
   text: string;
   type: 'inspection' | 'breeding' | 'general';
   breedingLotId?: string;
-  /** Nota libre del diario: categoría y colonia opcional. */
   categoria?: string;
   colonyId?: string;
 }

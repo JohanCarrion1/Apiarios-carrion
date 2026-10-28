@@ -207,7 +207,6 @@ export default function EventForm({
                 </div>
               )}
 
-              { }
               <div>
                 <label className="block text-sm font-medium text-cream mb-2">
                   Tipo de evento

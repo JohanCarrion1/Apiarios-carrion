@@ -117,7 +117,6 @@ test('reserva de miel: alerta solo con 0 cuadros de miel y sin reserva en arco',
 
 test('cría: el estado solo avanza registrando cada etapa con su conteo', () => {
   const base = { id: 'abc123xyz', tipo: 'Traslarve', cantidadPortacupulas: 26, estado: 'enRealeras', estadoHistorial: [{ estado: 'enRealeras', fecha: '2026-10-20T12:00:00.000Z' }] };
-  // Antes de registrar la aceptación NO se puede enjaular.
   let paso = pasoSiguiente(base);
   assert.equal(paso.id, 'aceptacion');
   assert.equal(paso.max, 26);
@@ -125,11 +124,10 @@ test('cría: el estado solo avanza registrando cada etapa con su conteo', () => 
   let r = registrarPaso(base, paso, 18, '2026-10-22T12:00:00.000Z');
   assert.equal(r.lot.estado, 'enRealeras');
   assert.equal(r.lot.acceptance.percentage, 69);
-  // Ahora toca enjaular, con tope = celdas aceptadas.
   paso = pasoSiguiente(r.lot);
   assert.equal(paso.id, 'enjauladas');
   assert.equal(paso.max, 18);
-  r = registrarPaso(r.lot, paso, 99, '2026-10-30T12:00:00.000Z'); // se recorta al tope
+  r = registrarPaso(r.lot, paso, 99, '2026-10-30T12:00:00.000Z');
   assert.equal(r.lot.estado, 'enjauladas');
   assert.equal(r.lot.registros.enjauladas.cantidad, 18);
   paso = pasoSiguiente(r.lot);
@@ -180,7 +178,6 @@ test('marco técnico: la aceptación sale de las celdas marcadas y se guarda en 
   assert.equal(r.lot.acceptance.acceptedCount, 15);
   assert.equal(r.lot.acceptance.percentage, 71);
   assert.deepEqual(r.lot.marco.estados, estados);
-  // Un arreglo del tamaño equivocado no pisa el marco.
   const r2 = registrarPaso(base, paso, 5, '2026-10-13T12:00:00.000Z', '', ['aceptada']);
   assert.equal(r2.lot.marco.estados.length, 21);
 });
@@ -268,7 +265,6 @@ test('asistente en equipo: consulta a varias IA y entrega una sola respuesta', a
   };
   const leer = (r) => r.data.candidates[0].content.parts[0].text;
   try {
-    // Solo texto: Gemini + MiMo + 3 Nemotron, y una llamada final para unir.
     configurar();
     simular();
     let r = await consultarEquipo(texto, ['g-clave']);
@@ -279,7 +275,6 @@ test('asistente en equipo: consulta a varias IA y entrega una sola respuesta', a
     assert.ok(union.cuerpo.includes('borrador gemini') && union.cuerpo.includes('borrador mimo'));
     assert.ok(union.cuerpo.includes('Eres un asistente apícola.'), 'conserva las reglas del asistente');
 
-    // Con fotos: solo las IA que ven imágenes (Gemini, MiMo y Nemotron VL) y la unión sin la imagen.
     simular();
     r = await consultarEquipo(conFoto, ['g-clave']);
     assert.equal(leer(r), 'RESPUESTA FINAL');
@@ -288,18 +283,15 @@ test('asistente en equipo: consulta a varias IA y entrega una sola respuesta', a
     assert.ok(!unionFoto.cuerpo.includes('AAAABASE64'), 'la unión no reenvía la imagen');
     assert.ok(unionFoto.cuerpo.includes('[foto adjunta]'));
 
-    // Una IA caída no rompe nada.
     simular({ mimo: 500 });
     r = await consultarEquipo(texto, ['g-clave']);
     assert.equal(leer(r), 'RESPUESTA FINAL');
 
-    // Si falla la unión, se entrega el borrador de Gemini.
     simular({ unionGemini: 500 });
     r = await consultarEquipo(texto, ['g-clave']);
     assert.equal(r.status, 200);
     assert.equal(leer(r), 'borrador gemini');
 
-    // Sin ninguna clave, error claro.
     for (const k of ['GEMINI_API_KEY', 'XIAOMI_API_KEY', 'OPENROUTER_API_KEY']) delete process.env[k];
     r = await consultarEquipo(texto, []);
     assert.equal(r.status, 500);

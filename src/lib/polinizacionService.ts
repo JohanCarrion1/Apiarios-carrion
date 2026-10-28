@@ -24,7 +24,6 @@ import { POLINIZACION_ESTADOS, polinizacionTotal } from '../types/polinizacion';
 
 export const POLINIZACION_COLLECTION = 'polinizacion';
 
-/** Valida los datos ANTES de enviarlos a Firestore. */
 function validarDatos(input: PolinizacionInput, userId: string): void {
   if (!userId) throw new Error('No se pudo determinar el usuario de la sesión.');
   if (!input.clienteNombre.trim()) throw new Error('El nombre del cliente es obligatorio.');
@@ -68,7 +67,6 @@ function buildData(input: PolinizacionInput, userId: string): Omit<ContratoPolin
   };
 }
 
-/** Siguiente id secuencial POL-001... POL-NNN calculado sobre los docs del usuario. */
 export async function nextPolinizacionId(userId: string): Promise<string> {
   if (!db) return 'POL-001';
   const snap = await getDocs(
@@ -82,7 +80,6 @@ export async function nextPolinizacionId(userId: string): Promise<string> {
   return `POL-${String(max + 1).padStart(3, '0')}`;
 }
 
-/** Guarda un contrato nuevo, o actualiza si ya existe (por id). */
 export async function savePolinizacion(
   userId: string,
   input: PolinizacionInput,
@@ -101,7 +98,6 @@ export async function savePolinizacion(
   return { id: finalId, ...data, saved: true };
 }
 
-/** Actualiza únicamente el estado del contrato. */
 export async function updatePolinizacionEstado(id: string, estado: PolinizacionEstado): Promise<void> {
   if (!db) return;
   await updateDoc(doc(db, POLINIZACION_COLLECTION, id), {
@@ -110,13 +106,11 @@ export async function updatePolinizacionEstado(id: string, estado: PolinizacionE
   });
 }
 
-/** Elimina un contrato. */
 export async function deletePolinizacion(id: string): Promise<void> {
   if (!db) return;
   await deleteDoc(doc(db, POLINIZACION_COLLECTION, id));
 }
 
-/** Hook con listener en tiempo real de los contratos del usuario. */
 export function usePolinizacion(
   userId?: string
 ): { contratos: ContratoPolinizacion[]; loading: boolean; error: string | null } {

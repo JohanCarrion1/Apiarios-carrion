@@ -201,7 +201,6 @@ export default function QueenForm({
             </div>
           )}
 
-          { }
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-mono uppercase tracking-wider text-husk mb-2">
@@ -254,7 +253,6 @@ export default function QueenForm({
             </div>
           )}
 
-          { }
           <div>
             <label className="block text-xs font-mono uppercase tracking-wider text-husk mb-2">
               Color del año

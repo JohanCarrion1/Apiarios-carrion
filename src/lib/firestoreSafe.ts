@@ -1,6 +1,5 @@
 
 
-/** Copia profunda sin `undefined` (los NaN/Infinity pasan a null). */
 export function sinUndefined<T>(valor: T): T {
   if (valor === undefined || valor === null) return valor;
   return JSON.parse(JSON.stringify(valor)) as T;
@@ -24,7 +23,6 @@ const guardar = (userId: string, lista: string[]): void => {
     if (lista.length) window.localStorage.setItem(claveStorage(userId), JSON.stringify(lista));
     else window.localStorage.removeItem(claveStorage(userId));
   } catch {
-    /* sin localStorage no hay marca: se comporta como antes */
   }
 };
 

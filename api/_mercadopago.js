@@ -8,7 +8,6 @@ export const env = (k) => String(process.env[k] || '').trim();
 
 export const mpConfigurado = () => env('MP_ACCESS_TOKEN').length > 0;
 
-/** URL pública del sitio (para back_urls y webhook). */
 export function siteUrl(req) {
   const fijo = env('SITE_URL').replace(/\/+$/, '');
   if (fijo) return fijo;
@@ -16,7 +15,6 @@ export function siteUrl(req) {
   return host ? `https://${host}` : '';
 }
 
-/** Lee el cuerpo JSON aunque llegue como texto. */
 export function leerJson(req) {
   let body = req.body;
   if (typeof body === 'string') {
@@ -25,7 +23,6 @@ export function leerJson(req) {
   return body && typeof body === 'object' ? body : null;
 }
 
-/** Convierte un valor tipado de la API REST de Firestore a JS. */
 export function valorFirestore(v) {
   if (!v || typeof v !== 'object') return undefined;
   if ('stringValue' in v) return v.stringValue;
@@ -49,7 +46,6 @@ const proyecto = () => env('VITE_FIREBASE_PROJECT_ID') || env('FIREBASE_PROJECT_
 const docUrl = (ruta) =>
   `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(proyecto())}/databases/(default)/documents/${ruta}`;
 
-/** Verifica el ID token de Firebase del cliente y devuelve su uid (o null). */
 export async function datosDelToken(idToken, fetchFn = fetch) {
   const key = env('VITE_FIREBASE_API_KEY') || env('FIREBASE_API_KEY');
   if (!idToken || !key) return null;
@@ -72,7 +68,6 @@ export async function uidDelToken(idToken, fetchFn = fetch) {
   return (await datosDelToken(idToken, fetchFn))?.uid || null;
 }
 
-/** Lee el pedido COMO el cliente (las reglas solo dejan al dueño o a un admin). */
 export async function leerPedido(numero, idToken, fetchFn = fetch) {
   const r = await fetchFn(docUrl(`pedidos/${encodeURIComponent(numero)}`), {
     headers: { Authorization: `Bearer ${idToken}` },
@@ -81,7 +76,6 @@ export async function leerPedido(numero, idToken, fetchFn = fetch) {
   return documentoFirestore(await r.json());
 }
 
-/** Lee un producto del catálogo (lectura pública). */
 export async function leerProducto(id, fetchFn = fetch) {
   const r = await fetchFn(docUrl(`products/${encodeURIComponent(id)}`));
   if (!r.ok) return null;
@@ -116,7 +110,6 @@ export async function itemsDesdeCatalogo(lineas, fetchFn = fetch) {
   return { items, total: Math.round(total * 100) / 100 };
 }
 
-/** Crea la preferencia de Checkout Pro. */
 export async function crearPreferencia({ items, pedido, numero, uid, base }, fetchFn = fetch) {
   const token = env('MP_ACCESS_TOKEN');
   const volver = (estado) => `${base}/tienda?mp=${estado}&pedido=${encodeURIComponent(numero)}`;
@@ -149,9 +142,8 @@ export async function crearPreferencia({ items, pedido, numero, uid, base }, fet
   return { id: data.id, url: (sandbox && data.sandbox_init_point) || data.init_point };
 }
 
-/** Valida la firma `x-signature` de las notificaciones (si hay clave secreta). */
 export function firmaValida({ secret, signature, requestId, dataId }) {
-  if (!secret) return true; // sin clave: se confía solo en la consulta directa a la API de MP
+  if (!secret) return true;
   if (!signature) return false;
   const partes = Object.fromEntries(
     String(signature).split(',').map((p) => p.trim().split('=').map((x) => x.trim()))
@@ -165,7 +157,6 @@ export function firmaValida({ secret, signature, requestId, dataId }) {
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 
-/** Consulta un pago a Mercado Pago (la fuente de verdad, no la notificación). */
 export async function leerPago(paymentId, fetchFn = fetch) {
   const r = await fetchFn(`${MP_API}/v1/payments/${encodeURIComponent(paymentId)}`, {
     headers: { Authorization: `Bearer ${env('MP_ACCESS_TOKEN')}` },
@@ -174,7 +165,6 @@ export async function leerPago(paymentId, fetchFn = fetch) {
   return r.json();
 }
 
-/** Firestore Admin (solo si hay cuenta de servicio). Devuelve null si no hay. */
 export async function firestoreAdmin() {
   const crudo = env('FIREBASE_SERVICE_ACCOUNT');
   if (!crudo) return null;

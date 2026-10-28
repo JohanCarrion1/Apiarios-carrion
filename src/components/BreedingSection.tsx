@@ -540,7 +540,6 @@ export default function BreedingSection({
                         {pasoSiguiente(lot)!.boton}
                       </motion.button>
                     )}
-                    { }
                     {lot.estado === 'aceptadas' && !hasQueenFromLot(lot.id) && (
                       <motion.button
                         onClick={() => {
@@ -554,7 +553,6 @@ export default function BreedingSection({
                         👑 Asignar a colmena
                       </motion.button>
                     )}
-                    { }
                     <motion.button
                       onClick={() => setConfirmDeleteLotId(lot.id)}
                       className="rounded-lg border border-coral/30 px-3 py-1.5 text-[11px] font-semibold text-coral hover:bg-coral/10"
@@ -584,7 +582,6 @@ export default function BreedingSection({
         </div>
       )}
 
-      { }
       <QueenChronology lots={breedingLots} />
 
       <div className="grid gap-3 sm:grid-cols-2">
@@ -673,7 +670,6 @@ export default function BreedingSection({
         </div>
       )}
 
-      { }
       <motion.button
         onClick={() => setShowForm(true)}
         className="fixed bottom-24 right-6 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-honey text-ink shadow-lg hover:bg-honeysoft"
@@ -753,7 +749,6 @@ export default function BreedingSection({
         );
       })()}
 
-      { }
       <AnimatePresence>
         {assignLotId && (
           <motion.div

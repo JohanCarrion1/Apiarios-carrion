@@ -260,7 +260,6 @@ export default function Login() {
             </motion.div>
           )}
 
-          { }
           {error && (
             <motion.div
               initial={{ opacity: 0, height: 0 }}
@@ -280,7 +279,6 @@ export default function Login() {
             </motion.div>
           )}
 
-          { }
           <div className="space-y-3 mb-6">
 
             <motion.button

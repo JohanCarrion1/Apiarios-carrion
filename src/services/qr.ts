@@ -2,7 +2,6 @@
 
 import type { Hive } from '../types/hive';
 
-/** Mínimo que un QR necesita de una entidad: id, código y (opcional) nombre. */
 export interface QrEntidad {
   id: string;
   code: string;
@@ -16,7 +15,6 @@ export interface UnidadQR {
   unidad: QrEntidad;
 }
 
-/** Enlace que se imprime en el QR. Abierto con la cámara del celular, entra a la app. */
 export function enlaceUnidad(hive: Pick<Hive, 'id' | 'code'>, origen?: string): string {
   const base = origen ?? (typeof window !== 'undefined' ? window.location.origin : '');
   return `${base}/dashboard?u=${encodeURIComponent(hive.id)}&c=${encodeURIComponent(hive.code)}`;
@@ -27,12 +25,10 @@ export function enlaceFecundador(fecundador: QrEntidad, origen?: string): string
   return `${base}/dashboard?f=${encodeURIComponent(fecundador.id)}&c=${encodeURIComponent(fecundador.code)}`;
 }
 
-/** Enlace correcto según el tipo de unidad, para generar QRs por lotes. */
 export function enlaceDeEntidad(entidad: QrEntidad, tipo: TipoUnidad, origen?: string): string {
   return tipo === 'fecundador' ? enlaceFecundador(entidad, origen) : enlaceUnidad(entidad, origen);
 }
 
-/** Saca `{id, code, fecundador}` de lo que lea el escáner: enlace de la app o un código suelto ("C-45"). */
 export function parsearQR(texto: string): { id?: string; code?: string; fecundador?: boolean } | null {
   const t = (texto ?? '').trim();
   if (!t) return null;
@@ -50,7 +46,6 @@ export function parsearQR(texto: string): { id?: string; code?: string; fecundad
     }
     return null;
   } catch {
-    // no es URL: se toma como código suelto
   }
   return /^[\w\-. ]{1,40}$/.test(t) ? { code: t } : null;
 }

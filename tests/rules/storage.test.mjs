@@ -18,14 +18,12 @@ before(async () => {
       .ref(`comprobantes/${CARRIL}/.warmup.jpg`)
       .put(archivo(1, 'image/jpeg'), { contentType: 'image/jpeg' });
   } catch {
-    /* primer intento denegado mientras carga el ruleset: intencional */
   }
 });
 after(async () => {
   await entorno.cleanup();
 });
 
-/** Blob en memoria del tamaño y mime pedidos. */
 function archivo(bytes, type) {
   return new Blob([new Uint8Array(bytes)], { type });
 }
@@ -39,7 +37,6 @@ function refDe(contexto, ruta) {
   return contexto.storage(BUCKET).ref(ruta);
 }
 
-/** Sube saltándose las reglas (para preparar casos de lectura/borrado). */
 function sembrarArchivo(ruta, blob, contentType) {
   return entorno.withSecurityRulesDisabled((ctx) =>
     ctx.storage(BUCKET).ref(ruta).put(blob, { contentType })

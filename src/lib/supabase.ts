@@ -5,7 +5,6 @@ const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || 'demo-key'
 
 export const supabase = createClient(supabaseUrl, supabaseAnonKey)
 
-// Tipos de base de datos
 export type Profile = {
   id: string
   email: string

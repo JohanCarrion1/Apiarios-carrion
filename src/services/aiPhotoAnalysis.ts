@@ -6,7 +6,6 @@ import type { AnalisisFotos, HallazgoIA, SeveridadHallazgo } from '../types/aiAn
 import { analisisAutoDisponible, registrarAnalisisAuto } from './aiUsage';
 import { emitAiAlert } from '../lib/aiAlertBus';
 
-/** Máximo de fotos por análisis: suficiente para ver la colonia sin disparar el peso. */
 export const MAX_FOTOS_ANALISIS = 4;
 
 const SYSTEM_PROMPT = `Eres ${ASISTENTE_NOMBRE}, el asistente de Apiarios Carrión (apicultura de altura, Andes peruanos, ~3000 msnm). Revisas fotos que el apicultor tomó al registrar una inspección o un lote de cría y avisas SOLO de lo que realmente se ve.
@@ -24,7 +23,6 @@ Responde SOLO con un JSON válido, sin texto extra ni bloques de código, con es
 
 const SEVERIDADES: SeveridadHallazgo[] = ['alta', 'media', 'baja'];
 
-/** Interpreta la respuesta del modelo. Tolera bloques ```json y texto alrededor. */
 export function interpretarAnalisis(texto: string, fotos: number, ahora: Date = new Date()): AnalisisFotos | null {
   const limpio = String(texto ?? '').replace(/```(?:json)?/gi, '').trim();
   const ini = limpio.indexOf('{');
@@ -62,24 +60,17 @@ export function interpretarAnalisis(texto: string, fotos: number, ahora: Date = 
   };
 }
 
-/** Hallazgos que merecen notificación (alta o media). */
 export const hallazgosParaAvisar = (a: AnalisisFotos | null | undefined): HallazgoIA[] =>
   (a?.hallazgos ?? []).filter((h) => h.severidad === 'alta' || h.severidad === 'media');
 
 export interface AnalisisParams {
-  /** Usuario, para el tope diario. */
   userId: string;
-  /** Qué se analiza, p. ej. "Colmena C-12", "Núcleo N-03", "Fecundador F-02", "Lote de cría N92LRP". */
   sujeto: string;
-  /** Datos registrados que ayudan a interpretar las fotos. */
   contexto: string;
-  /** URLs (Cloudinary) o data URLs. */
   fotos: string[];
-  /** Se llama con el motivo cuando la IA no pudo revisar las fotos. */
   alFallar?: (motivo: string) => void;
 }
 
-/** Analiza las fotos. Devuelve null si no hay fotos, se alcanzó el tope diario o la IA no respondió. */
 export async function analizarFotos(p: AnalisisParams): Promise<AnalisisFotos | null> {
   const fotos = p.fotos.filter(Boolean).slice(-MAX_FOTOS_ANALISIS);
   if (fotos.length === 0) return null;
@@ -100,7 +91,6 @@ export async function analizarFotos(p: AnalisisParams): Promise<AnalisisFotos | 
   }
 }
 
-/** Emite una notificación por el hallazgo más grave (si lo hay). */
 export function avisarHallazgos(
   idBase: string,
   sujeto: string,

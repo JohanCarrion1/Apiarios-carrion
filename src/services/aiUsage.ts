@@ -2,7 +2,6 @@
 
 export const MAX_CONSULTAS_DIA = 5;
 
-/** Fecha local en formato YYYY-MM-DD (no UTC, para que el corte sea a medianoche local). */
 export function fechaLocal(fecha: Date = new Date()): string {
   const y = fecha.getFullYear();
   const m = String(fecha.getMonth() + 1).padStart(2, '0');
@@ -14,7 +13,6 @@ function claveUsage(userId: string, fecha: Date = new Date()): string {
   return `ia_usage_${userId}_${fechaLocal(fecha)}`;
 }
 
-/** Consultas usadas hoy por el usuario (0 si no hay nada guardado). */
 export function getConsultasHoy(userId: string, fecha: Date = new Date()): number {
   if (!userId) return 0;
   try {
@@ -26,17 +24,14 @@ export function getConsultasHoy(userId: string, fecha: Date = new Date()): numbe
   }
 }
 
-/** Consultas restantes hoy. */
 export function getConsultasRestantes(userId: string, fecha: Date = new Date()): number {
   return Math.max(0, MAX_CONSULTAS_DIA - getConsultasHoy(userId, fecha));
 }
 
-/** ¿Se alcanzó el límite diario? */
 export function limiteAlcanzado(userId: string, fecha: Date = new Date()): boolean {
   return getConsultasHoy(userId, fecha) >= MAX_CONSULTAS_DIA;
 }
 
-/** Suma una consulta al contador del día y devuelve el total actualizado. */
 export function registrarConsulta(userId: string, fecha: Date = new Date()): number {
   if (!userId) return 0;
   const total = getConsultasHoy(userId, fecha) + 1;
@@ -49,7 +44,6 @@ export function registrarConsulta(userId: string, fecha: Date = new Date()): num
 
 let comprobarAdmin: () => boolean = () => false;
 
-/** La app indica aquí si el usuario actual es administrador (los administradores no tienen tope). */
 export const setAiAdminCheck = (fn: () => boolean): void => {
   comprobarAdmin = fn;
 };
@@ -77,6 +71,5 @@ export function registrarAnalisisAuto(userId: string, fecha: Date = new Date()):
   try {
     window.localStorage.setItem(claveAuto(userId, fecha), String(analisisAutoHoy(userId, fecha) + 1));
   } catch {
-    // sin localStorage el contador no persiste; el análisis sigue funcionando
   }
 }

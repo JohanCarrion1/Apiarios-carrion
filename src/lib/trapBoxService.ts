@@ -25,7 +25,6 @@ import {
 
 export const TRAPBOXES_COLLECTION = 'trapBoxes';
 
-/** Valida los datos ANTES de enviarlos a Firestore. */
 function validarDatos(input: TrapBoxInput, userId: string): void {
   if (!userId) throw new Error('No se pudo determinar el usuario de la sesión.');
   if (!input.name.trim()) throw new Error('El nombre del lugar es obligatorio.');
@@ -45,7 +44,6 @@ function validarDatos(input: TrapBoxInput, userId: string): void {
   }
 }
 
-/** Siguiente id secuencial TRP-001... TRP-NNN sobre los docs del usuario. */
 export async function nextTrapBoxId(userId: string): Promise<string> {
   if (!db) return 'TRP-001';
   const snap = await getDocs(
@@ -59,7 +57,6 @@ export async function nextTrapBoxId(userId: string): Promise<string> {
   return `TRP-${String(max + 1).padStart(3, '0')}`;
 }
 
-/** Crea una caja trampa nueva. Devuelve el documento materializado. */
 export async function addTrapBox(userId: string, input: TrapBoxInput): Promise<TrapBox> {
   if (!db) throw new Error('Firestore no está disponible.');
   validarDatos(input, userId);
@@ -89,7 +86,6 @@ export async function addTrapBox(userId: string, input: TrapBoxInput): Promise<T
   return { ...data, saved: true } as TrapBox;
 }
 
-/** Actualiza parcialmente una caja trampa. */
 export async function updateTrapBox(id: string, updates: Partial<TrapBox>): Promise<void> {
   if (!db) throw new Error('Firestore no está disponible.');
   const { id: _ignoreId, userId: _ignoreUser, createdAt: _ignoreCreated, ...rest } = updates;
@@ -99,13 +95,11 @@ export async function updateTrapBox(id: string, updates: Partial<TrapBox>): Prom
   });
 }
 
-/** Elimina una caja trampa. */
 export async function deleteTrapBox(id: string): Promise<void> {
   if (!db) return;
   await deleteDoc(doc(db, TRAPBOXES_COLLECTION, id));
 }
 
-/** Renueva el atrayente: última revisión hoy y próxima en 30 días. */
 export async function renewTrapBait(id: string): Promise<void> {
   if (!db) throw new Error('Firestore no está disponible.');
   await updateDoc(doc(db, TRAPBOXES_COLLECTION, id), {
@@ -115,7 +109,6 @@ export async function renewTrapBait(id: string): Promise<void> {
   });
 }
 
-/** Lectura puntual de las cajas de un apiario (para reportes / contadores). */
 export async function getTrapBoxesByApiary(userId: string, apiaryId?: string): Promise<TrapBox[]> {
   if (!db) return [];
   const snap = await getDocs(

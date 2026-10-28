@@ -9,11 +9,9 @@ const HTML_ESCAPE: Record<string, string> = {
   '`': '&#96;',
 };
 
-/** Escapa caracteres HTML sensibles (para render con innerHTML). */
 export const escapeHtml = (value: string): string =>
   value.replace(/[&<>"'`]/g, (c) => HTML_ESCAPE[c] ?? c);
 
-/** Elimina cualquier etiqueta HTML/script y colapsa espacios. */
 export const stripHtml = (value: string): string =>
   value.replace(/<[^>]*>/g, '').replace(/\s{2,}/g, ' ').trim();
 
@@ -22,12 +20,10 @@ export const sanitizeText = (value: unknown, maxLength = 500): string => {
   return stripHtml(value).slice(0, maxLength);
 };
 
-// Esquemas peligrosos que no deben llegar a un href/src/img.
 const UNSAFE_PROTOCOLS = /^\s*(javascript|vbscript|file):/i;
 
 const RASTER_DATAURL = /^data:image\/(?!svg)(?:[a-z0-9_.+-]+);base64,/i;
 
-/** URLs permitidas: http(s), relativas ('/'), '//' o data:image/* (base64 de la tienda). */
 export const sanitizeUrl = (value: unknown): string => {
   if (typeof value !== 'string') return '';
   const v = value.trim();

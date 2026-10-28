@@ -1,4 +1,3 @@
-// Tipos para eventos del calendario
 export type EventType = 'inspection' | 'harvest' | 'treatment' | 'task' | 'reminder' | 'custom';
 
 export type EventPriority = 'low' | 'medium' | 'high' | 'urgent';
@@ -14,23 +13,22 @@ export interface CalendarEvent {
   type: EventType;
   title: string;
   description?: string;
-  date: string; // ISO string
-  time?: string; // HH:mm
+  date: string;
+  time?: string;
   hiveId?: string;
   priority: EventPriority;
   completed: boolean;
   createdAt: string;
-  // Nuevas propiedades
-  color?: string; // Color personalizado
+  color?: string;
   recurrence?: {
     type: RecurrenceType;
-    interval?: number; // Para "custom": cada X días
-    endDate?: string; // Fecha límite de recurrencia
+    interval?: number;
+    endDate?: string;
   };
   reminders?: ReminderType[];
-  isRecurrentInstance?: boolean; // Si es una instancia de un evento recurrente
-  parentEventId?: string; // ID del evento padre si es recurrente
-  recurringTaskId?: string; // Si proviene de una tarea recurrente
+  isRecurrentInstance?: boolean;
+  parentEventId?: string;
+  recurringTaskId?: string;
 }
 
 export interface EventTemplate {
@@ -42,7 +40,6 @@ export interface EventTemplate {
   color?: string;
 }
 
-// Tipos para notificaciones
 export type NotificationType = 'inspection_reminder' | 'treatment' | 'alert' | 'harvest' | 'queen_alert' | 'stock_alert' | 'ia_alert';
 
 export interface Notification {
@@ -52,13 +49,11 @@ export interface Notification {
   description: string;
   hiveId?: string;
   eventId?: string;
-  /** Solo en alertas de IA: 'alta' se pinta en rojo, 'media' en ámbar. */
   severity?: 'alta' | 'media';
   read: boolean;
   createdAt: string;
 }
 
-// Configuración de notificaciones
 export interface NotificationSettings {
   inspectionReminders: boolean;
   treatments: boolean;
@@ -68,20 +63,17 @@ export interface NotificationSettings {
   soundEnabled: boolean;
 }
 
-// Colores para tipos de eventos
 export const EVENT_COLORS: Record<EventType, string> = {
-  inspection: '#93cc68', // verde
-  harvest: '#ffa90a', // ámbar
-  treatment: '#f4552b', // rojo
-  task: '#c987c3', // púrpura
-  reminder: '#6fa8dc', // azul
-  custom: '#ffa90a', // ámbar por defecto
+  inspection: '#93cc68',
+  harvest: '#ffa90a',
+  treatment: '#f4552b',
+  task: '#c987c3',
+  reminder: '#6fa8dc',
+  custom: '#ffa90a',
 };
 
-// Color naranja para eventos de recordatorio/tarea recurrente
 export const RECURRING_EVENT_COLOR = '#f97316';
 
-// Etiquetas para tipos de eventos
 export const EVENT_LABELS: Record<EventType, string> = {
   inspection: 'Inspección',
   harvest: 'Cosecha',
@@ -91,7 +83,6 @@ export const EVENT_LABELS: Record<EventType, string> = {
   custom: 'Personalizado',
 };
 
-// Etiquetas para prioridades
 export const PRIORITY_LABELS: Record<EventPriority, string> = {
   low: 'Baja',
   medium: 'Media',
@@ -99,7 +90,6 @@ export const PRIORITY_LABELS: Record<EventPriority, string> = {
   urgent: 'Urgente',
 };
 
-// Colores para prioridades
 export const PRIORITY_COLORS: Record<EventPriority, string> = {
   low: '#b19a68',
   medium: '#ffa90a',

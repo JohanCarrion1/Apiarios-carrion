@@ -132,7 +132,6 @@ export default function CalendarView({ events, onDateSelect, selectedDate }: Cal
                 />
               )}
 
-              { }
               {dayEvents.length > 0 && (
                 <div className="absolute bottom-1 left-1 right-1 flex justify-center gap-0.5">
                   {dayEvents.slice(0, 3).map((event, idx) => (

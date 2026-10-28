@@ -37,7 +37,6 @@ export default async function handler(req, res) {
     return;
   }
 
-  // Raster tiles 256px (estándar Leaflet)
   const url =
     `https://api.mapbox.com/styles/v1/${STYLE}/tiles/${z}/${x}/${y}` +
     `?access_token=${encodeURIComponent(token)}`;

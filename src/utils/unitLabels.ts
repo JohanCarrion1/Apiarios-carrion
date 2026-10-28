@@ -11,7 +11,6 @@ export function unitLabel(id?: string): string {
   return codigos.get(id) ?? id;
 }
 
-/** Cambia los ids internos que aparezcan en un texto por el código de la colmena, núcleo o fecundador. */
 export function humanizeIds(texto: string): string {
   return texto.replace(UUID, (id) => codigos.get(id.toLowerCase()) ?? codigos.get(id) ?? 'otra unidad');
 }

@@ -489,7 +489,6 @@ export default function FecundadoresSection({
                 </div>
               )}
 
-              { }
               {rows.map((row, ri) => (
                 <div
                   key={ri}
@@ -510,7 +509,6 @@ export default function FecundadoresSection({
         </>
       )}
 
-      { }
       {promoted.length > 0 && (
         <div>
           <p className="tick-label mb-3 flex items-center gap-2">
@@ -546,9 +544,6 @@ export default function FecundadoresSection({
         </div>
       )}
 
-      { }
-
-      { }
       <AnimatePresence>
         {showForm && (
           <FecundadorForm

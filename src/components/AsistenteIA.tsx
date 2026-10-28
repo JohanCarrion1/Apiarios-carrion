@@ -66,13 +66,10 @@ interface Props {
   fecundadores?: Fecundador[];
   inspections?: Inspection[];
   harvests?: Array<{ hiveId?: string; date?: string; honeyKg?: number }>;
-  /** Resto de datos de la app: el asistente los recibe todos como contexto global. */
   datos?: Omit<DatosApp, 'apiario' | 'hives' | 'nuclei' | 'fecundadores' | 'inspections' | 'harvests' | 'focoId' | 'weather' | 'basePrice' | 'annualGoal'>;
   onShowToast?: (title: string, desc?: string, type?: 'success' | 'error') => void;
-  /** Modo inmersivo: el chat ocupa toda la pantalla. */
   fullscreen?: boolean;
   onToggleFullscreen?: () => void;
-  /** Salir del asistente y volver al dashboard. */
   onExit?: () => void;
 }
 
@@ -87,17 +84,13 @@ interface ChatMsg {
 
 interface ImagenUI {
   url: string;
-  /** true si es una URL directa (Cloudinary): se envía sin convertir a base64. */
   esUrl: boolean;
   origen: 'camara' | 'galeria' | 'inspeccion';
-  /** URL en Cloudinary: es la que se guarda en el chat (y en la nube). */
   urlNube?: string;
-  /** true mientras la foto se sube a la nube. */
   subiendo?: boolean;
 }
 
 const MAX_ADJUNTOS = 3;
-/** Tope de fotos que se auto-adjuntan a un mensaje (control de tamaño/coste de la IA). */
 const MAX_FOTOS_AUTO = 15;
 const MAX_MENSAJES = 50;
 const MAX_IMAGEN_BYTES = 2 * 1024 * 1024;
@@ -113,7 +106,6 @@ const CHIPS: Array<{ emoji: string; label: string; texto: string }> = [
 
 const nuevoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
-/** Máximo de conversaciones guardadas por usuario. */
 const MAX_CONVERSACIONES = 25;
 
 interface Conversacion {
@@ -130,16 +122,13 @@ interface EstadoChat {
 }
 
 const avisoKey = (userId: string) => `ia_aviso_aceptado_${userId}`;
-// v2: todos arrancan en "En equipo" (varias IA juntas); elegir una sola IA es opcional.
 const proveedorKey = (userId: string) => `ia_proveedor_v2_${userId}`;
 
-/** IA elegida por el usuario, guardada en el dispositivo. */
 const leerProveedor = (userId: string): ProveedorIAId => {
   try {
     const v = window.localStorage.getItem(proveedorKey(userId));
     if (v && AI_PROVEEDORES.some((p) => p.id === v)) return v as ProveedorIAId;
   } catch {
-    /* sin localStorage se usa el predeterminado */
   }
   return AI_PROVEEDOR_PREDETERMINADO;
 };
@@ -152,10 +141,8 @@ const avisoYaAceptado = (userId: string): boolean => {
 };
 
 const convKey = (userId: string) => `ia_conversaciones_${userId}`;
-// Clave heredada (una sola conversación) solo para migrar datos antiguos.
 const chatKey = (userId: string) => `ia_chat_${userId}`;
 
-/** Título de una conversación: el primer mensaje del usuario, recortado. */
 const tituloDe = (msgs: ChatMsg[]): string => {
   const primero = msgs.find((m) => m.rol === 'user' && m.texto.trim());
   if (!primero) return 'Nueva conversación';
@@ -186,7 +173,6 @@ function cargarChat(userId: string): ChatMsg[] {
   }
 }
 
-/** Normaliza un objeto guardado a `EstadoChat`, descartando entradas inválidas. */
 function normalizarEstado(parsed: Partial<EstadoChat> | null): EstadoChat | null {
   const lista = Array.isArray(parsed?.conversaciones)
     ? parsed!.conversaciones.filter(
@@ -209,7 +195,6 @@ function cargarEstado(userId: string): EstadoChat {
       );
       if (actual) return actual;
     } catch {
-      /* datos corruptos: se intenta migrar o se regenera */
     }
     try {
       const raw = window.localStorage.getItem(convKey(userId));
@@ -218,7 +203,6 @@ function cargarEstado(userId: string): EstadoChat {
         if (heredado) return heredado;
       }
     } catch {
-      /* datos corruptos: se regenera */
     }
   }
   const chatUnico = cargarChat(userId);
@@ -245,7 +229,6 @@ const fechaFotos = (iso: string) => {
 const etiquetaTipo = (tipo: InspectionPhotoItem['unidadTipo']) =>
   tipo === 'colmena' ? 'Colmena' : tipo === 'nucleo' ? 'Núcleo' : 'Fecundador';
 
-/** Lee el archivo como data URL; si supera 2 MB, lo redimensiona a 1024 px. */
 async function procesarArchivo(file: File): Promise<string> {
   if (file.size > MAX_IMAGEN_BYTES) {
     return compressImage(file, MAX_LADO_PX, 0.8);
@@ -289,31 +272,25 @@ export default function AsistenteIA({
   const [seleccionFotos, setSeleccionFotos] = useState<string[]>([]);
   const [busquedaFotos, setBusquedaFotos] = useState('');
   const [unidadFotos, setUnidadFotos] = useState<string | null>(null);
-  // Id del mensaje que se está editando (al enviar se reemplaza desde ahí).
   const [editandoId, setEditandoId] = useState<string | null>(null);
   const [expandida, setExpandida] = useState<string | null>(null);
   const [historialAbierto, setHistorialAbierto] = useState(false);
-  // Aviso de uso: el usuario debe aceptarlo una vez antes de chatear.
   const [avisoAceptado, setAvisoAceptado] = useState(() => avisoYaAceptado(userId));
-  // IA elegida por el usuario (persistida en el dispositivo).
   const [proveedor, setProveedor] = useState<ProveedorIAId>(() => leerProveedor(userId));
   const elegirProveedor = (id: ProveedorIAId) => {
     setProveedor(id);
     try {
       window.localStorage.setItem(proveedorKey(userId), id);
     } catch {
-      /* sin localStorage solo cambia en esta sesión */
     }
   };
   const aceptarAviso = () => {
     try {
       window.localStorage.setItem(avisoKey(userId), '1');
     } catch {
-      /* sin localStorage se acepta solo para esta sesión */
     }
     setAvisoAceptado(true);
   };
-  // Confirmación de borrado: id de la conversación, 'todas' o null.
   const [confirmarBorrado, setConfirmarBorrado] = useState<string | null>(null);
 
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -322,7 +299,6 @@ export default function AsistenteIA({
   const galeriaRef = useRef<HTMLInputElement>(null);
 
   const configurado = useMemo(() => isAiConfigured(), []);
-  // Los administradores no tienen límite de consultas.
   const bloqueado = !esAdmin && (usadas >= MAX_CONSULTAS_DIA || limiteAlcanzado(userId));
 
   const { conversaciones, activaId } = estado;
@@ -335,7 +311,6 @@ export default function AsistenteIA({
     [conversaciones]
   );
 
-  // Aplica cambios a la conversación activa (y mantiene su título al día).
   const actualizarMensajes = (updater: ChatMsg[] | ((prev: ChatMsg[]) => ChatMsg[])) => {
     setEstado((prev) => {
       const activaActual =
@@ -368,11 +343,9 @@ export default function AsistenteIA({
         window.localStorage.removeItem(chatKey(userId));
       }
     } catch {
-      /* sin localStorage la sesión sigue funcionando */
     }
   }, [estado, userId]);
 
-  // Cerrar el historial con la tecla Escape.
   useEffect(() => {
     if (!historialAbierto) {
       setConfirmarBorrado(null);
@@ -399,7 +372,6 @@ export default function AsistenteIA({
         el.scrollTop = el.scrollHeight;
       };
       alFinal();
-      // Tras fuentes, imágenes y la animación de entrada la altura crece un poco.
       const raf = window.requestAnimationFrame(alFinal);
       const t = window.setTimeout(alFinal, 300);
       return () => {
@@ -410,7 +382,6 @@ export default function AsistenteIA({
     el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' });
   }, [mensajes, enviando, fullscreen, activaId]);
 
-  // Carga de fotos de inspecciones al abrir el modal.
   useEffect(() => {
     if (!modalFotos) return;
     let activo = true;
@@ -456,7 +427,6 @@ export default function AsistenteIA({
     [unidadesFotos, unidadFotos]
   );
 
-  // Fotos de la unidad elegida, agrupadas por inspección (la más reciente primero).
   const gruposFotos = useMemo(() => {
     const map = new Map<string, InspectionPhotoItem[]>();
     for (const foto of unidadActiva?.fotos ?? []) {
@@ -553,7 +523,6 @@ export default function AsistenteIA({
   const nuevaConversacion = () => {
     setEstado((prev) => {
       const actual = prev.conversaciones.find((c) => c.id === prev.activaId);
-      // Si la conversación activa ya está vacía, no hace falta crear otra.
       if (actual && actual.mensajes.length === 0) return prev;
       const conv = crearConversacion();
       return {
@@ -621,7 +590,6 @@ export default function AsistenteIA({
   const enviarMensaje = async (opts?: { texto?: string; adjuntos?: ImagenUI[]; base?: ChatMsg[] }) => {
     const texto = (opts?.texto ?? input).trim();
     const adjuntosEnvio = opts?.adjuntos ?? adjuntos;
-    // Al editar un mensaje, la conversación se corta justo antes de él.
     let base = opts?.base ?? mensajes;
     if (!opts?.base && editandoId) {
       const idx = mensajes.findIndex((m) => m.id === editandoId);
@@ -650,8 +618,7 @@ export default function AsistenteIA({
       if (unidades.length > 0) {
         try {
           const nInsp = inspeccionesPedidas(texto);
-          const todas = await getRecentInspectionPhotos(userId, 100000); // ya vienen de la más reciente a la más antigua
-          // Tope total de fotos enviadas a la IA: se reparte entre unidades e inspecciones.
+          const todas = await getRecentInspectionPhotos(userId, 100000);
           const porInsp = Math.max(1, Math.floor(MAX_FOTOS_AUTO / (unidades.length * nInsp)));
           const resumen: string[] = [];
           const sinFotos: string[] = [];
@@ -682,7 +649,6 @@ export default function AsistenteIA({
             onShowToast?.(`Sin fotos de inspección: ${sinFotos.join(', ')}`, undefined, 'error');
           }
         } catch {
-          /* sin fotos: se responde solo con los datos */
         }
       }
     }
@@ -749,7 +715,6 @@ export default function AsistenteIA({
         alerta: resultado.alerta,
       };
       actualizarMensajes((prev) => [...prev, modelMsg].slice(-MAX_MENSAJES));
-      // Los administradores no consumen el límite diario.
       if (!esAdmin) setUsadas(registrarConsulta(userId));
     } catch (err) {
       const msg =
@@ -786,7 +751,6 @@ export default function AsistenteIA({
     setAdjuntos([]);
   };
 
-  // «Otra respuesta»: descarta la última respuesta y vuelve a preguntar lo mismo.
   const regenerarRespuesta = () => {
     if (enviando || mensajes.length < 2) return;
     const ultimo = mensajes[mensajes.length - 1];
@@ -821,7 +785,7 @@ export default function AsistenteIA({
     const vv = window.visualViewport;
     window.addEventListener('resize', medir);
     vv?.addEventListener('resize', medir);
-    const t = window.setTimeout(medir, 250); // tras animaciones de entrada / carga de la cabecera
+    const t = window.setTimeout(medir, 250);
     return () => {
       window.removeEventListener('resize', medir);
       vv?.removeEventListener('resize', medir);
@@ -852,7 +816,6 @@ export default function AsistenteIA({
         className="min-h-0 flex-1 overflow-y-auto pb-8 pl-14 pr-4 pt-14 sm:pl-16 sm:pr-8 lg:px-16"
         aria-live="polite"
       >
-        {/* Columna centrada: en pantallas anchas el chat no se estira de lado a lado */}
         <div className="mx-auto w-full max-w-3xl space-y-7">
           {mensajes.length === 0 && !enviando && <Bienvenida onChip={usarChip} />}
 
@@ -903,7 +866,6 @@ export default function AsistenteIA({
         textareaRef={textareaRef}
       />
 
-      {/* Aviso previo: se acepta una sola vez antes de poder chatear. */}
       {!avisoAceptado && (
         <div
           className="absolute inset-0 z-50 flex items-center justify-center overflow-y-auto bg-ink/90 p-5 backdrop-blur-sm"
@@ -933,7 +895,6 @@ export default function AsistenteIA({
         </div>
       )}
 
-      {/* Historial de conversaciones (menú hamburguesa, estilo Claude). */}
       <AnimatePresence>
         {historialAbierto && (
           <motion.div
@@ -1118,7 +1079,6 @@ export default function AsistenteIA({
         )}
       </AnimatePresence>
 
-      {/* Inputs ocultos de cámara/galería */}
       <input
         ref={camaraRef}
         type="file"
@@ -1135,7 +1095,6 @@ export default function AsistenteIA({
         onChange={(e) => void elegirArchivo(e, 'galeria')}
       />
 
-      {/* Modal de selección de fotos de inspecciones */}
       <AnimatePresence>
         {modalFotos && (
           <motion.div
@@ -1294,8 +1253,6 @@ export default function AsistenteIA({
     </>
   );
 }
-
-/* ---------- subcomponentes ---------- */
 
 const IconArrowLeft = ({ className }: { className?: string }) => (
   <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">

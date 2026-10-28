@@ -382,7 +382,6 @@ export default function HiveDetail({
             </p>
           )}
 
-          { }
           {(hive.hiveType || hive.colonyOrigin || hive.entranceFacing || hive.installedAt) && (
             <div className="flex flex-wrap gap-1.5">
               {[
@@ -396,7 +395,6 @@ export default function HiveDetail({
             </div>
           )}
 
-          { }
           {hive.notes && (
             <div className="rounded-lg border border-line bg-ink/50 p-3">
               <p className="text-xs font-mono uppercase tracking-wider text-husk mb-1">Notas</p>
@@ -404,7 +402,6 @@ export default function HiveDetail({
             </div>
           )}
 
-          { }
           {onToggleTag && (
             <div>
               <p className="tick-label mb-1.5">Etiquetas</p>
@@ -431,7 +428,6 @@ export default function HiveDetail({
             </div>
           )}
 
-          { }
           {onInspect && onUpdateFotos && (
             <div>
               <InspectionHistory
@@ -449,7 +445,6 @@ export default function HiveDetail({
             </div>
           )}
 
-          { }
           <div className="flex gap-2">
             <motion.button
               onClick={() => onEdit(hive)}
@@ -499,7 +494,6 @@ export default function HiveDetail({
             </div>
           )}
 
-          { }
           {(onDuplicate || onExport) && (
             <div className="flex gap-2">
               {onDuplicate && (

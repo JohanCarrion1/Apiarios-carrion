@@ -10,7 +10,6 @@ export class MercadoPagoError extends Error {
   }
 }
 
-/** ¿El servidor tiene configuradas las credenciales de Mercado Pago? */
 export async function mercadoPagoConfigurado(): Promise<boolean> {
   try {
     const r = await fetch('/api/mp-crear-preferencia', { method: 'GET' });
@@ -22,7 +21,6 @@ export async function mercadoPagoConfigurado(): Promise<boolean> {
   }
 }
 
-/** Devuelve la URL de pago de Mercado Pago para un pedido ya creado. */
 export async function crearEnlaceMercadoPago(numeroPedido: string): Promise<string> {
   const user = auth?.currentUser;
   if (!user) throw new MercadoPagoError('sin_sesion', 'Inicia sesión para pagar.');
@@ -47,7 +45,6 @@ export async function crearEnlaceMercadoPago(numeroPedido: string): Promise<stri
 
 export type ResultadoMP = 'success' | 'pending' | 'failure';
 
-/** Lee ?mp=...&pedido=... al volver de Mercado Pago. */
 export function leerRetornoMercadoPago(search: string): { estado: ResultadoMP; pedido: string } | null {
   const p = new URLSearchParams(search);
   const estado = p.get('mp');

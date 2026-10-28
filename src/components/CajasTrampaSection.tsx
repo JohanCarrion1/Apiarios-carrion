@@ -192,7 +192,6 @@ export default function CajasTrampaSection({
         </div>
       )}
 
-      { }
       <button
         onClick={() => {
           setCurrent(null);
@@ -342,7 +341,6 @@ export default function CajasTrampaSection({
         </div>
       )}
 
-      { }
       <TrapBoxForm
         open={formOpen}
         current={current}

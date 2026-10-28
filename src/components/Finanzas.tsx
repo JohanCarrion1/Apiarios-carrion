@@ -192,7 +192,6 @@ function FormularioMovimiento({
                         {c}
                       </option>
                     ))}
-                    { }
                     {!(categorias as readonly string[]).includes(borrador.categoria) && (
                       <option value={borrador.categoria}>{borrador.categoria}</option>
                     )}

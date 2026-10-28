@@ -631,7 +631,6 @@ ${event.description ? `📋 ${event.description}` : ''}`;
                   <span className="absolute top-0.5 right-0.5 text-[10px] leading-none">🌸</span>
                 )}
 
-                { }
                 {dayEvents.length > 0 && (
                   <div className="absolute bottom-1 left-1 right-1 flex justify-center gap-0.5">
                     {dayEvents.slice(0, 3).map((event) => (
@@ -910,7 +909,6 @@ ${event.description ? `📋 ${event.description}` : ''}`;
             </motion.button>
           )}
 
-          { }
           <div className="relative group">
             <motion.button
               className="flex items-center gap-2 rounded-xl border border-line px-4 py-2 text-sm font-medium text-husk hover:text-cream hover:border-honey/50"
@@ -1000,7 +998,6 @@ ${event.description ? `📋 ${event.description}` : ''}`;
       {viewType === 'week' && renderWeekView()}
       {viewType === 'day' && renderDayView()}
 
-      { }
       {dayReminders.length > 0 && (
         <div className="card p-6">
           <div className="flex items-center justify-between mb-4">
@@ -1039,7 +1036,6 @@ ${event.description ? `📋 ${event.description}` : ''}`;
         </div>
       )}
 
-      { }
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
 
         <div className="card p-6">
@@ -1264,7 +1260,6 @@ ${event.description ? `📋 ${event.description}` : ''}`;
         </div>
       )}
 
-      { }
       {showEventForm && (
         <EventForm
           isOpen={showEventForm}
@@ -1280,7 +1275,6 @@ ${event.description ? `📋 ${event.description}` : ''}`;
         />
       )}
 
-      { }
       <AnimatePresence>
         {showRecurringForm && (
           <RecurringTaskForm

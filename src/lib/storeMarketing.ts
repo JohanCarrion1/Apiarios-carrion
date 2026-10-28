@@ -2,12 +2,9 @@
 
 export interface Cifra {
   id: string;
-  /** Valor final animado. Puede ser decimal (nota media 4.9). */
   valor: number;
-  /** Prefijo y sufijo se pintan pegados al número: "3,052", "4.9", "12+", "24 h". */
   prefijo?: string;
   sufijo?: string;
-  /** Decimales a mostrar (para 4.9). Por defecto 0. */
   decimales?: number;
   titulo: string;
   detalle: string;
@@ -16,11 +13,9 @@ export interface Cifra {
 export interface Testimonio {
   id: string;
   autor: string;
-  /** Iniciales para el avatar de reserva (sin foto real). */
   iniciales: string;
   ciudad: string;
   producto: string;
-  /** Nota 1–5. Se pinta como estrellas. */
   nota: number;
   texto: string;
   fecha: string;
@@ -46,7 +41,6 @@ export interface DatoMiel {
   texto: string;
 }
 
-/* ---- Bloque: cifras del apiario (landing) ---- */
 export const CIFRAS_DEMO: Cifra[] = [
   {
     id: 'altitud',
@@ -78,7 +72,6 @@ export const CIFRAS_DEMO: Cifra[] = [
   },
 ];
 
-/* ---- Bloque: "Sabías que" (rotativo) ---- */
 export const DATOS_MIEL_DEMO: DatoMiel[] = [
   {
     id: 'cristaliza',
@@ -110,7 +103,6 @@ export const DATOS_MIEL_DEMO: DatoMiel[] = [
   },
 ];
 
-/* ---- Bloque: testimonios (carrusel) ---- */
 export const TESTIMONIOS_DEMO: Testimonio[] = [
   {
     id: 't1',
@@ -158,7 +150,6 @@ export const TESTIMONIOS_DEMO: Testimonio[] = [
   },
 ];
 
-/* ---- Bloque: garantías (franja de confianza) ---- */
 export const GARANTIAS_DEMO: Garantia[] = [
   {
     id: 'envio',
@@ -186,7 +177,6 @@ export const GARANTIAS_DEMO: Garantia[] = [
   },
 ];
 
-/* ---- Bloque: preguntas frecuentes (acordeón) ---- */
 export const PREGUNTAS_DEMO: PreguntaFrecuente[] = [
   {
     id: 'p1',

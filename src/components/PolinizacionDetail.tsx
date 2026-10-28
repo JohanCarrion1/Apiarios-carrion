@@ -197,7 +197,6 @@ export default function PolinizacionDetail({
               </div>
             )}
 
-            { }
             <div className="flex items-center justify-end gap-3 border-t border-line pt-4">
               {confirming ? (
                 <>

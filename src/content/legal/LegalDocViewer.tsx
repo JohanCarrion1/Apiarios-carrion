@@ -8,7 +8,6 @@ import TerminosContent from "./TerminosContent";
 
 export type LegalDocId = "privacidad" | "cookies" | "terminos";
 
-/** Título visible de la cabecera del visor. */
 const TITULOS: Record<LegalDocId, string> = {
   privacidad: "Política de Privacidad",
   cookies: "Política de Cookies",

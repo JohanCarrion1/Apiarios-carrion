@@ -2,7 +2,6 @@ import { datosDelToken, firestoreAdmin, env } from './_mercadopago.js';
 
 const MODELOS = ['gemini-3.6-flash', 'gemini-3.8-flash', 'gemini-3.5-flash-lite'];
 
-// Proveedores alternativos (API compatible con OpenAI) que el usuario puede elegir en la app.
 export const PROVEEDORES = {
   'nemotron-ultra': {
     url: 'https://openrouter.ai/api/v1/chat/completions',
@@ -20,9 +19,6 @@ export const PROVEEDORES = {
     envKey: 'OPENROUTER_API_KEY',
     modelo: 'nvidia/nemotron-3.5-lightning:free',
   },
-  // Xiaomi MiMo (compatible con OpenAI). Con el Token Plan ($5 / 4M de tokens) la clave empieza con
-  // "tp-" y la URL es regional: pon XIAOMI_BASE_URL (ej. https://token-plan-sgp.xiaomimimo.com/v1).
-  // Con pago por uso la clave empieza con "sk-" y se usa la URL por defecto. El modelo se cambia con XIAOMI_MODEL.
   mimo: {
     url: () =>
       String(process.env.XIAOMI_BASE_URL || 'https://api.xiaomimimo.com/v1').trim().replace(/\/+$/, '') +
@@ -33,7 +29,6 @@ export const PROVEEDORES = {
   },
 };
 
-// Convierte el cuerpo formato Gemini a mensajes formato OpenAI.
 const aMensajesOpenAI = (body) => {
   const mensajes = [];
   const system = (body.systemInstruction?.parts || [])
@@ -68,8 +63,6 @@ const aMensajesOpenAI = (body) => {
   return mensajes;
 };
 
-// Llama a un proveedor OpenAI-compatible y devuelve la respuesta reconvertida a
-// formato Gemini, para que el frontend no cambie su forma de leerla.
 export async function llamarOpenAICompatible(prov, body, modeloElegido, limiteMs = 0) {
   const key = String(process.env[prov.envKey] || '').trim();
   if (!key) return { status: 500, data: { error: 'falta ' + prov.envKey + ' en Vercel' } };
@@ -230,12 +223,9 @@ export async function llamarGemini(keys, body) {
   return ultimo;
 }
 
-// ---------------------------------------------------------------------------
-// Modo "equipo": consulta a todas las IA disponibles a la vez y une sus respuestas en una sola.
-// ---------------------------------------------------------------------------
-const EQUIPO_ESPERA_MS = 15000; // tope para recibir los borradores (corto para no dejar esperando)
-const EQUIPO_GRACIA_MS = 2500; // con 2 respuestas listas, se espera un poco más a las demás y se sigue
-const EQUIPO_UNION_MS = 10000; // tope para redactar la respuesta final
+const EQUIPO_ESPERA_MS = 15000;
+const EQUIPO_GRACIA_MS = 2500;
+const EQUIPO_UNION_MS = 10000;
 
 const textoDe = (data) =>
   (data?.candidates?.[0]?.content?.parts || []).map((p) => p.text || '').join('').trim();
@@ -254,7 +244,6 @@ const respuestaGemini = (texto) => ({
   data: { candidates: [{ content: { parts: [{ text: texto }] } }] },
 });
 
-/** Texto que le pide al coordinador unir los borradores en una sola respuesta. */
 export function armarUnion(body, borradores) {
   const sistema = (body.systemInstruction?.parts || []).map((p) => p.text || '').filter(Boolean).join('\n\n');
   const charla = (body.contents || [])
@@ -301,7 +290,7 @@ export async function consultarEquipo(body, keys) {
     });
   }
   for (const [id, prov] of Object.entries(PROVEEDORES)) {
-    if (conImagenes && !prov.vision) continue; // con fotos solo participan las IA que ven imágenes
+    if (conImagenes && !prov.vision) continue;
     if (!String(process.env[prov.envKey] || '').trim()) continue;
     candidatos.push({ id, run: () => llamarOpenAICompatible(prov, body, '', EQUIPO_ESPERA_MS) });
   }
@@ -345,7 +334,6 @@ export async function consultarEquipo(body, keys) {
   }
   if (borradores.length === 1) return respuestaGemini(borradores[0].texto);
 
-  // Une los borradores: Gemini si está disponible; si no, MiMo; si no, la primera IA con clave.
   const cuerpoUnion = armarUnion(body, borradores);
   let union = null;
   if (keys.length > 0) {
@@ -398,7 +386,6 @@ export default async function handler(req, res) {
     return;
   }
 
-  // Proveedor de IA elegido por el usuario en la app (por defecto, Gemini).
   const PROVEEDORES_VALIDOS = ['equipo', 'nemotron-ultra', 'nemotron-vl', 'nemotron-lightning', 'mimo'];
   const proveedor = PROVEEDORES_VALIDOS.includes(body.proveedor) ? body.proveedor : 'gemini';
   delete body.proveedor;

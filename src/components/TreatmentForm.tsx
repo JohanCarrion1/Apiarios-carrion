@@ -210,7 +210,6 @@ export default function TreatmentForm({
               </div>
             )}
 
-            { }
             <div>
               <label className="block text-sm font-medium text-cream mb-2">Notas</label>
               <textarea

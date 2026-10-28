@@ -12,19 +12,12 @@ export interface QrPdfItem {
 }
 
 export interface QrPdfOptions {
-  /** Nombre del archivo (sin extensión). Si vacío, se usa uno automático. */
   nombreArchivo?: string;
-  /** Márgenes laterales/superiores (mm). */
   margen: number;
-  /** Espacio entre etiquetas (mm). */
   gap: number;
-  /** Ancho de cada etiqueta en mm (por defecto 70 mm). */
   anchoEtiqueta: number;
-  /** Alto de cada etiqueta en mm (por defecto 90 mm). */
   altoEtiqueta: number;
-  /** Cantidad de columnas por hoja. */
   columnas: number;
-  /** Cantidad de filas por hoja. */
   filas: number;
 }
 
@@ -38,7 +31,6 @@ export const QR_PDF_DEFAULTS: QrPdfOptions = {
   filas: 3,
 };
 
-/** Genera la imagen PNG (base64) del QR con el mismo diseño del modal. */
 async function generarEtiquetaPng(item: QrPdfItem): Promise<string> {
   const qr = await QRCode.toDataURL(enlaceDeEntidad(item.entidad, item.tipo), {
     margin: 1,
@@ -100,7 +92,6 @@ export async function descargarQrLote(items: QrPdfItem[], opciones?: Partial<QrP
   const cols = opts.columnas;
   const filas = opts.filas;
 
-  // La cuadrícula completa queda centrada en la hoja.
   const gridW = cols * w + (cols - 1) * gap;
   const gridH = filas * h + (filas - 1) * gap;
   const x0 = Math.max(margen, (pageW - gridW) / 2);
@@ -124,7 +115,6 @@ export async function descargarQrLote(items: QrPdfItem[], opciones?: Partial<QrP
       y = y0;
       doc.addPage();
     }
-    // Dibuja la imagen centrada en la celda (mantiene relación 720x900)
     doc.addImage(png, 'PNG', x, y, w, h, undefined, 'FAST');
     col += 1;
     x += w + gap;

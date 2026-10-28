@@ -18,7 +18,6 @@ import {
   removeApiaryData,
 } from '../utils/storage';
 
-// Interfaz para Hive con apiaryId
 export interface HiveWithApiary {
   id: string;
   apiaryId: string;
@@ -72,7 +71,6 @@ export async function createApiary(
       apiaryData.location = location.trim();
     }
 
-    // La ubicación en texto del bienvenida se guarda como `address`.
     if (address && address.trim()) {
       apiaryData.address = address.trim();
     }
@@ -160,7 +158,6 @@ export async function deleteApiary(userId: string, apiaryId: string): Promise<vo
     const filteredApiaries = apiaries.filter(a => a.id !== apiaryId);
     saveApiaries(filteredApiaries, userId);
 
-    // Eliminar datos asociados al apiario (acción explícita del usuario)
     removeApiaryData(userId, apiaryId);
 
     console.log('✅ [LOCALSTORAGE] Apiario eliminado:', apiaryId);

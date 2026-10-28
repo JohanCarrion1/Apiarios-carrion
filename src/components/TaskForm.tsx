@@ -114,7 +114,6 @@ export default function TaskForm({ hives, onClose, onSave, initialTitle }: TaskF
           </div>
         )}
 
-        { }
         <div>
           <label className={labelClass}>
             Título de la tarea *
@@ -230,7 +229,6 @@ export default function TaskForm({ hives, onClose, onSave, initialTitle }: TaskF
           </motion.div>
         )}
 
-        { }
         <div>
           <label className={labelClass}>
             Colmenas asociadas (opcional, elige una o varias)

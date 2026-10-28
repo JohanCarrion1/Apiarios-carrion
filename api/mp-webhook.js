@@ -50,12 +50,10 @@ export default async function handler(req, res) {
         return `estado_${pago.status}`;
       }
       if (ped.estado === 'pagado' || ped.estado === 'completado') return 'ya_pagado';
-      // El monto cobrado debe cubrir el total del pedido (evita pagos manipulados).
       if (Number(pago.transaction_amount) + 0.01 < Number(ped.total)) {
         tx.update(ref, { mpPaymentId: String(pago.id), mpStatus: 'monto_menor', updatedAt: admin.FieldValue.serverTimestamp() });
         return 'monto_menor';
       }
-      // Inventario: baja una sola vez (stockMovimientos evita descontar doble).
       const previos = Array.isArray(ped.stockMovimientos) ? ped.stockMovimientos : [];
       const movimientos = [];
       if (previos.length === 0) {
@@ -94,7 +92,6 @@ export default async function handler(req, res) {
     res.status(200).json({ ok: true, resultado });
   } catch (e) {
     console.error('[MP] Error en el webhook:', e?.message);
-    // 500 = Mercado Pago reintenta la notificación más tarde.
     res.status(500).json({ error: 'webhook_fallido' });
   }
 }

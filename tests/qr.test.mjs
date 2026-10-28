@@ -60,11 +60,8 @@ test('el QR de un fecundador usa el parámetro f y resuelve su unidad', () => {
 
 test('el fecundador se busca después de colmenas y núcleos', () => {
   assert.equal(Q.resolverUnidad('f-12', hives, nuclei, fecundadores).tipo, 'fecundador');
-  // Un código que no existe en ninguna lista sigue sin resolver
   assert.equal(Q.resolverUnidad('F-99', hives, nuclei, fecundadores), null);
-  // Sin fecundadores no se resuelve (compatibilidad con el uso previo)
   assert.equal(Q.resolverUnidad('F-12', hives, nuclei), null);
-  // Un QR de colmena/núcleo no se confunde con fecundador
   assert.equal(Q.resolverUnidad('https://x.app/dashboard?u=n1&c=N-19', hives, nuclei, fecundadores).tipo, 'nucleo');
   assert.equal(Q.resolverUnidad('C-52', hives, nuclei, fecundadores).tipo, 'colmena');
 });
@@ -79,7 +76,6 @@ test('el lote de QR por defecto cabe en una hoja A4 (3×3)', () => {
   const o = PDF.QR_PDF_DEFAULTS;
   const A4_W = 210;
   const A4_H = 297;
-  // Ancho: margen + columnas × etiqueta + separaciones internas + margen
   const anchoUsado = o.margen * 2 + o.columnas * o.anchoEtiqueta + (o.columnas - 1) * o.gap;
   const altoUsado = o.margen * 2 + o.filas * o.altoEtiqueta + (o.filas - 1) * o.gap;
   assert.ok(anchoUsado <= A4_W, `ancho ${anchoUsado}mm debe caber en ${A4_W}mm`);

@@ -8,16 +8,12 @@ export type MetodoPago = 'yape' | 'efectivo' | 'transferencia';
 export interface Movimiento {
   id: string;
   tipo: TipoMovimiento;
-  /** Fecha del movimiento, `YYYY-MM-DD`. */
   fecha: string;
-  /** Monto en soles, siempre positivo. */
   monto: number;
   categoria: string;
   descripcion: string;
   metodoPago: MetodoPago;
-  /** Presente en los ingresos creados automáticamente desde un pedido. */
   origen?: { tipo: 'pedido'; id: string };
-  /** ISO de creación (orden estable dentro del mismo día). */
   creado: string;
 }
 
@@ -54,8 +50,6 @@ export const MESES_LARGOS = [
   'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre',
 ];
 
-// ---------- Persistencia ----------
-
 export const loadFinanzas = (userId: string): Movimiento[] => {
   const raw = loadData<unknown>('finanzas', [] as unknown[], { userId });
   return Array.isArray(raw) ? (raw.filter(esMovimiento) as Movimiento[]) : [];
@@ -63,8 +57,6 @@ export const loadFinanzas = (userId: string): Movimiento[] => {
 
 export const saveFinanzas = (movs: Movimiento[], userId: string): void =>
   saveData('finanzas', movs, { userId });
-
-// ---------- Validación ----------
 
 export function esMovimiento(x: unknown): x is Movimiento {
   if (!x || typeof x !== 'object') return false;
@@ -78,7 +70,6 @@ export function esMovimiento(x: unknown): x is Movimiento {
   );
 }
 
-/** Fecha local de hoy como `YYYY-MM-DD` (no UTC: en Perú sería "mañana" de noche). */
 export const hoyISO = (d: Date = new Date()): string => {
   const mm = String(d.getMonth() + 1).padStart(2, '0');
   const dd = String(d.getDate()).padStart(2, '0');
@@ -96,7 +87,6 @@ export interface BorradorMovimiento {
   metodoPago: MetodoPago;
 }
 
-/** Acepta "12.50" y "12,50". Devuelve NaN si no es un número válido. */
 export const parseMonto = (v: string | number): number => {
   if (typeof v === 'number') return v;
   const n = Number(String(v).trim().replace(',', '.'));
@@ -116,7 +106,6 @@ export function validarBorrador(b: BorradorMovimiento): string | null {
 
 const nuevoId = () => `fin_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
 
-/** Redondea a céntimos: evita 0.1 + 0.2 = 0.30000000000000004 en los totales. */
 export const redondear = (n: number): number => Math.round(n * 100) / 100;
 
 export function crearMovimiento(b: BorradorMovimiento, base?: Partial<Movimiento>): Movimiento {
@@ -132,8 +121,6 @@ export function crearMovimiento(b: BorradorMovimiento, base?: Partial<Movimiento
     creado: base?.creado ?? new Date().toISOString(),
   };
 }
-
-// ---------- Cálculos ----------
 
 export interface Totales {
   ingresos: number;
@@ -165,7 +152,6 @@ export interface PuntoMes {
   egresos: number;
 }
 
-/** Los 12 meses del año con sus ingresos y egresos (los meses vacíos van en 0). */
 export function porMes(movs: Movimiento[], anio: number): PuntoMes[] {
   const puntos: PuntoMes[] = Array.from({ length: 12 }, (_, mes) => ({ mes, ingresos: 0, egresos: 0 }));
   for (const m of movs) {
@@ -178,7 +164,6 @@ export function porMes(movs: Movimiento[], anio: number): PuntoMes[] {
   return puntos.map((p) => ({ ...p, ingresos: redondear(p.ingresos), egresos: redondear(p.egresos) }));
 }
 
-/** Años con datos, más el actual, del más reciente al más antiguo. */
 export function aniosDisponibles(movs: Movimiento[], hoy: Date = new Date()): number[] {
   const set = new Set<number>([hoy.getFullYear()]);
   for (const m of movs) {
@@ -188,11 +173,9 @@ export function aniosDisponibles(movs: Movimiento[], hoy: Date = new Date()): nu
   return [...set].sort((a, b) => b - a);
 }
 
-/** Más recientes primero (por fecha y, dentro del día, por creación). */
 export const ordenarRecientes = (movs: Movimiento[]): Movimiento[] =>
   [...movs].sort((a, b) => (a.fecha === b.fecha ? b.creado.localeCompare(a.creado) : b.fecha.localeCompare(a.fecha)));
 
-/** Gasto por categoría de un conjunto de movimientos, de mayor a menor. */
 export function porCategoria(movs: Movimiento[], tipo: TipoMovimiento): { categoria: string; total: number }[] {
   const acc = new Map<string, number>();
   for (const m of movs) {
@@ -204,15 +187,12 @@ export function porCategoria(movs: Movimiento[], tipo: TipoMovimiento): { catego
     .sort((a, b) => b.total - a.total);
 }
 
-// ---------- Automatización: pedido pagado → ingreso ----------
-
 export interface PedidoMinimo {
   numero: string;
   total: number;
   cliente?: { nombre?: string } | null;
 }
 
-/** Quita de la lista el ingreso automático de ese pedido (si existe). */
 export const sinIngresoDePedido = (movs: Movimiento[], numero: string): Movimiento[] =>
   movs.filter((m) => !(m.origen?.tipo === 'pedido' && m.origen.id === numero));
 
@@ -234,7 +214,6 @@ export function conIngresoDePedido(movs: Movimiento[], pedido: PedidoMinimo, hoy
   return [ingreso, ...movs];
 }
 
-/** Aplica el cambio de estado de un pedido al libro de caja del usuario. */
 export function registrarEstadoPedido(userId: string, pedido: PedidoMinimo, estado: string): void {
   const actuales = loadFinanzas(userId);
   let nuevos = actuales;
@@ -243,9 +222,6 @@ export function registrarEstadoPedido(userId: string, pedido: PedidoMinimo, esta
   if (nuevos !== actuales) saveFinanzas(nuevos, userId);
 }
 
-// ---------- Análisis extra (pantalla de Finanzas) ----------
-
-/** Total por método de pago de un tipo de movimiento. */
 export function porMetodo(movs: Movimiento[], tipo: TipoMovimiento): { metodo: MetodoPago; total: number }[] {
   const acc = new Map<MetodoPago, number>();
   for (const m of movs) {
@@ -255,7 +231,6 @@ export function porMetodo(movs: Movimiento[], tipo: TipoMovimiento): { metodo: M
   return [...acc.entries()].map(([metodo, total]) => ({ metodo, total: redondear(total) })).sort((a, b) => b.total - a.total);
 }
 
-/** Balance acumulado mes a mes (ingresos − egresos, sumando los meses anteriores). */
 export function acumuladoPorMes(puntos: PuntoMes[]): number[] {
   let acc = 0;
   return puntos.map((p) => {
@@ -265,15 +240,10 @@ export function acumuladoPorMes(puntos: PuntoMes[]): number[] {
 }
 
 export interface ResumenAnual {
-  /** Ganancia / ingresos, en %. `null` si no hubo ingresos. */
   margen: number | null;
-  /** Gasto promedio de los meses que tuvieron gastos. */
   gastoPromedioMensual: number;
-  /** Mes (0-11) con mayor balance; `null` si no hay movimientos. */
   mejorMes: number | null;
-  /** Mes (0-11) con mayor gasto; `null` si no hubo gastos. */
   mesMasCaro: number | null;
-  /** Mayor gasto individual. */
   mayorGasto: Movimiento | null;
   cantidad: number;
 }
@@ -308,7 +278,6 @@ export interface FiltrosMov {
   categoria?: string;
 }
 
-/** Filtra por texto (descripción o categoría, sin tildes), método de pago y categoría. */
 export function filtrarMovimientos(movs: Movimiento[], f: FiltrosMov): Movimiento[] {
   const q = sinTildes((f.texto ?? '').trim());
   return movs.filter((m) => {
@@ -324,7 +293,6 @@ const csvCelda = (v: string | number): string => {
   return /[",\n;]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 };
 
-/** CSV (separado por comas, con BOM para que Excel respete las tildes). */
 export function movimientosACSV(movs: Movimiento[]): string {
   const cab = ['Fecha', 'Tipo', 'Categoría', 'Descripción', 'Método de pago', 'Monto (S/)'];
   const filas = movs.map((m) =>

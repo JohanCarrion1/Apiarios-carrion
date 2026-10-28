@@ -362,7 +362,6 @@ export default function TransferHistorySection({ userId, apiaries = [], onShowTo
                       </button>
                     )}
 
-                    { }
                     <div
                       className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl"
                       style={{ background: color + '20', border: `2px solid ${color}` }}
@@ -404,7 +403,6 @@ export default function TransferHistorySection({ userId, apiaries = [], onShowTo
                         </p>
                       )}
 
-                      { }
                       {r.motivo && (
                         <p className="mt-2 rounded-lg border border-honey/25 bg-honey/5 px-3 py-1.5 text-xs italic text-husk">
                           Motivo: {r.motivo}

@@ -290,7 +290,6 @@ export default function FecundadorDetail({
           </div>
         )}
 
-        { }
         <div>
           <p className="tick-label mb-1.5">Lote de cría</p>
           {lot ? (
@@ -321,7 +320,6 @@ export default function FecundadorDetail({
           </div>
         )}
 
-        { }
         <div>
           <p className="tick-label mb-1.5">Historial</p>
           <div className="space-y-2">
@@ -376,7 +374,6 @@ export default function FecundadorDetail({
           </div>
         )}
 
-        { }
         <div>
           <InspectionHistory
             inspections={fecundador.historial

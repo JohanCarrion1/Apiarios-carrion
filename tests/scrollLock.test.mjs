@@ -9,7 +9,6 @@ const rutaCore = new URL('../src/hooks/scrollLockCore.ts', import.meta.url);
 
 let instancias = 0;
 
-/** Compila el core y devuelve una INSTANCIA NUEVA de módulo (estado a cero). */
 async function cargarCore() {
   const ts = readFileSync(rutaCore, 'utf8');
   const { code } = transformSync(ts, {
@@ -88,7 +87,6 @@ describe('scrollLockCore', () => {
   test('el guardado previo sobrevive a un overflow heredado no vacío', async () => {
     const core = await cargarCore();
     const dom = instalarDom();
-    // Caso de partida con estilos ya puestos por CSS en línea.
     dom.html.style.overflow = 'clip';
     dom.body.style.overflow = 'visible';
 
@@ -187,7 +185,6 @@ describe('scrollLockCore', () => {
     test('limpia el overflow residual cuando nadie tiene el bloqueo', async () => {
       const core = await cargarCore();
       const dom = instalarDom();
-      // Resto de un overlay desmontado sin cleanup.
       dom.html.style.overflow = 'hidden';
       dom.body.style.overflow = 'hidden';
       dom.body.style.paddingRight = '40px';

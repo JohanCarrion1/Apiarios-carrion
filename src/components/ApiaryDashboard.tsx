@@ -99,7 +99,6 @@ export default function ApiaryDashboard({ apiaryId }: ApiaryDashboardProps) {
           </motion.div>
         )}
 
-        { }
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
           <motion.div
             initial={{ opacity: 0, y: 20 }}

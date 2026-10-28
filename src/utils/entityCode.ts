@@ -1,6 +1,5 @@
 
 
-/** Prefijos de código que la app genera. */
 const CODE_PATTERN = /^([CNF])-(\d+)$/i;
 
 export function entityCodeNumber(code: unknown): number | null {
@@ -18,7 +17,6 @@ export function compareByEntityCode(
 
   if (na !== null && nb !== null) {
     if (na !== nb) return na - nb;
-    // Mismo número: desempate por texto ("C-2" antes que "C-02").
     return String(a?.code).localeCompare(String(b?.code));
   }
   if (na !== null) return -1;

@@ -1,7 +1,6 @@
 import { loadHives, loadInspections, loadTasks, loadHarvests } from './storage';
 import type { Hive, Inspection, Task } from '../types/hive';
 
-// Tipo para Harvest (no exportado en types/hive)
 interface Harvest {
   id: string;
   hiveId: string;
@@ -16,7 +15,6 @@ interface Harvest {
   conditions?: string;
 }
 
-// Funciones para cargar datos reales desde localStorage
 export const loadRealHives = (): Hive[] => {
   return loadHives();
 };
@@ -33,29 +31,23 @@ export const loadRealHarvests = (): Harvest[] => {
   return loadHarvests();
 };
 
-// Calcular estadísticas básicas
 export const calculateBasicStats = () => {
   const hives = loadRealHives();
   const inspections = loadRealInspections();
   const tasks = loadRealTasks();
   const harvests = loadRealHarvests();
 
-  // Total de colmenas
   const totalHives = hives.length;
 
-  // Producción total de miel
   const totalProduction = harvests.reduce((sum, h) => sum + (h.honeyKg || 0), 0);
 
-  // Promedio de varroa
   const avgVarroa = inspections.length > 0
     ? inspections.reduce((sum, i) => sum + (i.varroa || 0), 0) / inspections.length
     : null;
 
-  // Tasa de salud (colmenas saludables / total)
   const healthyHives = hives.filter(h => h.status === 'saludable').length;
   const healthRate = totalHives > 0 ? (healthyHives / totalHives) * 100 : null;
 
-  // Inspecciones este mes
   const currentMonth = new Date().getMonth();
   const currentYear = new Date().getFullYear();
   const inspectionsThisMonth = inspections.filter(i => {
@@ -63,13 +55,11 @@ export const calculateBasicStats = () => {
     return date.getMonth() === currentMonth && date.getFullYear() === currentYear;
   }).length;
 
-  // Cosechas este mes
   const harvestsThisMonth = harvests.filter(h => {
     const date = new Date(h.date);
     return date.getMonth() === currentMonth && date.getFullYear() === currentYear;
   }).length;
 
-  // Tareas pendientes
   const pendingTasks = tasks.filter(t => !t.completed).length;
 
   return {
@@ -83,7 +73,6 @@ export const calculateBasicStats = () => {
   };
 };
 
-// Datos para gráfico de producción por mes
 export const getMonthlyProductionData = () => {
   const harvests = loadRealHarvests();
   
@@ -94,7 +83,6 @@ export const getMonthlyProductionData = () => {
   const months = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
   const currentYear = new Date().getFullYear();
   
-  // Agrupar cosechas por mes del año actual
   const monthlyData = months.map((month, index) => {
     const monthHarvests = harvests.filter(h => {
       const date = new Date(h.date);
@@ -105,14 +93,13 @@ export const getMonthlyProductionData = () => {
     
     return {
       mes: month,
-      produccion: Math.round(totalKg * 10) / 10, // Redondear a 1 decimal
+      produccion: Math.round(totalKg * 10) / 10,
     };
   });
 
   return monthlyData;
 };
 
-// Datos para gráfico comparativo anual
 export const getYearlyComparisonData = () => {
   const harvests = loadRealHarvests();
   
@@ -120,10 +107,8 @@ export const getYearlyComparisonData = () => {
     return [];
   }
 
-  // Obtener años únicos
   const years = [...new Set(harvests.map(h => new Date(h.date).getFullYear()))].sort();
   
-  // Tomar últimos 3 años
   const lastYears = years.slice(-3);
   
   const yearlyData = lastYears.map(year => {
@@ -142,7 +127,6 @@ export const getYearlyComparisonData = () => {
   return yearlyData;
 };
 
-// Datos para gráfico de distribución de estados
 export const getStatusDistributionData = () => {
   const hives = loadRealHives();
   
@@ -172,7 +156,6 @@ export const getStatusDistributionData = () => {
   ].filter(d => d.value > 0);
 };
 
-// Datos para gráfico de evolución de varroa
 export const getVarroaEvolutionData = () => {
   const inspections = loadRealInspections();
   
@@ -180,12 +163,10 @@ export const getVarroaEvolutionData = () => {
     return [];
   }
 
-  // Ordenar inspecciones por fecha
   const sortedInspections = [...inspections].sort((a, b) => 
     new Date(a.date).getTime() - new Date(b.date).getTime()
   );
 
-  // Tomar últimas 10 inspecciones
   const lastInspections = sortedInspections.slice(-10);
 
   return lastInspections.map(inspection => {
@@ -197,7 +178,6 @@ export const getVarroaEvolutionData = () => {
   });
 };
 
-// Datos para gráfico de producción por colmena
 export const getProductionByHiveData = () => {
   const harvests = loadRealHarvests();
   const hives = loadRealHives();
@@ -206,7 +186,6 @@ export const getProductionByHiveData = () => {
     return [];
   }
 
-  // Agrupar cosechas por colmena
   const hiveProduction: Record<string, number> = {};
   
   harvests.forEach(harvest => {
@@ -217,7 +196,6 @@ export const getProductionByHiveData = () => {
     hiveProduction[hiveId] += harvest.honeyKg || 0;
   });
 
-  // Convertir a array y ordenar por producción
   const data = Object.entries(hiveProduction)
     .map(([hiveId, totalKg]) => {
       const hive = hives.find(h => h.id === hiveId);
@@ -227,12 +205,11 @@ export const getProductionByHiveData = () => {
       };
     })
     .sort((a, b) => b.produccion - a.produccion)
-    .slice(0, 10); // Top 10 colmenas
+    .slice(0, 10);
 
   return data;
 };
 
-// Datos para gráfico de inspecciones por mes
 export const getInspectionsByMonthData = () => {
   const inspections = loadRealInspections();
   

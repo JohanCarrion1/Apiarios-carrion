@@ -28,9 +28,7 @@ export interface DatosApp {
   inventory?: InventoryItem[];
   basePrice?: number;
   annualGoal?: number;
-  /** Caché del clima (forma de `WeatherData`, posiblemente envuelta). */
   weather?: unknown;
-  /** Unidad que el usuario menciona: se añade su historial detallado. */
   focoId?: string;
 }
 
@@ -40,8 +38,6 @@ const MAX_CHARS = 16_000;
 const dia = (iso?: string): string => {
   if (!iso) return 's/f';
   const s = String(iso);
-  // Fecha calendario LOCAL del dispositivo (p. ej. Perú, UTC-5). Antes se usaba
-  // toISOString (UTC) y de tarde/noche las fechas se corrían un día.
   if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
   const d = new Date(s);
   if (Number.isNaN(d.getTime())) return s.slice(0, 10);
@@ -92,7 +88,6 @@ export function construirContextoGlobal(d: DatosApp, ahora: Date = new Date()): 
   );
   if (d.apiario.tipos?.length) out.push(`TIPOS DE COLMENA DEL APIARIO: ${d.apiario.tipos.join(' + ')}`);
 
-  // --- Resumen general -----------------------------------------------------
   const porEstado = new Map<string, number>();
   for (const { h } of unidades) {
     const e = HIVE_STATUS_LABELS[h.status] ?? h.status;
@@ -105,7 +100,6 @@ export function construirContextoGlobal(d: DatosApp, ahora: Date = new Date()): 
     }.${huerfanas.length ? ` Sin reina: ${huerfanas.join(', ')}.` : ''}`
   );
 
-  // --- Unidades con su última inspección y tendencia de varroa -------------
   const insPorUnidad = new Map<string, Inspection[]>();
   for (const i of d.inspections) {
     const l = insPorUnidad.get(i.hiveId) ?? [];
@@ -142,7 +136,6 @@ export function construirContextoGlobal(d: DatosApp, ahora: Date = new Date()): 
     if (unidades.length > MAX_UNIDADES) out.push(`(+${unidades.length - MAX_UNIDADES} unidades más no listadas)`);
   }
 
-  // --- Historial detallado de la unidad mencionada -------------------------
   if (d.focoId) {
     const ins = (insPorUnidad.get(d.focoId) ?? []).slice(0, 6);
     if (ins.length) {
@@ -150,7 +143,6 @@ export function construirContextoGlobal(d: DatosApp, ahora: Date = new Date()): 
     }
   }
 
-  // --- Fecundadores ---------------------------------------------------------
   if (d.fecundadores.length) {
     out.push(
       `FECUNDADORES:\n${d.fecundadores
@@ -171,7 +163,6 @@ export function construirContextoGlobal(d: DatosApp, ahora: Date = new Date()): 
     );
   }
 
-  // --- Cría de reinas ---------------------------------------------------------
   const lotes = d.breedingLots ?? [];
   if (lotes.length) {
     const diaCiclo = (f: string) => Math.max(1, Math.floor((hoy - ms(f)) / DIA) + 1);
@@ -205,7 +196,6 @@ export function construirContextoGlobal(d: DatosApp, ahora: Date = new Date()): 
     );
   }
 
-  // --- Reinas -----------------------------------------------------------------
   const reinas = (d.queens ?? []).filter((q) => q.estado === 'activa');
   if (reinas.length) {
     out.push(
@@ -216,7 +206,6 @@ export function construirContextoGlobal(d: DatosApp, ahora: Date = new Date()): 
     );
   }
 
-  // --- Tratamientos -----------------------------------------------------------
   const trat = [...(d.treatments ?? [])].sort((a, b) => ms(b.startDate) - ms(a.startDate)).slice(0, 12);
   if (trat.length) {
     out.push(
@@ -234,7 +223,6 @@ export function construirContextoGlobal(d: DatosApp, ahora: Date = new Date()): 
     );
   }
 
-  // --- Producción -------------------------------------------------------------
   const anio = ahora.getFullYear();
   const cosechas = d.harvests.map((c) => ({ ...c, t: ms(c.date), kg: num(c.honeyKg) }));
   const kgDe = (a: number) =>
@@ -259,7 +247,6 @@ export function construirContextoGlobal(d: DatosApp, ahora: Date = new Date()): 
     out.push(`Últimas cosechas: ${ultCosechas.map((c) => `${dia(c.date)} ${c.kg} kg (${cod(c.hiveId)})`).join('; ')}`);
   }
 
-  // --- Tareas y calendario ----------------------------------------------------
   const pendientes = (d.tasks ?? []).filter((t) => !t.completed && t.estado !== 'completada');
   if (pendientes.length) {
     pendientes.sort((a, b) => ms(a.dueDate) - ms(b.dueDate));
@@ -285,7 +272,6 @@ export function construirContextoGlobal(d: DatosApp, ahora: Date = new Date()): 
     );
   }
 
-  // --- Floración ---------------------------------------------------------------
   const mes = ahora.getMonth() + 1;
   const enMes = (f: FloweringEntry) =>
     f.startMonth <= f.endMonth ? mes >= f.startMonth && mes <= f.endMonth : mes >= f.startMonth || mes <= f.endMonth;
@@ -299,7 +285,6 @@ export function construirContextoGlobal(d: DatosApp, ahora: Date = new Date()): 
     );
   }
 
-  // --- Inventario --------------------------------------------------------------
   const inv = d.inventory ?? [];
   if (inv.length) {
     const bajos = inv.filter((i) => num(i.cantidadTotal) - num(i.cantidadEnUso) <= num(i.umbralAlerta));
@@ -315,13 +300,11 @@ export function construirContextoGlobal(d: DatosApp, ahora: Date = new Date()): 
     );
   }
 
-  // --- Cuaderno ----------------------------------------------------------------
   const notas = [...(d.cuadernoEntries ?? [])].sort((a, b) => ms(b.date) - ms(a.date)).slice(0, 6);
   if (notas.length) {
     out.push(`CUADERNO (últimas notas):\n${notas.map((n) => `- ${dia(n.date)}: ${n.text.replace(/\s+/g, ' ').slice(0, 200)}`).join('\n')}`);
   }
 
-  // --- Clima -------------------------------------------------------------------
   const w = ((d.weather as { data?: unknown } | null)?.data ?? d.weather) as
     | {
         current?: { temperature?: number; humidity?: number; windSpeed?: number; precipitation?: number };

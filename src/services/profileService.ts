@@ -87,7 +87,6 @@ export const ensureUserProfile = async (user: User): Promise<UserProfile | null>
         lastLogin: serverTimestamp(),
       });
     } else {
-      // Ya existe: actualizar lastLogin y el rol.
       await setDoc(
         ref,
         {
@@ -117,7 +116,6 @@ export const getUserProfile = async (uid: string): Promise<UserProfile | null> =
   }
 };
 
-/** Guarda los datos del apiario del usuario (modal de bienvenida / edición). */
 export const saveUserApiario = async (
   uid: string,
   apiario: UserApiaryMeta
@@ -126,7 +124,6 @@ export const saveUserApiario = async (
   await setDoc(docFor(uid), { apiario }, { merge: true });
 };
 
-/** Suscripción en vivo al perfil del usuario (para header y modal). */
 export function useProfile(uid?: string | null) {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'offline'>('loading');
@@ -161,15 +158,12 @@ export function useProfile(uid?: string | null) {
   return { profile, status };
 }
 
-/** Estado del apiario configurado por el usuario no-admin (o null si falta). */
 export const profileNeedsOnboarding = (p: UserProfile | null): boolean => {
   return !p || !p.apiario || !p.apiario.nombre;
 };
 
-/** Versión actual del juego de documentos. Súbela si cambian las políticas. */
 export const TERMS_VERSION = 1;
 
-/** Clave de la caché local. El `uid` aísla el valor por cuenta. */
 const termsCacheKey = (uid: string) => `panal_v1_terms_${uid}`;
 
 const readCache = (uid: string): boolean => {
@@ -184,14 +178,11 @@ const writeCache = (uid: string): void => {
   try {
     localStorage.setItem(termsCacheKey(uid), 'accepted');
   } catch {
-    /* almacenamiento lleno o bloqueado: no bloquea el flujo */
   }
 };
 
-/** ¿Aceptó los términos? Consulta SOLO la caché local ( síncrono). */
 export const hasAcceptedTermsCached = (uid: string): boolean => readCache(uid);
 
-/** El usuario ya aceptó y la versión guardada es la vigente. */
 export const isTermsAccepted = (profile: UserProfile | null): boolean =>
   Boolean(profile?.termsAcceptedAt) && profile?.termsVersion === TERMS_VERSION;
 

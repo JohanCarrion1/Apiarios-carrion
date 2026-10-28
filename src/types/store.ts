@@ -19,7 +19,6 @@ export const STORE_MACROS = [
 export type StoreMacro = (typeof STORE_MACROS)[number]['nombre'];
 export type Subcategoria = string;
 
-// Compat: lista de nombres de macro-categorías (usos genéricos).
 export const STORE_CATEGORIES: readonly StoreMacro[] = STORE_MACROS.map((m) => m.nombre);
 export type StoreCategory = (typeof STORE_CATEGORIES)[number];
 
@@ -46,9 +45,7 @@ export interface StoreProduct {
   imageUrl: string;
   activo: boolean;
   badge?: string;
-  /** Productos sin precio fijo (ej: Faja de transporte): se muestra "Precio por consultar". */
   consultarPrecio?: boolean;
-  /** Momento (ms) de la última edición hecha en el panel; decide qué versión gana al sincronizar. */
   editadoEn?: number;
 }
 
@@ -69,14 +66,12 @@ export const subcategoriasDe = (macro: string): Subcategoria[] => {
   return m ? [...m.subcategorias] : [];
 };
 
-/* Orden de prioridad de macro-categorías en la tienda. */
 export const CATEGORY_ORDER: Record<string, number> = {
   'Productos naturales': 1,
   'Herramientas para apicultura': 2,
   'Material biológico': 3,
 };
 
-/* Orden de prioridad de subcategorías dentro de cada macro-categoría. */
 export const SUBCATEGORY_ORDER: Record<string, number> = {
   'Mieles': 1,
   'Polen y Propóleo': 2,
@@ -89,7 +84,6 @@ export const SUBCATEGORY_ORDER: Record<string, number> = {
   'Núcleos': 9,
 };
 
-/* Ordena los productos por macro-categoría → subcategoría → nombre alfabético. */
 export const sortProducts = (products: StoreProduct[]): StoreProduct[] =>
   [...products].sort((a, b) => {
     const macroA = CATEGORY_ORDER[a.categoria] ?? 999;
@@ -103,7 +97,6 @@ export const sortProducts = (products: StoreProduct[]): StoreProduct[] =>
     return a.nombre.localeCompare(b.nombre, 'es');
   });
 
-/* Remapeo de categorías legadas → macro + sub (catalogo guardado antes de las 3 macro) */
 const LEGACY_SUBCAT: Record<string, { macro: StoreMacro; sub: Subcategoria }> = {
   'Mieles': { macro: 'Productos naturales', sub: 'Mieles' },
   'Polen y Propóleo': { macro: 'Productos naturales', sub: 'Polen y Propóleo' },

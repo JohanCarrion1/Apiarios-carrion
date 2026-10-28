@@ -286,7 +286,6 @@ export default function FecundadorInspectionModal({
                     </label>
                   )}
 
-                  { }
                   <div>
                     <span className="mb-2 block font-mono text-[10px] uppercase tracking-widest text-husk">
                       Observaciones

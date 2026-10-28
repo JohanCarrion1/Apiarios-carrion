@@ -1,18 +1,17 @@
-// Tipos de datos para el historial de transferencias
 
 export type TransferType = 'nucleo_a_colmena' | 'nucleo_apiario' | 'colmena_apiario' | 'fecundador_a_nucleo' | 'fecundador_apiario';
 
 export interface TransferRecord {
   id: string;
   tipo: TransferType;
-  entidadCodigo: string; // N-01, C-05, etc.
+  entidadCodigo: string;
   desdeApiarioId?: string;
   hastaApiarioId?: string;
   desdeApiarioNombre?: string;
   hastaApiarioNombre?: string;
   motivo?: string;
-  fecha: string; // ISO date
-  registradaPor: string; // userId
+  fecha: string;
+  registradaPor: string;
 }
 
 export const TRANSFER_TYPE_LABELS: Record<TransferType, string> = {

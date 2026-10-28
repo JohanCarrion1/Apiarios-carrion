@@ -303,7 +303,6 @@ export default function AddHiveModal({ open, hive, existingCodes, existingLocati
                     </div>
                   )}
 
-                  { }
                   <div>
                     <label className="block text-xs font-mono uppercase tracking-widest text-husk mb-2">¿Cómo llegó la colonia?</label>
                     <Chips opciones={ORIGENES} valor={colonyOrigin} onChange={setColonyOrigin} />

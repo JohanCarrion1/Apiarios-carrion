@@ -22,7 +22,6 @@ import { cotizacionTotal, COTIZACION_ESTADOS } from '../types/cotizaciones';
 
 export const COTIZACIONES_COLLECTION = 'cotizaciones';
 
-/** Número de intentos al reservar un correlativo antes de rendirse. */
 const MAX_INTENTOS_NUMERO = 8;
 
 export interface AdminActor {
@@ -30,7 +29,6 @@ export interface AdminActor {
   email: string | null;
 }
 
-/** Correlativo COT-001... calculado sobre los docs existentes (solo vista previa). */
 export async function nextCotizacionNumero(): Promise<string> {
   if (!db) return 'COT-001';
   const snap = await getDocsAll();
@@ -47,7 +45,6 @@ async function getDocsAll() {
 }
 
 export interface CotizacionInput {
-  /** Correlativo sugerido. Si ya existe, se asigna el siguiente libre. */
   numero: string;
   clienteNombre?: string;
   clienteTelefono?: string;
@@ -57,7 +54,6 @@ export interface CotizacionInput {
   adminEmail: string;
 }
 
-/** Valida los datos ANTES de enviarlos a Firestore (reglas de la colección). */
 function validarDatos(data: Cotizacion, numero: string): void {
   if (!numero) throw new Error('La cotización no tiene número.');
   if (typeof data.total !== 'number' || !Number.isFinite(data.total) || data.total < 0) {
@@ -113,7 +109,7 @@ export async function saveCotizacion(input: CotizacionInput): Promise<Cotizacion
     await runTransaction(db, async (tx) => {
       const snap = await tx.get(ref);
       ocupado = snap.exists();
-      if (ocupado) return; // otro admin se adelantó: probar el siguiente
+      if (ocupado) return;
       tx.set(ref, { ...data, historial: [], updatedAt: serverTimestamp() });
     });
 
@@ -131,7 +127,6 @@ export async function saveCotizacion(input: CotizacionInput): Promise<Cotizacion
   );
 }
 
-/** Borra una cotización guardada. */
 export async function deleteCotizacion(numero: string): Promise<void> {
   if (!db) return;
   await deleteDoc(doc(db, COTIZACIONES_COLLECTION, numero));
@@ -168,7 +163,6 @@ export async function updateCotizacionEstado(
   return entrada;
 }
 
-/** Hook con listener en tiempo real de todas las cotizaciones. */
 export function useCotizaciones(): { cotizaciones: Cotizacion[]; loading: boolean; error: string | null } {
   const [cotizaciones, setCotizaciones] = useState<Cotizacion[]>([]);
   const [loading, setLoading] = useState(true);

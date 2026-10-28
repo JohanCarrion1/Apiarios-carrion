@@ -4,15 +4,10 @@ export type PasoId = 'aceptacion' | 'enjauladas' | 'nacidas' | 'fecundando' | 'a
 
 export interface Paso {
   id: PasoId;
-  /** Texto del botón principal. */
   boton: string;
-  /** Pregunta del formulario. */
   pregunta: string;
-  /** Tope del conteo (lo que quedó vivo en la etapa anterior). */
   max: number;
-  /** Explica de dónde sale el tope. */
   maxDe: string;
-  /** Estado al que pasa el lote (undefined: se queda donde está). */
   destino?: BreedingStatus;
 }
 
@@ -20,7 +15,6 @@ export const MAX_BARRAS = 3;
 export const MAX_CELDAS_POR_BARRA = 30;
 export const CELDAS_POR_BARRA_PREDETERMINADO = 15;
 
-/** Marco nuevo con todas las celdas sin marcar. */
 export function crearMarco(barras: number, celdasPorBarra: number): MarcoInjerto {
   const b = Math.min(MAX_BARRAS, Math.max(1, Math.round(barras) || 1));
   const c = Math.min(MAX_CELDAS_POR_BARRA, Math.max(1, Math.round(celdasPorBarra) || 1));
@@ -37,7 +31,6 @@ export function contarMarco(m: MarcoInjerto) {
 
 const entero = (n: unknown, def = 0) => (typeof n === 'number' && Number.isFinite(n) ? Math.max(0, Math.round(n)) : def);
 
-/** Cuántas unidades llegaron a la etapa anterior (tope de la siguiente). */
 export function cantidadPrevia(lot: BreedingLot, etapa: 'enjauladas' | 'nacidas' | 'fecundando' | 'aceptadas'): number {
   const r = lot.registros || {};
   const total = entero(lot.cantidadPortacupulas);
@@ -53,7 +46,6 @@ export function cantidadPrevia(lot: BreedingLot, etapa: 'enjauladas' | 'nacidas'
   }
 }
 
-/** Siguiente registro obligatorio del lote (null si el ciclo terminó o el lote se perdió). */
 export function pasoSiguiente(lot: BreedingLot): Paso | null {
   switch (lot.estado) {
     case 'enRealeras':
@@ -72,7 +64,6 @@ export function pasoSiguiente(lot: BreedingLot): Paso | null {
   }
 }
 
-/** Paso para EDITAR el conteo de aceptación ya registrado (no cambia el estado). */
 export function pasoEditarAceptacion(lot: BreedingLot): Paso {
   return { id: 'aceptacion', boton: 'Editar conteo', pregunta: '¿Cuántas celdas fueron aceptadas?', max: entero(lot.cantidadPortacupulas), maxDe: 'portacúpulas injertadas' };
 }
@@ -85,7 +76,6 @@ const ETIQUETA: Record<PasoId, string> = {
   aceptadas: 'reinas en postura',
 };
 
-/** Resultado de registrar un paso: el lote nuevo y un texto para el cuaderno. */
 export interface ResultadoRegistro {
   lot: BreedingLot;
   textoCuaderno: string;
@@ -153,7 +143,6 @@ export interface FilaEmbudo {
   fecha?: string;
 }
 
-/** Embudo real del lote: lo que se fue registrando etapa por etapa. */
 export function embudo(lot: BreedingLot): FilaEmbudo[] {
   const filas: FilaEmbudo[] = [
     { clave: 'injerto', etiqueta: 'Injertadas', cantidad: entero(lot.cantidadPortacupulas), fecha: lot.fechaInicio },

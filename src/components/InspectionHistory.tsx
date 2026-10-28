@@ -257,7 +257,6 @@ export default function InspectionHistory({
                 </div>
               )}
 
-              { }
               {loosePhotos.length > 0 && (
                 <div className="mt-2 border-t border-line/60 pt-2">
                   <p className="mb-2 flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-husk">
@@ -334,7 +333,6 @@ export default function InspectionHistory({
 
                 {dataLine !== '' && <p className="text-sm font-medium leading-relaxed text-cream/90">{dataLine}</p>}
 
-                { }
                 <AnalisisIA analisis={i.aiAnalysis} />
 
                 {photos.length > 0 && (
@@ -375,7 +373,6 @@ export default function InspectionHistory({
           );
         })()}
 
-      { }
       <AnimatePresence>
         {inspectionToDelete && (
           <motion.div
@@ -485,7 +482,6 @@ export default function InspectionHistory({
               </button>
             )}
 
-            { }
             <motion.img
               key={currentPhoto.id}
               variants={lightboxImageVariants}
@@ -512,14 +508,12 @@ export default function InspectionHistory({
               </button>
             )}
 
-            { }
             {lightbox.photos.length > 1 && (
               <div className="absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full bg-white/10 px-4 py-2 font-mono text-sm text-white backdrop-blur-sm">
                 {lightbox.index + 1} / {lightbox.photos.length}
               </div>
             )}
 
-            { }
             <AnimatePresence>
               {confirmDeleteId && (
                 <motion.div

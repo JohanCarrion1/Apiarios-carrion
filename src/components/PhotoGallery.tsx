@@ -125,7 +125,6 @@ export default function PhotoGallery({ photos }: PhotoGalleryProps) {
               </>
             )}
 
-            { }
             <motion.img
               key={selectedPhoto.id}
               initial={{ scale: 0.8, opacity: 0 }}
@@ -152,7 +151,6 @@ export default function PhotoGallery({ photos }: PhotoGalleryProps) {
               </div>
             )}
 
-            { }
             <div className="absolute bottom-4 left-4 bg-white/10 backdrop-blur-sm rounded-lg px-3 py-2 text-white text-sm">
               {new Date(selectedPhoto.timestamp).toLocaleDateString('es-ES', {
                 day: 'numeric',

@@ -2,10 +2,8 @@
 import type { ReactNode } from "react";
 import { LEGAL_CONTACT_EMAIL } from "../../config";
 
-/** Fecha de última actualización de los tres documentos (versión 1.0). */
 export const LEGAL_UPDATED_AT = "24 de octubre de 2026";
 
-/** Una sección = una card oscura con título ámbar. */
 export function LegalSection({
   title,
   children,
@@ -36,7 +34,6 @@ export function LegalContactEmail() {
   );
 }
 
-/** Enlaces internos entre documentos legales ( Privacidad / Cookies / Términos ). */
 export function LegalCrossLink({
   to,
   children,

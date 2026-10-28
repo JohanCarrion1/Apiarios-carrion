@@ -7,7 +7,6 @@ import { getFirestore, FieldValue } from 'firebase-admin/firestore';
 
 const rootDir = resolve(dirname(new URL(import.meta.url).pathname), '..');
 
-/** Lee .env y devuelve { key: value } sin expandir variables. */
 function loadEnv() {
   const out = {};
   try {
@@ -18,7 +17,6 @@ function loadEnv() {
       out[m[1]] = m[2].trim().replace(/^["']|["']$/g, '');
     }
   } catch {
-    /* sin .env local */
   }
   return out;
 }
@@ -80,7 +78,6 @@ for (const field of ['client_email', 'private_key']) {
   }
 }
 if (serviceAccount.private_key.includes('\\n')) {
-  // Los JSON descargados a veces llegan con \n escapados: cert() los rechaza.
   console.warn('⚠️  [BOOTSTRAP] private_key contiene \\n escapados: se normalizan a saltos de línea reales.');
   serviceAccount.private_key = serviceAccount.private_key.replace(/\\n/g, '\n');
 }

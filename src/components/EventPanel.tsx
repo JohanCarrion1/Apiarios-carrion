@@ -218,7 +218,6 @@ export default function EventPanel({
                           </p>
                         )}
 
-                        { }
                         <div className="flex items-center gap-2 mt-3">
                           <motion.button
                             onClick={() => onEditEvent(event)}

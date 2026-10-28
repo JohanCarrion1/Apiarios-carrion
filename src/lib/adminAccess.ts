@@ -17,7 +17,6 @@ export const ADMINS_COLLECTION = 'config';
 export const ADMINS_DOCUMENT_ID = 'admins';
 export const ADMINS_DOC_PATH = `${ADMINS_COLLECTION}/${ADMINS_DOCUMENT_ID}`;
 
-/** Regex de email razonable (sin espacios, con @ y dominio). */
 export const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export type AdminListStatus = 'loading' | 'ready' | 'offline';
@@ -27,7 +26,6 @@ export interface AdminUserRef {
   email: string | null;
 }
 
-/** Normaliza una lista de correos: minúsculas, sin espacios, únicas, válidas. */
 export const normalizeEmails = (raw: string[] | undefined | null): string[] => {
   const seen = new Set<string>();
   const out: string[] = [];
@@ -41,10 +39,8 @@ export const normalizeEmails = (raw: string[] | undefined | null): string[] => {
   return out.sort((a, b) => a.localeCompare(b));
 };
 
-/** Semilla inicial: la lista que venía de VITE_ADMIN_EMAILS. */
 const envSeed: string[] = normalizeEmails(ADMIN_EMAILS);
 
-/** Propietario de respaldo (VITE_OWNER_EMAILS) si el documento aún no lo tiene. */
 const envOwner: string = (OWNER_EMAIL || '').trim().toLowerCase();
 
 let emails: string[] = [...envSeed];
@@ -60,7 +56,6 @@ const listeners = new Set<() => void>();
 
 export interface AdminListSnapshot {
   emails: string[];
-  /** Correo de la cuenta propietaria: la única que administra la lista. */
   ownerEmail: string;
   status: AdminListStatus;
   error: string | null;
@@ -106,7 +101,6 @@ export const getAdminListError = (): string | null => errorMessage;
 export const hasAdminDocument = (): boolean => docExists;
 export const isFirestoreAdminConfirmed = (): boolean => firestoreConfirmed;
 
-/** Correo de la cuenta propietaria vigente. */
 export const getAdminOwnerEmail = (): string => ownerEmail;
 
 export const isAdminOwner = (email: string | null | undefined): boolean => {
@@ -116,11 +110,9 @@ export const isAdminOwner = (email: string | null | undefined): boolean => {
   return ownerEmail ? e === ownerEmail : e === envOwner;
 };
 
-/** ¿Puede este correo administrar la lista de administradores? */
 export const canManageAdmins = (email: string | null | undefined): boolean =>
   isAdminOwner(email);
 
-/** ¿Este correo está en la lista vigente de administradores? */
 export const isEmailAdmin = (email: string | null | undefined): boolean => {
   const e = (email || '').toLowerCase();
 
@@ -133,7 +125,6 @@ function useSnapshot(): AdminListSnapshot {
   return useSyncExternalStore(subscribeAdminAccess, snapshot, snapshot);
 }
 
-/** Hook reactivo para componentes: lista de admins + estado de carga. */
 export function useAdminList(): AdminListSnapshot {
   return useSnapshot();
 }
@@ -202,7 +193,6 @@ export function setupAdminAccess(user: AdminUserRef | null): void {
               emit();
             });
         }
-        // Documento no existe aún: mantiene la semilla en espera.
         emails = [...envSeed];
         ownerEmail = envOwner;
 
@@ -229,7 +219,6 @@ export function setupAdminAccess(user: AdminUserRef | null): void {
   console.log('[ADMIN] Listener de admins activo para', user.email);
 }
 
-/** Valida formato y devuelve mensaje de error en español, o null si es válido. */
 export const validateAdminEmail = (raw: string): string | null => {
   const email = (raw || '').trim().toLowerCase();
   if (!email) return 'Escribe un correo para agregar.';
@@ -238,7 +227,6 @@ export const validateAdminEmail = (raw: string): string | null => {
   return null;
 };
 
-/** Mensaje para cuando alguien sin permiso de propiedad intenta gestionar la lista. */
 const OWNER_ONLY_MESSAGE = 'Solo la cuenta predeterminada puede agregar o quitar administradores.';
 
 export async function addAdminEmail(email: string, actor: AdminUserRef): Promise<void> {
@@ -272,7 +260,6 @@ export async function addAdminEmail(email: string, actor: AdminUserRef): Promise
     });
   });
 
-  // Reflect inmediato en la UI (la snapshot lo confirmará luego).
   emails = normalizeEmails([...emails, email]);
   emit();
 }

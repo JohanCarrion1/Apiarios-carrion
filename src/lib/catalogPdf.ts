@@ -4,39 +4,23 @@ import { jsPDF } from 'jspdf';
 import { STORE_MACROS, type StoreProduct } from '../types/store';
 import { esPrecioConsultar, formatSoles } from '../types/store';
 
-/** Columnas del grid de productos. */
 export const CATALOG_COLS = 4;
-/** Filas del grid de productos. */
 export const CATALOG_ROWS = 6;
-/** Productos por página (4 × 6 = 24). */
 export const CATALOG_PER_PAGE = CATALOG_COLS * CATALOG_ROWS;
 
 export interface CatalogMetrics {
-  /** Ancho de la hoja A4 vertical. */
   pageW: number;
-  /** Alto de la hoja A4 vertical. */
   pageH: number;
-  /** Margen en los cuatro lados. */
   margin: number;
-  /** Alto reservado al header de marca. */
   headerH: number;
-  /** Alto reservado al footer con el número de página. */
   footerH: number;
-  /** Esquina superior izquierda del grid. */
   gridX: number;
-  /** Esquina superior izquierda del grid. */
   gridY: number;
-  /** Ancho útil del grid. */
   gridW: number;
-  /** Alto útil del grid (6 filas exactas). */
   gridH: number;
-  /** Ancho de cada celda (4 columnas exactas). */
   cellW: number;
-  /** Alto de cada celda (6 filas exactas). */
   cellH: number;
-  /** Columnas del grid. */
   cols: number;
-  /** Filas del grid (6 en continuación, 5 al abrir categoría). */
   rows: number;
 }
 
@@ -68,43 +52,27 @@ export const CATALOG_METRICS: CatalogMetrics = (() => {
 
 export const CATALOG_ROWS_SECTION = CATALOG_ROWS - 1;
 
-/** Productos en la página que abre categoría (4 × 5 = 20). */
 export const CATALOG_PER_PAGE_SECTION = CATALOG_COLS * CATALOG_ROWS_SECTION;
 
-/** Alto de la banda de título de sección, sobre la rejilla. */
 export const CATALOG_SECTION_BAND_H = 17;
 
 export const CATALOG_CHROME = {
-  /** Lado del logo (o del monograma) del header. */
   logo: 13,
-  /** El logo baja 1 mm respecto al margen. */
   logoTop: 1,
-  /** Aire entre el logo y el bloque de texto. */
   gap: 4,
-  /** Línea base del nombre de marca (15 pt bold). */
   nameY: 6.4,
-  /** Línea base del tagline bajo el nombre (7.5 pt). */
   taglineY: 11,
-  /** Línea base de "CATÁLOGO", a la derecha (12 pt bold). */
   docY: 6,
-  /** Línea base de "Fecha: …", a la derecha (7.5 pt). */
   dateY: 10.6,
-  /** Filete del header: `margin + headerH - headerRuleDY`. */
   headerRuleDY: 4,
-  /** Filete del pie, respecto a la base del pie. */
   footerRuleDY: -2.5,
-  /** Línea base del texto del pie, respecto a la base del pie. */
   footerTextDY: 3.5,
 } as const;
 
 export interface CatalogBandBox {
-  /** Borde superior de la banda. */
   top: number;
-  /** Línea base del título de categoría. */
   titleY: number;
-  /** Línea base del contador de la derecha ("N productos · página x de y"). */
   metaY: number;
-  /** Filete que cierra la banda (0 = sin filete). */
   ruleY: number;
 }
 
@@ -117,34 +85,26 @@ export function catalogBandBox(m: CatalogMetrics, abre: boolean): CatalogBandBox
 }
 
 export const CATALOG_COVER = {
-  /** Fondo crema de la hoja. */
   bg: '#FCF8F1',
-  /** Marcos dorados concéntricos (separación desde el borde de la hoja). */
   frame: 12,
   frame2: 14.6,
-  /** Esquineras en L, dentro del segundo marco. */
   bracket: 17.8,
   bracketArm: 7,
-  /** Filete superior con rombo. */
   topRuleY: 26,
-  /** Centro del logo y lado del logo (sin plato: el logo va suelto). */
   plateCx: 105,
   plateCy: 64,
   logo: 38,
-  /** Bloque central de texto. */
   nameY: 105,
   taglineY: 112,
   ornamentY: 122,
   titleY: 136,
   dateY: 146,
   resumenY: 154,
-  /** Nota de cierre y pie. */
 
   noteRuleY: 208,
   noteY: 216,
   footRuleY: 271,
   footY: 279,
-  /** Ancho máximo del nombre de la empresa y del cuerpo de la nota. */
   nameW: 152,
   noteW: 150,
 
@@ -152,7 +112,6 @@ export const CATALOG_COVER = {
   nameBottomY: 109,
 
   nameTwoLineMax: 16,
-  /** Interlineado entre las dos líneas del nombre (mm). */
   nameGap: 8,
 } as const;
 
@@ -168,22 +127,17 @@ export const CATALOG_SECTION_METRICS: CatalogMetrics = (() => {
   };
 })();
 
-/** Ancho de la celda interior (descontando el padding de la celda). */
-/** Relleno interior de la celda; acota el ancho de la miniatura. */
 export const CATALOG_CELL_PAD = 2.2;
 
 export const CATALOG_THUMB_H = 19;
 export const CATALOG_THUMB_H_STOCK = 15;
 
-/** Resolución de impresión de las miniaturas del PDF. */
 const PRINT_DPI = 300;
 
 const printPx = (mm: number): number => Math.ceil(((mm / 25.4) * PRINT_DPI) / 32) * 32;
 
 export interface CatalogPdfOptions {
-  /** Muestra el precio bajo el nombre del producto. */
   mostrarPrecios: boolean;
-  /** Muestra el stock disponible bajo la unidad. */
   mostrarStock: boolean;
 }
 
@@ -192,42 +146,28 @@ export const CATALOG_DEFAULT_OPTIONS: CatalogPdfOptions = {
   mostrarStock: false,
 };
 
-/** Branding aplicado al PDF (con defaults de la marca del cliente). */
 export interface CatalogPdfBranding {
   nombreEmpresa: string;
-  /** URL del logo configurado (vacío = se usa la abeja de marca). */
   logoUrl?: string;
-  /** Color primario (marca). */
   primario?: string;
-  /** Color secundario (títulos, bordes). */
   secundario?: string;
-  /** Ubicación del cliente, p. ej. "Huaraz · Perú". */
   ubicacion?: string;
-  /** Subtítulo de la cabecera. */
   tagline?: string;
-  /** Fecha de generación (por defecto, ahora). */
   fecha?: Date;
 }
 
 const HONEY = '#D9A94F';
 const DEEP = '#B57E1C';
-/** Tinta del nombre de producto (encabezado de celda). */
 const INK: readonly [number, number, number] = [26, 20, 13];
-/** Texto de contenido sobre blanco: gris oscuro cálido de alto contraste. */
 const TEXT_DARK: readonly [number, number, number] = [52, 47, 40];
-/** Texto terciario (unidades, stock). */
 const TEXT_MUTED: readonly [number, number, number] = [122, 113, 99];
 
-/** Filetes finos de la rejilla y del índice (los dibuja jspdf como RGB). */
 const RULE_RGB: readonly [number, number, number] = [226, 216, 197];
-/** El mismo filete en CSS, para que la vista previa use el mismo color. */
 export const CATALOG_RULE_COLOR = '#E2D8C5';
 
 export const CATALOG_TEXTOS = {
-  /** Nota de cierre de la portada. */
   notaCierre:
     'Documento de referencia: confirma precios, disponibilidad y plazos de entrega antes de cerrar tu pedido.',
-  /** Nota de contacto del raíl del prólogo. */
   notaRail: 'Pedidos al por mayor, transporte y pedidos personalizados: consúltanos.',
 } as const;
 
@@ -246,7 +186,7 @@ const SUSTITUCIONES: Record<string, string> = {
   '\u00a0': ' ', '\u2007': ' ', '\u2009': ' ', '\u202f': ' ', '\u200b': '', '\ufeff': '',
   '\u00ad': '', '\u00ab': '"', '\u00bb': '"', '\u201e': '"', '\u201a': "'",
   '\u2190': '<', '\u2192': '>', '\u25a0': '\u25aa', '\u25cf': '\u2022', '\u2028': ' ', '\u2029': ' ',
-  '\ufffd': '', // el "carácter de reemplazo" que se ve roto en pantalla
+  '\ufffd': '',
 };
 
 export function textoPdf(s: string | null | undefined): string {
@@ -280,7 +220,6 @@ const AVANCE_BOLD: Record<string, number> = {
   8: 0.556, 9: 0.556,
 };
 
-/** Ancho aproximado en mm de `texto` en Helvetica-Bold a `size` pt. */
 export function anchoBold(texto: string, size: number, charSpace = 0): number {
   let em = 0;
   for (const ch of texto.toUpperCase()) em += (AVANCE_BOLD[ch] ?? 0.6) * size + charSpace;
@@ -306,9 +245,8 @@ export function coverNameLines(
   if (anchoBold(txt, size, 0.9) <= maxW) return [txt];
 
   const palabras = txt.split(/\s+/).filter(Boolean);
-  if (palabras.length < 2) return [txt]; // una sola palabra: no hay por dónde cortar
+  if (palabras.length < 2) return [txt];
 
-  // Reparte por palabras buscando el corte que deja las dos líneas más parejas.
   let mejor: [string, string] | null = null;
   let mejorDelta = Infinity;
   for (let corte = 1; corte < palabras.length; corte += 1) {
@@ -327,39 +265,33 @@ export function coverNameLines(
 export function coverNameLayout(nombre: string, maxW = CATALOG_COVER.nameW): {
   size: number;
   lines: string[];
-  /** Línea base (mm) de cada línea, de arriba abajo. */
   baselines: number[];
 } {
   let size = coverNameSize(nombre, maxW);
   let lines = coverNameLines(nombre, size, maxW);
   if (lines.length > 1) {
-    // Dos líneas: el cuerpo tiene que caber en la banda libre.
     size = Math.min(size, CATALOG_COVER.nameTwoLineMax);
     lines = coverNameLines(nombre, size, maxW);
   }
   if (lines.length === 1) return { size, lines, baselines: [CATALOG_COVER.nameY] };
 
-  // Dos líneas centradas verticalmente en la banda libre.
   const alto = CATALOG_COVER.nameGap;
   const totalAlto = (lines.length - 1) * alto;
   const top = (CATALOG_COVER.nameTopY + CATALOG_COVER.nameBottomY) / 2 - totalAlto / 2;
   return { size, lines, baselines: lines.map((_, i) => top + i * alto) };
 }
 
-/** "25 de septiembre de 2026" (es-PE). */
 export function catalogDateLabel(fecha: Date = new Date()): string {
   const d = Number.isNaN(fecha.getTime()) ? new Date() : fecha;
   return d.toLocaleDateString('es-PE', { day: 'numeric', month: 'long', year: 'numeric' });
 }
 
-/** "2026-09-25" para el nombre del archivo. */
 function stampArchivo(fecha: Date): string {
   const d = Number.isNaN(fecha.getTime()) ? new Date() : fecha;
   const p = (n: number) => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 }
 
-/** "Apiarios Carrión" → "apiarios-carrion" (minúsculas, sin acentos, guiones). */
 function slugEmpresa(value: string): string {
   return value
     .normalize('NFD')
@@ -369,13 +301,11 @@ function slugEmpresa(value: string): string {
     .replace(/^-+|-+$/g, '');
 }
 
-/** Nombre del archivo: "catalogo-[nombre-empresa]-[fecha].pdf". */
 export function catalogFileName(branding?: Partial<CatalogPdfBranding> | null): string {
   const empresa = (branding?.nombreEmpresa || DEFAULT_COMPANY).trim();
   return `catalogo-${slugEmpresa(empresa)}-${stampArchivo(branding?.fecha ?? new Date())}.pdf`;
 }
 
-/** Recorta (sin romper palabra) a un ancho aproximado en caracteres. */
 export function recorta(s: string, max = 48): string {
   const t = textoPdf(s);
   if (t.length <= max) return t;
@@ -392,7 +322,6 @@ function hexToRgb(hex: string): [number, number, number] {
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
 
-/** SVG de la abeja: logo por defecto cuando no hay logo configurado. */
 const BEE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
   <defs>
     <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
@@ -419,7 +348,6 @@ const BEE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" w
   </g>
 </svg>`;
 
-/** Caché de imágenes rasterizadas por URL + tamaño (evita repetir el decode). */
 const rasterCache = new Map<string, string | null>();
 
 function loadImage(src: string): Promise<HTMLImageElement> {
@@ -460,11 +388,9 @@ async function rasterize(src: string, sizePx: number): Promise<string | null> {
     if (!ctx) throw new Error('Canvas 2D no disponible');
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
-    // Fondo crema: si la foto es transparente, no sale negro al imprimir.
     ctx.fillStyle = '#f7f1e3';
     ctx.fillRect(0, 0, sizePx, sizePx);
     ctx.drawImage(img, sx, sy, side, side, 0, 0, sizePx, sizePx);
-    // JPEG ~0.86: calidad de impresión sin inflar el peso del archivo.
     out = canvas.toDataURL('image/jpeg', 0.86);
   } catch {
     out = null;
@@ -497,7 +423,6 @@ async function resolveLogoPng(): Promise<string | null> {
   }
 }
 
-/** Una página del libro. La portada y el prólogo no llevan rejilla. */
 export type CatalogBookPage =
   | { kind: 'portada' }
   | { kind: 'prologo' }
@@ -505,11 +430,8 @@ export type CatalogBookPage =
       kind: 'categoria';
       categoria: string;
       productos: StoreProduct[];
-      /** Primera página de la categoría: lleva la banda de título. */
       abre: boolean;
-      /** Página de esta categoría (1-based). */
       n: number;
-      /** Cuántas páginas ocupa la categoría en total. */
       total: number;
     };
 
@@ -525,7 +447,6 @@ export function catalogBookPages(products: StoreProduct[]): CatalogBookPage[] {
 
   for (const categoria of categoriasOrdenadas(products)) {
     const propios = products.filter((p) => p.categoria === categoria);
-    // La apertura de categoría admite menos productos: lleva la banda de título.
     const primero = CATALOG_PER_PAGE_SECTION;
     const trozos: StoreProduct[][] = [propios.slice(0, primero)];
     for (let i = primero; i < propios.length; i += CATALOG_PER_PAGE) {
@@ -544,7 +465,6 @@ export function catalogBookPages(products: StoreProduct[]): CatalogBookPage[] {
     }
   }
 
-  // Numera las páginas dentro de cada categoría.
   const porCategoria = new Map<string, number>();
   for (const pg of book) {
     if (pg.kind !== 'categoria') continue;
@@ -555,14 +475,10 @@ export function catalogBookPages(products: StoreProduct[]): CatalogBookPage[] {
   return book;
 }
 
-/** Una línea del índice de contenidos del prólogo. */
 export interface CatalogIndiceEntry {
   categoria: string;
-  /** Productos de la categoría en todo el catálogo. */
   productos: number;
-  /** Página del PDF donde empieza la categoría (1-based, portada = 1). */
   pagina: number;
-  /** Páginas que ocupa la categoría. */
   hojas: number;
 }
 
@@ -580,7 +496,6 @@ export function catalogIndice(book: CatalogBookPage[]): CatalogIndiceEntry[] {
   return filas;
 }
 
-/** Polígono regular de `lados` lados centrado en (cx, cy). */
 function polyPoints(
   cx: number,
   cy: number,
@@ -596,7 +511,6 @@ function polyPoints(
   return pts;
 }
 
-/** Contorno de un polígono. */
 function drawPolygon(
   doc: jsPDF,
   pts: [number, number][],
@@ -611,7 +525,6 @@ function drawPolygon(
   }
 }
 
-/** Rombo relleno (motivo de acento en la portada y el prólogo). */
 function drawDiamond(doc: jsPDF, cx: number, cy: number, r: number, c: [number, number, number]): void {
   const pts = polyPoints(cx, cy, r, 4, -90);
   doc.setFillColor(c[0], c[1], c[2]);
@@ -622,7 +535,6 @@ function drawDiamond(doc: jsPDF, cx: number, cy: number, r: number, c: [number, 
   }
 }
 
-/** Relleno de placeholder cuando el producto no tiene imagen legible. */
 function drawPlaceholder(
   doc: jsPDF,
   x: number,
@@ -632,12 +544,10 @@ function drawPlaceholder(
 ): void {
   doc.setFillColor(248, 243, 231);
   doc.rect(x, y, size, size, 'F');
-  // Hexágono hueco: reutiliza el motivo del tema sin depender de la foto.
   doc.setDrawColor(color[0], color[1], color[2]);
   drawPolygon(doc, polyPoints(x + size / 2, y + size / 2, size * 0.26, 6), 0.35);
 }
 
-/** Precio de un producto: "S/ 25" o "A consultar". */
 function precioLinea(p: StoreProduct): string {
   if (esPrecioConsultar(p)) return 'A consultar';
   return formatSoles(p.precio);
@@ -668,7 +578,6 @@ function resolveBranding(branding?: CatalogPdfBranding | null): ResolvedBranding
   };
 }
 
-/** Header de marca: se dibuja en las páginas de contenido. */
 function drawHeader(doc: jsPDF, b: ResolvedBranding, logoUrl: string | null): void {
   const { margin, headerH, pageW } = CATALOG_METRICS;
   const C = CATALOG_CHROME;
@@ -696,7 +605,6 @@ function drawHeader(doc: jsPDF, b: ResolvedBranding, logoUrl: string | null): vo
     margin + C.taglineY
   );
 
-  // Lado derecho: tipo de documento + fecha de generación.
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(12);
   doc.setTextColor(b.deep[0], b.deep[1], b.deep[2]);
@@ -707,13 +615,11 @@ function drawHeader(doc: jsPDF, b: ResolvedBranding, logoUrl: string | null): vo
   doc.setTextColor(TEXT_MUTED[0], TEXT_MUTED[1], TEXT_MUTED[2]);
   doc.text(`Fecha: ${catalogDateLabel(b.fecha)}`, pageW - margin, margin + C.dateY, { align: 'right' });
 
-  // Separador bajo el header.
   doc.setDrawColor(b.honey[0], b.honey[1], b.honey[2]);
   doc.setLineWidth(0.5);
   doc.line(margin, margin + headerH - C.headerRuleDY, pageW - margin, margin + headerH - C.headerRuleDY);
 }
 
-/** Footer: branding de la marca a la izquierda, "Página X de Y" a la derecha. */
 function drawFooter(doc: jsPDF, b: ResolvedBranding, pageIndex: number, totalPages: number): void {
   const { margin, footerH, pageW, pageH } = CATALOG_METRICS;
   const base = pageH - margin - footerH;
@@ -743,21 +649,21 @@ function drawArcText(
 ): void {
   const t = textoPdf(texto).toUpperCase();
   const chars = [...t];
-  const charSpace = (size * 0.14 * 25.4) / 72; // pt → mm
-  const halfCap = (size * 0.3585 * 25.4) / 72; // media caja alta de Helvetica, pt → mm
+  const charSpace = (size * 0.14 * 25.4) / 72;
+  const halfCap = (size * 0.3585 * 25.4) / 72;
 
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(size);
   doc.setTextColor(color[0], color[1], color[2]);
 
   const anchos = chars.map((c) => doc.getTextWidth(c) + charSpace);
-  const total = anchos.reduce((acc, w) => acc + w, 0) / r; // radianes
+  const total = anchos.reduce((acc, w) => acc + w, 0) / r;
 
   const dir = invertir ? -1 : 1;
   let a = (centro * Math.PI) / 180 - (dir * total) / 2;
 
   for (let i = 0; i < chars.length; i += 1) {
-    const ang = a + (dir * anchos[i]) / 2 / r; // centro del carácter
+    const ang = a + (dir * anchos[i]) / 2 / r;
 
     const rot = (ang * 180) / Math.PI - (invertir ? 180 : 0);
     const rad = (rot * Math.PI) / 180;
@@ -778,7 +684,7 @@ function textoCentrado(
   y: number,
   charSpacePt = 0
 ): void {
-  const cs = (charSpacePt * 25.4) / 72; // pt → mm, que es la unidad de `Tc`
+  const cs = (charSpacePt * 25.4) / 72;
   const n = [...txt].length;
   const glifos = doc.getTextWidth(txt);
   const visible = glifos + Math.max(0, n - 1) * cs;
@@ -795,18 +701,15 @@ function drawCover(
   const C = CATALOG_COVER;
   const cx = C.plateCx;
 
-  // Fondo crema: el papel deja de ser un A4 vacío.
   doc.setFillColor(252, 248, 241);
   doc.rect(0, 0, pageW, pageH, 'F');
 
-  // Marcos concéntricos + filetes de esquina.
   doc.setDrawColor(b.honey[0], b.honey[1], b.honey[2]);
   doc.setLineWidth(0.7);
   doc.rect(C.frame, C.frame, pageW - C.frame * 2, pageH - C.frame * 2, 'S');
   doc.setLineWidth(0.25);
   doc.rect(C.frame2, C.frame2, pageW - C.frame2 * 2, pageH - C.frame2 * 2, 'S');
 
-  // Esquineras en L, el detalle que da aire de documento engraved.
   doc.setLineWidth(0.6);
   const arms: [number, number, number, number][] = [
     [C.bracket, C.bracket, 1, 1],
@@ -819,7 +722,6 @@ function drawCover(
     doc.line(ax, ay, ax, ay + C.bracketArm * sy);
   }
 
-  // Filete superior con rombo: abre la composición.
   doc.setLineWidth(0.3);
   doc.line(cx - 34, C.topRuleY, cx - 3, C.topRuleY);
   doc.line(cx + 3, C.topRuleY, cx + 34, C.topRuleY);
@@ -846,14 +748,12 @@ function drawCover(
   doc.setTextColor(TEXT_MUTED[0], TEXT_MUTED[1], TEXT_MUTED[2]);
   textoCentrado(doc, recorta(`${b.tagline} · ${b.ubicacion}`.toUpperCase(), 52), cx, C.taglineY, 0.7);
 
-  // Ornamento central: filete interrupted por un rombo.
   doc.setDrawColor(b.honey[0], b.honey[1], b.honey[2]);
   doc.setLineWidth(0.3);
   doc.line(cx - 30, C.ornamentY, cx - 4, C.ornamentY);
   doc.line(cx + 4, C.ornamentY, cx + 30, C.ornamentY);
   drawDiamond(doc, cx, C.ornamentY, 1.6, b.deep);
 
-  // Título del documento.
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(16);
   doc.setTextColor(TEXT_DARK[0], TEXT_DARK[1], TEXT_DARK[2]);
@@ -878,7 +778,6 @@ function drawCover(
     0.5
   );
 
-  // Nota de cierre: el catálogo es una guía, no un inventario en vivo.
   doc.setDrawColor(b.honey[0], b.honey[1], b.honey[2]);
   doc.setLineWidth(0.3);
   doc.line(cx - 40, C.noteRuleY, cx + 40, C.noteRuleY);
@@ -906,16 +805,13 @@ export const CATALOG_PROLOGUE = {
   titleY: 50,
   ruleY: 55,
   bodyY: 64,
-  /** Columna de texto justificado. */
   textW: 134,
   bodySize: 10.5,
   lead: 5.7,
   paraGap: 4.6,
-  /** Raíl lateral de datos. */
   railRuleX: 150,
   railX: 154,
   railW: 46,
-  /** Índice de contenidos, a todo el ancho. */
   indexY: 206,
   indexRowH: 8.4,
   indexMaxRows: 5,
@@ -949,7 +845,6 @@ function drawPrologue(
   const total = indice.reduce((acc, e) => acc + e.productos, 0);
   const familias = indice.length;
 
-  // --- Cabecera del bloque ---
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(7);
   doc.setTextColor(b.deep[0], b.deep[1], b.deep[2]);
@@ -964,7 +859,6 @@ function drawPrologue(
   doc.setLineWidth(0.8);
   doc.line(margin, P.ruleY, margin + 34, P.ruleY);
 
-  // --- Columna de texto ---
   const parrafos = catalogPrologoParrafos(b.nombre, b.ubicacion, total, familias);
 
   const limite = P.indexY - 16;
@@ -985,7 +879,6 @@ function drawPrologue(
     y += P.paraGap;
   }
 
-  // --- Firma ---
   if (y < limite) {
     y += 4;
     doc.setFont('helvetica', 'bolditalic');
@@ -1000,7 +893,6 @@ function drawPrologue(
 
   drawPrologueRail(doc, b, total, familias);
 
-  // --- Índice de contenidos ---
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(7);
   doc.setTextColor(b.deep[0], b.deep[1], b.deep[2]);
@@ -1036,12 +928,10 @@ function drawPrologue(
     doc.text(`y ${ocultas} familia${ocultas === 1 ? '' : 's'} más`, margin, ry + 3);
   }
 
-  // El prólogo es una hoja de contenido más: mismo header y pie que el resto.
   drawHeader(doc, b, logoPng);
   drawFooter(doc, b, 1, totalPages);
 }
 
-/** Raíl lateral del prólogo: datos del catálogo, nota de contacto y ornamento. */
 function drawPrologueRail(
   doc: jsPDF,
   b: ResolvedBranding,
@@ -1094,7 +984,6 @@ function drawPrologueRail(
     y += 3.8;
   }
 
-  // Ornamento: hexágono con rombos, el motivo de la colmena.
   const oy = Math.max(y + 10, P.indexY - 26);
   const cx = x + w / 2;
   doc.setDrawColor(b.honey[0], b.honey[1], b.honey[2]);
@@ -1107,7 +996,6 @@ function drawPrologueRail(
   drawDiamond(doc, cx + 10, oy, 1.1, b.honey);
 }
 
-/** BANDA DE SECCIÓN: título de la categoría sobre su primera página de productos. */
 function drawSectionBand(
   doc: jsPDF,
   b: ResolvedBranding,
@@ -1137,7 +1025,6 @@ function drawSectionBand(
   doc.line(margin, box.ruleY, margin + gridW, box.ruleY);
 }
 
-/** Etiqueta discreta de "continuación" en páginas que no abren categoría. */
 function drawContinuationTag(
   doc: jsPDF,
   b: ResolvedBranding,
@@ -1172,7 +1059,7 @@ function drawGrid(
   if (total === 0) return;
 
   const usadas = Math.ceil(total / cols);
-  const enUltima = total % cols; // celdas ocupadas en la última fila
+  const enUltima = total % cols;
   const anchoUltima = enUltima === 0 ? cols : enUltima;
   const bottom = m.gridY + usadas * m.cellH;
 
@@ -1186,7 +1073,6 @@ function drawGrid(
   }
   doc.line(m.gridX + anchoUltima * m.cellW, m.gridY, m.gridX + anchoUltima * m.cellW, bottom);
 
-  // Horizontales: a todo el ancho entre filas, y el pie sólo de lo ocupado.
   for (let r = 0; r < usadas; r += 1) {
     const y = m.gridY + r * m.cellH;
     const ancho = r === usadas - 1 ? anchoUltima * m.cellW : m.gridW;
@@ -1209,7 +1095,6 @@ function drawGrid(
   }
 }
 
-/** Una celda del grid: imagen, nombre, precio, unidad y (opcional) stock. */
 function drawCell(
   doc: jsPDF,
   p: StoreProduct,
@@ -1222,7 +1107,6 @@ function drawCell(
 ): void {
   const innerW = cellW - CATALOG_CELL_PAD * 2;
 
-  // Con stock la imagen cede alto para que quepan las 4 líneas de texto.
   const imgH = options.mostrarStock ? CATALOG_THUMB_H_STOCK : CATALOG_THUMB_H;
   const imgW = Math.min(imgH, innerW);
   const imgX = x + (cellW - imgW) / 2;
@@ -1236,7 +1120,6 @@ function drawCell(
 
   let cursor = imgY + imgH + 2.4;
 
-  // Nombre: hasta 2 líneas medidas con las métricas reales de la fuente.
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(6.8);
   doc.setTextColor(INK[0], INK[1], INK[2]);
@@ -1250,7 +1133,6 @@ function drawCell(
     cursor += 3.3;
   });
 
-  // Precio (o "A consultar" si el producto no tiene precio fijo).
   if (options.mostrarPrecios) {
     const consultar = esPrecioConsultar(p);
     doc.setFont('helvetica', consultar ? 'italic' : 'bold');
@@ -1260,7 +1142,6 @@ function drawCell(
     cursor += 4;
   }
 
-  // Unidad.
   const unidad = textoPdf(p.unidad);
   if (unidad) {
     doc.setFont('helvetica', 'normal');
@@ -1270,7 +1151,6 @@ function drawCell(
     cursor += 3.2;
   }
 
-  // Stock (opcional).
   if (options.mostrarStock) {
     const sinStock = !p.stock || p.stock <= 0;
     doc.setFont('helvetica', sinStock ? 'bold' : 'normal');
@@ -1284,7 +1164,6 @@ function drawCell(
   }
 }
 
-/** Total de productos de una categoría a lo largo de todas sus páginas. */
 function countInCategory(paginas: Extract<CatalogBookPage, { kind: 'categoria' }>[], categoria: string): number {
   return paginas
     .filter((pg) => pg.categoria === categoria)
@@ -1305,13 +1184,11 @@ export async function buildCatalogDoc(
   if (paginas.length === 0) throw new Error('No hay productos para el catálogo');
 
   const doc = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' });
-  // 2 páginas editoriales (portada + prólogo) + las páginas de producto.
   const totalPages = paginas.length + 2;
   const indice = catalogIndice(book);
 
   const logoPng = await resolveLogoPng();
 
-  // Miniaturas a 300 dpi sobre el lado mayor de la imagen dentro de la celda.
   const thumbPx = printPx(options.mostrarStock ? CATALOG_THUMB_H_STOCK : CATALOG_THUMB_H);
   const thumbs = new Map<string, string | null>();
   for (const pg of paginas) {
@@ -1320,17 +1197,13 @@ export async function buildCatalogDoc(
     }
   }
 
-  /* --- Página 1: portada --- */
   drawCover(doc, b, logoPng, {
     total: products.length,
     categorias: indice.length,
   });
 
-  /* --- Página 2: prólogo --- */
   doc.addPage();
   drawPrologue(doc, b, indice, logoPng, totalPages);
-
-  /* --- Desde la 3: una sección por categoría --- */
 
   for (let i = 0; i < paginas.length; i += 1) {
     const pg = paginas[i];

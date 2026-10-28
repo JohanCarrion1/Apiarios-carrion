@@ -6,7 +6,6 @@ export const isPushSupported = (): boolean =>
 export const getPushPermission = (): NotificationPermission =>
   isPushSupported() ? Notification.permission : 'denied';
 
-/** Pide permiso. Debe llamarse desde un gesto del usuario (clic). */
 export const requestPushPermission = async (): Promise<NotificationPermission> => {
   if (!isPushSupported()) return 'denied';
   try {
@@ -37,11 +36,9 @@ export const showLocalPush = async ({ title, body, tag }: LocalPush): Promise<vo
       return;
     }
   } catch {
-    /* sin SW se intenta con el constructor */
   }
   try {
     new Notification(title, options);
   } catch {
-    /* navegador que lo prohíbe (p.ej. iOS sin instalar): se ignora */
   }
 };

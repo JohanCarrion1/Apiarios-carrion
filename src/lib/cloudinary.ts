@@ -4,7 +4,6 @@ const env = import.meta.env;
 
 export const CLOUDINARY_CLOUD_NAME: string = env.VITE_CLOUDINARY_CLOUD_NAME || '';
 
-/** Preset unsigned de las fotos de inspecciones. */
 export const CLOUDINARY_UPLOAD_PRESET: string = env.VITE_CLOUDINARY_UPLOAD_PRESET || '';
 
 export const CLOUDINARY_PRODUCTS_UPLOAD_PRESET: string =
@@ -17,14 +16,11 @@ export const MAX_CLOUDINARY_FILE_MB = 10;
 
 export const CLOUDINARY_UPLOAD_URL = `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/image/upload`;
 
-/** Prefijo de las URLs de descarga de Firebase Storage. */
 const FIREBASE_STORAGE_URL_PREFIX = 'https://firebasestorage.googleapis.com/';
 
-/** true si la URL apunta al bucket de Firebase Storage. */
 export const isFirebaseStorageUrl = (url: string): boolean =>
   url.trim().toLowerCase().startsWith(FIREBASE_STORAGE_URL_PREFIX);
 
-/** Preset unsigned que corresponde a una carpeta de destino. */
 export const uploadPresetForFolder = (folder: string): string =>
   folder === CLOUDINARY_PRODUCTS_FOLDER ? CLOUDINARY_PRODUCTS_UPLOAD_PRESET : CLOUDINARY_UPLOAD_PRESET;
 
@@ -39,7 +35,6 @@ const assertConfigured = (folder: string): void => {
   }
 };
 
-// Cualquier URL de entrega de Cloudinary vale (si la variable del cloud no cargó, no hay que borrar las fotos).
 const isCloudinaryDeliveryUrl = (url: string): boolean =>
   url.trim().toLowerCase().startsWith('https://res.cloudinary.com/');
 
@@ -66,28 +61,18 @@ const assertUploadable = (file: File): void => {
   }
 };
 
-/** Texto seguro para nombre de carpeta/etiqueta de Cloudinary (sin espacios ni símbolos raros). */
 const limpiarSegmento = (t: string): string =>
   t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().replace(/[^A-Za-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
 
-/** yyyy-MM-dd en hora local (Perú), no UTC. */
 const fechaLocal = (d: Date = new Date()): string =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 export interface UploadOptions {
-  /** Código de la colmena, núcleo o fecundador (el "hexágono"): crea una carpeta propia. */
   unidad?: string;
 }
 
-/** Uid del usuario con sesión; las fotos de cada usuario van en su propia carpeta. */
 const uidActual = (): string => limpiarSegmento(auth?.currentUser?.uid ?? '') || 'sin-sesion';
 
-/**
- * Carpeta de destino en Cloudinary (una por usuario, luego por unidad y día):
- *  - usuarios/{uid}/inspections/C-01/2026-10-26
- *  - usuarios/{uid}/asistente-ia/2026-10-26
- *  - productos  (catálogo de la tienda, compartido)
- */
 export const carpetaDestino = (
   folder: string,
   unidad?: string,
@@ -119,7 +104,6 @@ export async function uploadImage(
     console.warn('[FOTOS] Compresión omitida, se sube el original:', err);
   }
 
-  // Las fotos se guardan solo en Cloudinary, ordenadas por unidad (hexágono) y fecha.
   assertConfigured(folder);
 
   const form = new FormData();
@@ -127,7 +111,6 @@ export async function uploadImage(
   form.append('upload_preset', uploadPresetForFolder(folder));
   const fecha = fechaLocal();
   form.append('folder', carpetaDestino(folder, opciones.unidad, fecha));
-  // Etiquetas para buscar en Cloudinary por unidad o por día.
   const etiquetas = [limpiarSegmento(folder), fecha];
   if (folder !== CLOUDINARY_PRODUCTS_FOLDER) etiquetas.push(`usuario-${uidActual()}`);
   if (opciones.unidad) etiquetas.push(limpiarSegmento(opciones.unidad));
@@ -168,12 +151,10 @@ export function getOptimizedImageUrl(url: string): string {
   const segments = rest.split('/');
 
   if (VERSION_SEGMENT_RE.test(segments[0])) {
-    // URL sin transformaciones: se antepone el bloque nuevo.
     segments.unshift('q_auto,f_auto');
   } else if (segments.slice(1).some((s) => VERSION_SEGMENT_RE.test(s))) {
     segments[0] = `${segments[0]},q_auto,f_auto`;
   } else {
-    // Sin versión ni transformaciones (URL de api.cloudinary.com o similar).
     segments.unshift('q_auto,f_auto');
   }
 

@@ -36,13 +36,11 @@ export const TRAP_SIZE_LABELS: Record<TrapCaptureSize, string> = {
   large: 'Grande',
 };
 
-/** Días que dura el atrayente antes de necesitar renovación. */
 export const BAIT_INTERVAL_DAYS = 30;
 
 export interface TrapBoxLocation {
   lat: number;
   lng: number;
-  /** Representación opcional en grados/minutos/segundos. */
   dms?: string;
 }
 
@@ -51,12 +49,10 @@ export interface TrapCapture {
   type: TrapBoxType;
   size: TrapCaptureSize;
   notes: string;
-  /** Código del núcleo creado al promover la captura (opcional). */
   promotedToNucleus?: string;
 }
 
 export interface TrapBox {
-  /** Id corto tipo TRP-001 (usado como id de documento en Firestore). */
   id: string;
   userId: string;
   apiaryId: string;
@@ -64,7 +60,6 @@ export interface TrapBox {
   type: TrapBoxType;
   location: TrapBoxLocation;
   status: TrapBoxStatus;
-  /** Fechas YYYY-MM-DD. */
   installedDate: string;
   lastBaitCheck: string;
   nextBaitCheck: string;
@@ -75,7 +70,6 @@ export interface TrapBox {
   saved?: boolean;
 }
 
-/** Datos que envía el formulario (el resto lo calcula el servicio). */
 export interface TrapBoxInput {
   apiaryId: string;
   name: string;
@@ -86,9 +80,6 @@ export interface TrapBoxInput {
   notes: string;
 }
 
-/* ---------- helpers de fechas ---------- */
-
-/** Fecha de hoy en formato YYYY-MM-DD (hora local). */
 export function todayISO(): string {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(
@@ -96,7 +87,6 @@ export function todayISO(): string {
   ).padStart(2, '0')}`;
 }
 
-/** Fecha de hoy + `days` días en formato YYYY-MM-DD. */
 export function addDaysISO(days: number): string {
   const d = new Date();
   d.setDate(d.getDate() + days);
@@ -105,7 +95,6 @@ export function addDaysISO(days: number): string {
   ).padStart(2, '0')}`;
 }
 
-/** true si la próxima revisión del atrayente ya venció. */
 export function isBaitExpired(box: Pick<TrapBox, 'nextBaitCheck'>, today = todayISO()): boolean {
   return !!box.nextBaitCheck && box.nextBaitCheck < today;
 }
@@ -119,14 +108,10 @@ export function effectiveTrapStatus(
   return box.status === 'bait_expired' ? 'available' : box.status;
 }
 
-/* ---------- helpers de coordenadas ---------- */
-
-/** Formatea lat/lng para mostrar (6 decimales, igual que geolocation). */
 export function formatTrapCoords(lat: number, lng: number): string {
   return `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
 }
 
-/** Parsea un texto "lat, lng" (o "lat lng"). Devuelve null si no es válido. */
 export function parseCoords(raw: string): { lat: number; lng: number } | null {
   if (!raw) return null;
   const nums = raw
@@ -150,14 +135,12 @@ function dmsPart(value: number, positive: string, negative: string): string {
   return `${deg}°${String(min).padStart(2, '0')}'${sec}"${dir}`;
 }
 
-/** Convierte lat/lng a una cadena DMS legible, ej. 9°31'25.4"S 77°33'31.2"W. */
 export function toDMS(lat: number, lng: number): string {
   return `${dmsPart(lat, 'N', 'S')} ${dmsPart(lng, 'E', 'W')}`;
 }
 
 const DMS_RE = /(\d+(?:[.,]\d+)?)\s*°\s*(\d+(?:[.,]\d+)?)?\s*['′]?\s*(\d+(?:[.,]\d+)?)?\s*["″]?\s*([NSEWnsew])/g;
 
-/** Parsea una cadena DMS a lat/lng. Devuelve null si no hay dos componentes. */
 export function parseDMS(raw: string): { lat: number; lng: number } | null {
   if (!raw) return null;
   DMS_RE.lastIndex = 0;

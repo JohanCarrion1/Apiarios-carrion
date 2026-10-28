@@ -31,7 +31,6 @@ function resFalsa() {
   return r;
 }
 
-/** fetch simulado: catálogo, pedido, verificación de token y MP. */
 function instalarFetch({ pedido, productos, mpOk = true, pago } = {}) {
   const llamadas = [];
   globalThis.fetch = async (url, init = {}) => {

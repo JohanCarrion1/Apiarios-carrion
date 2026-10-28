@@ -1,6 +1,5 @@
 
 
-/** Estado de vida de un contrato de polinización. */
 export type PolinizacionEstado = 'pendiente' | 'activo' | 'completado' | 'cancelado';
 
 export const POLINIZACION_ESTADOS: PolinizacionEstado[] = [
@@ -24,7 +23,6 @@ export const POLINIZACION_ESTADO_COLORS: Record<PolinizacionEstado, string> = {
   cancelado: '#f4552b',
 };
 
-/** Cultivos soportados por el selector del formulario. */
 export const CULTIVOS_POLINIZACION = [
   'Palto',
   'Arándano',
@@ -42,16 +40,12 @@ export interface ClientePolinizacion {
 }
 
 export interface ContratoPolinizacion {
-  /** Id corto tipo POL-001 (usado como id de documento en Firestore). */
   id: string;
   userId: string;
   cliente: ClientePolinizacion;
   cultivo: string;
-  /** Cantidad contratada de colmenas. */
   cantidadColmenas: number;
-  /** Códigos de colmena concretas asignadas al contrato. */
   colmenasAsignadas: string[];
-  /** Fechas YYYY-MM-DD. */
   fechaInicio: string;
   fechaFin: string;
   ubicacion: string;
@@ -61,7 +55,6 @@ export interface ContratoPolinizacion {
   notas: string;
   createdAt?: unknown;
   updatedAt?: unknown;
-  /** Marca el documento como guardado en Firestore. */
   saved?: boolean;
 }
 
@@ -79,7 +72,6 @@ export interface PolinizacionInput {
   notas: string;
 }
 
-/** Total automático del contrato: cantidad × precio por colmena. */
 export const polinizacionTotal = (cantidad: number, precio: number): number => {
   const c = Number(cantidad);
   const p = Number(precio);
@@ -87,7 +79,6 @@ export const polinizacionTotal = (cantidad: number, precio: number): number => {
   return Math.round(c * p * 100) / 100;
 };
 
-/** Formatea un total en soles usando el formato de la tienda. */
 export const formatSolesPolinizacion = (n: number): string =>
   new Intl.NumberFormat('es-PE', {
     style: 'currency',

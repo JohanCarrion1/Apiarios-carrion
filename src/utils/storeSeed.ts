@@ -1,7 +1,6 @@
 import type { StoreProduct } from '../types/store';
 
 export const STORE_SEED_PRODUCTS: StoreProduct[] = [
-  /* -------------------- Productos naturales · Mieles -------------------- */
   {
     id: 'natural-miel-multifloral',
     nombre: 'Miel multifloral',
@@ -27,7 +26,6 @@ export const STORE_SEED_PRODUCTS: StoreProduct[] = [
     imageUrl: '',
     activo: true,
   },
-  /* ----------------- Productos naturales · Polen y Propóleo ----------------- */
   {
     id: 'natural-polen',
     nombre: 'Polen',
@@ -52,7 +50,6 @@ export const STORE_SEED_PRODUCTS: StoreProduct[] = [
     imageUrl: '',
     activo: true,
   },
-  /* ---------------- Productos naturales · Jalea Real ---------------- */
   {
     id: 'natural-jalea-real',
     nombre: 'Jalea real',
@@ -66,7 +63,6 @@ export const STORE_SEED_PRODUCTS: StoreProduct[] = [
     activo: true,
     badge: 'Premium',
   },
-  /* ---------------- Herramientas para apicultura · Herramientas ---------------- */
   {
     id: 'herr-jaula-rulos',
     nombre: 'Jaulas tipo rulos para abejas reinas',
@@ -175,7 +171,6 @@ export const STORE_SEED_PRODUCTS: StoreProduct[] = [
     imageUrl: '',
     activo: true,
   },
-  /* ---------------- Herramientas para apicultura · Equipos ---------------- */
   {
     id: 'herr-cera-estampada',
     nombre: 'Cera estampada importada',
@@ -212,7 +207,6 @@ export const STORE_SEED_PRODUCTS: StoreProduct[] = [
     imageUrl: '',
     activo: true,
   },
-  /* ------------------- Material biológico · Reinas ------------------- */
   {
     id: 'reina-fecundada-2026',
     nombre: 'Reina fecundada 2026',
@@ -226,7 +220,6 @@ export const STORE_SEED_PRODUCTS: StoreProduct[] = [
     imageUrl: '',
     activo: true,
   },
-  /* ---------------- Material biológico · Colmenas ---------------- */
   {
     id: 'camara-de-cria',
     nombre: 'Cámara de cría',
@@ -240,7 +233,6 @@ export const STORE_SEED_PRODUCTS: StoreProduct[] = [
     imageUrl: '',
     activo: true,
   },
-  /* ------------------- Material biológico · Núcleos ------------------- */
   {
     id: 'nucleo-5-bastidores',
     nombre: 'Núcleo 5 bastidores',

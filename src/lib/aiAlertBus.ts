@@ -3,11 +3,9 @@
 import type { SeveridadHallazgo } from '../types/aiAnalysis';
 
 export interface AiAlert {
-  /** Estable por registro: evita duplicar la notificación si se re-analiza. */
   id: string;
   titulo: string;
   descripcion: string;
-  /** Unidad afectada (id de colmena/núcleo/fecundador), para abrirla desde la notificación. */
   unidadId?: string;
   severidad: Exclude<SeveridadHallazgo, 'baja'>;
 }

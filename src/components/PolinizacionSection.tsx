@@ -135,7 +135,6 @@ export default function PolinizacionSection({ userId, hives = [], onShowToast }:
         </div>
       )}
 
-      { }
       {loading ? (
         <div className="flex h-48 items-center justify-center">
           <span className="h-7 w-7 animate-spin rounded-full border-2 border-honey/30 border-t-honey" />
@@ -209,7 +208,6 @@ export default function PolinizacionSection({ userId, hives = [], onShowToast }:
         </div>
       )}
 
-      { }
       <PolinizacionForm
         open={formOpen}
         current={current}

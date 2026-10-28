@@ -2121,7 +2121,6 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
         />
       )}
 
-      { }
       <div className="relative z-10">
 
         <main className="relative w-full space-y-12 sm:space-y-16 md:space-y-20 px-4 pb-10 pt-6 sm:px-6 lg:px-12 xl:px-16 sm:pt-8 md:pt-10">
@@ -2548,7 +2547,6 @@ queenAlerts={{
         <SettingsPage onClose={() => setShowSettingsPage(false)} />
       )}
 
-      { }
       <AnimatePresence>
         {queenModal.open && (
           <QueenForm
@@ -2624,5 +2622,4 @@ queenAlerts={{
     </div>
   );
 }
-
 

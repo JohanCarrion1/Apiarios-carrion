@@ -1,4 +1,3 @@
-// Servicio de clima usando Open-Meteo API (gratuita, sin API key)
 
 export interface WeatherData {
   current: {
@@ -37,7 +36,6 @@ export interface WeatherInfo {
   emoji: string;
 }
 
-// Mapeo de weather_code (WMO) a íconos y texto en español
 const WEATHER_GROUPS: Array<{ range: [number, number]; info: WeatherInfo }> = [
   { range: [0, 0], info: { description: 'Despejado', icon: 'sun', emoji: '☀️' } },
   { range: [1, 3], info: { description: 'Parcialmente nublado', icon: 'cloud-sun', emoji: '⛅' } },
@@ -61,7 +59,6 @@ export function getWeatherInfo(code: number): WeatherInfo {
   return group ? group.info : FALLBACK_WEATHER_INFO;
 }
 
-// Tabla de códigos WMO (compatibilidad con el cliente existente)
 export const WEATHER_CODES: Record<number, WeatherInfo> = (() => {
   const map: Record<number, WeatherInfo> = {};
   WEATHER_GROUPS.forEach(({ range, info }) => {
@@ -119,7 +116,6 @@ export async function fetchWeatherData(
 export function getWeatherAlerts(weather: WeatherData): WeatherAlert[] {
   const alerts: WeatherAlert[] = [];
 
-  // Alerta de lluvia fuerte
   const todayForecast = weather.daily[0];
   if (todayForecast && todayForecast.precipitationProbability > 70) {
     alerts.push({
@@ -129,7 +125,6 @@ export function getWeatherAlerts(weather: WeatherData): WeatherAlert[] {
     });
   }
 
-  // Alerta de viento fuerte
   if (weather.current.windSpeed > 30) {
     alerts.push({
       type: 'wind',
@@ -138,7 +133,6 @@ export function getWeatherAlerts(weather: WeatherData): WeatherAlert[] {
     });
   }
 
-  // Alerta de temperatura baja
   if (weather.current.temperature < 10) {
     alerts.push({
       type: 'cold',
@@ -153,7 +147,6 @@ export function getWeatherAlerts(weather: WeatherData): WeatherAlert[] {
 export function getWeatherIcon(code: number, isDay: boolean = true): string {
   const { icon } = getWeatherInfo(code);
 
-  // Ajustar icono según día/noche
   if (!isDay && icon === 'sun') {
     return 'moon';
   }

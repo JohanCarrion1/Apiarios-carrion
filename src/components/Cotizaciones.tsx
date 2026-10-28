@@ -947,7 +947,6 @@ export default function Cotizaciones() {
                     </p>
                   )}
 
-                  { }
                   {(() => {
                     const hs = Array.isArray(detalle.historial) ? detalle.historial : [];
                     if (hs.length === 0) return null;

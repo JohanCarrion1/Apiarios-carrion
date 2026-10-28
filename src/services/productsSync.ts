@@ -4,14 +4,12 @@ import { collection, deleteDoc, doc, getDocs, serverTimestamp, setDoc, writeBatc
 import { auth, db, isFirebaseAvailable } from '../lib/firebase';
 import type { StoreProduct } from '../types/store';
 
-/** Colección de nivel superior. El id del documento es el `id` del producto. */
 export const PRODUCTS_COLLECTION = 'products';
 
 const BATCH_LIMIT = 400;
 
 const canRead = (): boolean => isFirebaseAvailable() && !!db;
 
-/** Hay sesión con la que intentar escribir. Las reglas exigen, además, admin. */
 const canWrite = (): boolean => canRead() && !!auth?.currentUser;
 
 export async function pullProductsFromFirestore(): Promise<StoreProduct[] | null> {
@@ -23,7 +21,6 @@ export async function pullProductsFromFirestore(): Promise<StoreProduct[] | null
   return list.length > 0 ? list : null;
 }
 
-/** Sube/actualiza los productos indicados. Los ids que no llegan no se tocan. */
 export async function pushProductsToFirestore(products: StoreProduct[]): Promise<number> {
   if (!canWrite()) {
     console.warn(
@@ -42,15 +39,12 @@ export async function pushProductsToFirestore(products: StoreProduct[]): Promise
     try {
       const batch = writeBatch(db!);
       for (const p of trozo) {
-        // `merge: true` para no pisar campos que un doc tuviera de más.
         batch.set(doc(db!, PRODUCTS_COLLECTION, p.id), { ...p, updatedAt: serverTimestamp() }, { merge: true });
       }
       await batch.commit();
     } catch (error) {
       const code = (error as { code?: string })?.code;
-      // Permisos/offline: reintentar uno a uno no sirve, que lo vea el llamador.
       if (code === 'permission-denied' || code === 'unauthenticated' || code === 'unavailable') throw error;
-      // Un producto malo (campo inválido, imagen enorme) no debe bloquear al resto.
       console.error('[PRODUCTS SYNC] Batch rechazado, reintentando producto por producto:', error);
       let primerError: unknown = null;
       let subidos = 0;
@@ -70,7 +64,6 @@ export async function pushProductsToFirestore(products: StoreProduct[]): Promise
   return validos.length;
 }
 
-/** Borra un producto del catálogo remoto (para que no reaparezca al rehidratar). */
 export async function deleteProductFromFirestore(id: string): Promise<void> {
   if (!canWrite() || !id) return;
   await deleteDoc(doc(db!, PRODUCTS_COLLECTION, id));
@@ -85,7 +78,6 @@ export async function listarHuerfanosFirestore(currentIds: string[]): Promise<{ 
     .map((d) => ({ id: d.id, nombre: String((d.data() as { nombre?: string }).nombre || d.id) }));
 }
 
-/** Borra del catálogo remoto los ids que ya no están en la lista dada. */
 export async function pruneProductsFromFirestore(currentIds: string[]): Promise<number> {
   if (!canWrite()) return 0;
   const snap = await getDocs(collection(db!, PRODUCTS_COLLECTION));

@@ -58,7 +58,6 @@ const APIARIOS_COLLECTION = 'apiarios';
 const APIARIO_DATA_COLLECTION = 'apiarioData';
 const USER_DATA_COLLECTION = 'userData';
 
-/** Entidades por usuario y apiario (id de documento = `${apiaryId}_${entity}`). */
 const APIARY_ENTITIES = [
   'hives',
   'nuclei',
@@ -80,14 +79,11 @@ const APIARY_ENTITIES = [
 
 type ApiaryEntity = (typeof APIARY_ENTITIES)[number];
 
-/** Campos de ARRAY en el documento userData/{uid} (se guardan tal cual). */
 const USER_ARRAY_ENTITIES = new Set(['inventory', 'transferHistory', 'notifications', 'finanzas']);
-/** Campos OBJETO/ESCALAR en userData/{uid} (llegan envueltos en [valor]). */
 const USER_DOC_ENTITIES = new Set(['settings', 'harvestUnit', 'annualGoal', 'basePrice', 'conversacionesIA']);
 
 const suffixFor = (userId: string, apiaryId: string): string => `_${userId}_${apiaryId}`;
 
-// Guardas de sesión (evita escribir con uid 'anonymous' o sin Firebase)
 const canSync = (userId?: string): boolean => {
   if (!isFirebaseAvailable() || !db) return false;
   if (!auth?.currentUser) return false;
@@ -160,13 +156,11 @@ const upsertApiaryEntity = async (
       userId,
       apiaryId,
       entity,
-      // Sin `undefined`: Firestore rechaza el documento completo si lleva uno.
       items: sinUndefined(items),
       updatedAt: serverTimestamp(),
     }, { merge: true });
     limpiarPendiente(userId, apiaryId, entity);
   } catch (error) {
-    // El cambio local queda marcado como pendiente: la hidratación no lo pisará.
     marcarPendiente(userId, apiaryId, entity);
     throw error;
   }
@@ -182,7 +176,6 @@ const deleteApiaryEntities = async (apiaryId: string): Promise<void> => {
   try {
     await batch.commit();
   } catch {
-    /* ignore */
   }
 };
 
@@ -216,7 +209,6 @@ export const updateColonyStatus = async (
   await updateDoc(ref, patch);
 };
 
-/** Reconcilia la lista de apiarios del usuario con Firestore. */
 const reconcileUserApiaries = async (userId: string, list: any[]): Promise<void> => {
   if (!canSync(userId)) return;
   const items = Array.isArray(list) ? list : [];
@@ -234,7 +226,6 @@ const reconcileUserApiaries = async (userId: string, list: any[]): Promise<void>
     pending += 1;
   }
   if (pending > 0) await batch.commit();
-  // Eliminar apiarios que ya no existen en la lista (y sus datos ligados)
   const snap = await getDocs(query(collection(db!, APIARIOS_COLLECTION), where('userId', '==', userId)));
   const existingIds = items.map((a) => a && a.id).filter(Boolean);
   await Promise.all(
@@ -245,7 +236,6 @@ const reconcileUserApiaries = async (userId: string, list: any[]): Promise<void>
         try {
           await deleteDoc(doc(db!, APIARIOS_COLLECTION, removedId));
         } catch {
-          /* ignore */
         }
         await deleteApiaryEntities(removedId);
       })
@@ -297,7 +287,6 @@ export const handleSyncEvent = async (evt: StoreSyncEvent): Promise<void> => {
       try {
         await deleteDoc(entityDoc(apiaryId, ent));
       } catch {
-        /* ignore */
       }
     } else {
       await upsertApiaryEntity(userId, apiaryId, ent, items);
@@ -338,7 +327,6 @@ export const hydrateEntity = async (
 
 const entityPromises = new Map<string, Promise<void>>();
 
-/** Descarta la caché de hidratación (cambio de sesión o "sincronizar ahora"). */
 export const clearHydrationCache = (): void => {
   entityPromises.clear();
   hydrationPromises.clear();
@@ -357,7 +345,6 @@ export const getEntityHydrationPromise = (
   let p = entityPromises.get(key);
   if (!p) {
     p = hydrateEntity(userId, apiaryId, entity).catch((error) => {
-      // Se usa la caché local: la hidratación no debe tumbar la pantalla.
       console.warn(`[FIRESTORE] Hidratación incompleta de ${entity}/${apiaryId}:`, error);
     });
     entityPromises.set(key, p);
@@ -477,7 +464,6 @@ const applyUserFields = (userId: string): Promise<void> => {
   const cached = userFieldsPromises.get(userId);
   if (cached) return cached;
   const p = (async () => {
-    // PERF: es el único viaje que bloquea el dashboard en modo `progressive`.
     const etiquetaPerf = `[PERF] userData (${userId})`;
     console.time(etiquetaPerf);
     try {
@@ -545,13 +531,11 @@ const hydrateUserData = async (userId: string, opts: { force?: boolean } = {}): 
       .map((a: any) => String(a.id))
       .filter((id) => !localIds.includes(id));
 
-    // --- oleada 2: lo único que sí depende de la oleada 1, también en paralelo ---
     await Promise.all([
       remoteApiaries.length > 0
         ? Promise.resolve(upsertApiariosLocal(remoteApiaries, userId))
         : onlyLocal.length > 0
-          ? // Migración: el usuario ya tenía apiarios en localStorage que aún no
-            // existen en Firestore → subirlos (no se pierde nada).
+          ?
             reconcileUserApiaries(userId, onlyLocal).then(() => {
               console.log(`🛰️ [FIRESTORE] Migrados ${onlyLocal.length} apiarios del usuario ${userId}`);
             })
@@ -559,7 +543,6 @@ const hydrateUserData = async (userId: string, opts: { force?: boolean } = {}): 
       Promise.all(newIds.map((apiaryId) => hydrateApiaryEntities(userId, apiaryId))),
     ]);
 
-    // Hidratación completa → marca de frescura para el TTL.
     saveHydratedAt(userId);
   } finally {
     setHydrationInProgress(false);
@@ -582,7 +565,6 @@ const hydrateProducts = async (): Promise<void> => {
   const local = getLocalProducts();
   if (local.length === 0) return;
 
-  // ¿Es el catálogo real o solo las semillas sin tocar?
   const esSoloSemilla =
     local.length === STORE_SEED_PRODUCTS.length &&
     local.every((p, i) => p.id === STORE_SEED_PRODUCTS[i].id);
@@ -599,7 +581,6 @@ const hydrateProducts = async (): Promise<void> => {
   }
 };
 
-// Promesa de hidratación por usuario (evita re-hidratar en cada render).
 const hydrationPromises = new Map<string, Promise<void>>();
 
 const hydratedListeners = new Set<(userId: string) => void>();
@@ -616,7 +597,6 @@ const notifyHydrated = (userId: string): void => {
     try {
       listener(userId);
     } catch {
-      /* noop */
     }
   });
 };
@@ -728,22 +708,18 @@ export const fetchAllColoniesSummary = async (): Promise<AdminUserSummary[]> => 
     });
   }
 
-  // Mostrar los admins aunque no tengan apiarios todavía (login previo).
   return result.sort((a, b) => a.email.localeCompare(b.email));
 };
 
 export type UnidadFotoTipo = 'colmena' | 'nucleo' | 'fecundador';
 
 export interface InspectionPhotoItem {
-  /** Id de la inspección (o de la entrada de historial del fecundador). */
   id: string;
-  /** Fecha ISO de la inspección. */
   fecha: string;
   unidadId: string;
   unidadTipo: UnidadFotoTipo;
   unidadNombre: string;
   photoUrl: string;
-  /** true si es una URL (Cloudinary/Storage); false si es base64. */
   esUrl: boolean;
 }
 
@@ -895,7 +871,6 @@ export const enableFirestoreSync = (): void => {
   }
 };
 
-// Inicialización por defecto (módulo importado → handler disponible).
 enableFirestoreSync();
 
 export {

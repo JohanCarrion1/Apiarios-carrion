@@ -421,7 +421,6 @@ export function CoverPage({
           </g>
         ))}
 
-        { }
         <g stroke={honey} strokeWidth={ptNum(0.3)}>
           <line x1={cx - 34} y1={C.topRuleY} x2={cx - 3} y2={C.topRuleY} />
           <line x1={cx + 3} y1={C.topRuleY} x2={cx + 34} y2={C.topRuleY} />
@@ -443,7 +442,6 @@ export function CoverPage({
           fill: PAPER_MUTED,
         })}
 
-        { }
         <g stroke={honey} strokeWidth={ptNum(0.3)}>
           <line x1={cx - 30} y1={C.ornamentY} x2={cx - 4} y2={C.ornamentY} />
           <line x1={cx + 4} y1={C.ornamentY} x2={cx + 30} y2={C.ornamentY} />
@@ -464,7 +462,6 @@ export function CoverPage({
           fill: PAPER_MUTED,
         })}
 
-        { }
         <line x1={cx - 40} y1={C.noteRuleY} x2={cx + 40} y2={C.noteRuleY} stroke={honey} strokeWidth={ptNum(0.3)} />
         {notaLineas.map((linea, i) => (
           <Fragment key={i}>
@@ -476,7 +473,6 @@ export function CoverPage({
           </Fragment>
         ))}
 
-        { }
         <line x1={cx - 30} y1={C.footRuleY} x2={cx + 30} y2={C.footRuleY} stroke={honey} strokeWidth={ptNum(0.25)} />
         {txtCentrado(pie, cx, C.footY, 7.5, 0, {
           fontFamily: PAPER_FONT,
@@ -869,7 +865,6 @@ export function ProloguePage({
             {t}
           </p>
         ))}
-        { }
         <p className="font-bold italic leading-none" style={{ fontSize: '10pt', color: accent, marginTop: `${P.paraGap + 4}mm` }}>
           {nombre}
         </p>
@@ -1574,7 +1569,6 @@ export default function Catalogo() {
           </motion.p>
         )}
 
-        { }
         <section className="card mb-6 flex flex-col gap-3 p-4 lg:flex-row lg:items-center">
           <div className="flex items-center gap-2 lg:w-64 lg:flex-shrink-0">
             <Package className="h-4 w-4 flex-shrink-0 text-husk" />

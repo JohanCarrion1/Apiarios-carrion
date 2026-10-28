@@ -225,7 +225,6 @@ export default function ApiarySelector() {
               );
             })}
 
-            { }
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
@@ -247,7 +246,6 @@ export default function ApiarySelector() {
           </div>
         )}
 
-        { }
         {!showCreateForm && apiaries.length === 0 && (
           <motion.div
             initial={{ opacity: 0 }}

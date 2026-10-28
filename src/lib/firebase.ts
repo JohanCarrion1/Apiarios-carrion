@@ -9,7 +9,6 @@ import {
 } from 'firebase/firestore';
 import { getStorage, FirebaseStorage } from 'firebase/storage';
 
-// Verificar que las variables de entorno de Firebase existan
 const checkFirebaseConfig = () => {
   const requiredVars = [
     'VITE_FIREBASE_API_KEY',
@@ -30,7 +29,6 @@ const checkFirebaseConfig = () => {
   return true;
 };
 
-// Configuración de Firebase desde variables de entorno
 const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
   authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
@@ -47,7 +45,6 @@ let storage: FirebaseStorage | null = null;
 let googleProvider: GoogleAuthProvider | null = null;
 let twitterProvider: TwitterAuthProvider | null = null;
 
-// Inicializar Firebase solo si la configuración es válida
 if (checkFirebaseConfig()) {
   try {
     if (import.meta.env.DEV) console.log('✅ [FIREBASE] Inicializando Firebase...');
@@ -74,15 +71,12 @@ if (checkFirebaseConfig()) {
   if (import.meta.env.DEV) console.warn('⚠️ [FIREBASE] La aplicación funcionará en modo limitado sin autenticación');
 }
 
-// Exportar servicios (pueden ser null si Firebase no se inicializó)
 export { app, auth, db, storage, googleProvider, twitterProvider };
 
-// Función para verificar si Firebase está disponible
 export const isFirebaseAvailable = (): boolean => {
   return auth !== null;
 };
 
-// Traducción de errores de Firebase al español
 export const translateFirebaseError = (errorCode: string): string => {
   const errorMap: Record<string, string> = {
     'auth/email-already-in-use': 'Este email ya está registrado',
@@ -103,7 +97,6 @@ export const translateFirebaseError = (errorCode: string): string => {
 
   if (errorMap[errorCode]) return errorMap[errorCode];
   if (isApiKeyError(errorCode)) return API_KEY_MESSAGE;
-  // Código visible: si falla, el mensaje dice POR QUÉ en vez de un genérico.
   return `Error de autenticación. Intenta de nuevo${errorCode ? ` (${errorCode})` : ''}`;
 };
 

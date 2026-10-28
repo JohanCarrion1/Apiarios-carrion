@@ -10,22 +10,16 @@ const DEEP = '#B57E1C';
 const INK = '#1A140D';
 
 const LOGO_GOLD = '#D9A94F';
-/** Texto de contenido sobre blanco: gris oscuro cálido de alto contraste. */
 const TEXT_DARK = [52, 47, 40] as const;
 
-/** Branding aplicado al PDF (con defaults de "Apiarios Carrión"). */
 export interface QuotePdfBranding {
   nombreEmpresa: string;
-  /** Color primario (marca). */
   primario?: string;
-  /** Color secundario (títulos). */
   secundario?: string;
   tagline?: string;
-  /** Texto del pie de página. */
   footer?: string;
 }
 
-/** SVG de la abeja (idéntico al ícono compacto del Logo). */
 const BEE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
   <defs>
     <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
@@ -54,7 +48,6 @@ const BEE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" w
 
 let cachedLogo: string | null = null;
 
-/** Rasteriza el SVG de la abeja a PNG (una sola vez) para incrustarlo en el PDF. */
 async function getBeeLogoPng(): Promise<string> {
   if (cachedLogo) return cachedLogo;
   const svg = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(BEE_SVG)}`;
@@ -74,7 +67,6 @@ async function getBeeLogoPng(): Promise<string> {
   return cachedLogo;
 }
 
-/** Recorta (sin romper palabra) a un ancho aproximado en caracteres. */
 function ellipsis(s: string, max = 48): string {
   if (s.length <= max) return s;
   const cut = s.slice(0, max);
@@ -98,7 +90,6 @@ function wrap(s: string, maxChars: number): string[] {
   return lines;
 }
 
-/** Añade el logo de Apiarios Carrión como marca de agua centrada en la página. */
 async function stampWatermark(doc: jsPDF): Promise<void> {
   try {
     const logo = await getBeeLogoPng();
@@ -110,11 +101,9 @@ async function stampWatermark(doc: jsPDF): Promise<void> {
     doc.addImage(logo, 'PNG', (pageW - size) / 2, (pageH - size) / 2, size, size);
     doc.restoreGraphicsState();
   } catch {
-    // Sin marca de agua si el logo no está disponible.
   }
 }
 
-/** Genera y descarga el PDF de una cotización con el branding de la marca. */
 export async function downloadQuotePdf(
   q: Cotizacion,
   branding?: QuotePdfBranding | null
@@ -130,7 +119,6 @@ export async function downloadQuotePdf(
   const margin = 14;
   const contentW = pageW - margin * 2;
 
-  // Columnas de la tabla de productos.
   const colN = margin as number;
   const colNombre = 24;
   const colUnd = 96;
@@ -140,13 +128,11 @@ export async function downloadQuotePdf(
 
   await stampWatermark(doc);
 
-  // ---- Cabecera de marca ---------------------------------------------------
   let y = 14;
   try {
     const logo = await getBeeLogoPng();
     doc.addImage(logo, 'PNG', margin, y, 20, 20);
   } catch {
-    // Sin logo disponible: se omite, la cabecera textual es suficiente.
   }
 
   const [honeyR, honeyG, honeyB] = hexToRgb(honey);
@@ -155,7 +141,7 @@ export async function downloadQuotePdf(
   const [goldR, goldG, goldB] = hexToRgb(LOGO_GOLD);
 
   const LIMITE_PIE = 272;
-  const LIMITE_CONTENIDO = LIMITE_PIE - 6; // 266
+  const LIMITE_CONTENIDO = LIMITE_PIE - 6;
 
   const dibujarCabeceraTabla = () => {
     doc.setFillColor(honeyR, honeyG, honeyB);
@@ -171,7 +157,6 @@ export async function downloadQuotePdf(
     doc.text('SUBTOTAL', colSub, y);
   };
 
-  /** Abre una página nueva con marca de agua, título de continuación y pie. */
   const nuevaPagina = async (titulo: string) => {
     doc.addPage();
     await stampWatermark(doc);
@@ -183,7 +168,6 @@ export async function downloadQuotePdf(
     y += 7;
   };
 
-  /** Garantiza que `alto` mm caben por debajo de y; si no, salta de página. */
   const asegurarEspacio = async (alto: number) => {
     if (y + alto > LIMITE_CONTENIDO) {
       await nuevaPagina(`COTIZACIÓN ${toWinAnsi(q.numero)}`);
@@ -192,7 +176,6 @@ export async function downloadQuotePdf(
     }
   };
 
-  /** Línea de pie + textos: se pinta en TODAS las páginas, no solo en la última. */
   const dibujarPie = () => {
     doc.setDrawColor(honeyR, honeyG, honeyB);
     doc.setLineWidth(0.4);
@@ -219,7 +202,6 @@ export async function downloadQuotePdf(
   doc.setTextColor(...TEXT_DARK);
   doc.text(ellipsis(tagline.toUpperCase(), 42), margin + 26, 28);
 
-  // Título derecho
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(15);
   doc.setTextColor(deepR, deepG, deepB);
@@ -228,13 +210,11 @@ export async function downloadQuotePdf(
   doc.setTextColor(deepR, deepG, deepB);
   doc.text(q.numero, pageW - margin, 27, { align: 'right' });
 
-  // Línea separadora
   y = 40;
   doc.setDrawColor(honeyR, honeyG, honeyB);
   doc.setLineWidth(0.5);
   doc.line(margin, y, pageW - margin, y);
 
-  // ---- Datos de la cotización ---------------------------------------------
   y += 8;
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(9);
@@ -259,14 +239,12 @@ export async function downloadQuotePdf(
     { align: 'right' }
   );
 
-  // ---- Tabla de productos ---------------------------------------------------
   y += 8;
   dibujarCabeceraTabla();
   y += 7;
 
   let row = 0;
   for (const p of q.productos) {
-    // La banda de la fila ocupa y-5..y+1.5, así que se pide espacio para ella.
     await asegurarEspacio(8);
     row += 1;
     if (row % 2 === 0) {
@@ -334,7 +312,6 @@ const WINANSI_ALTOS = new Set([
   '‘', '’', '“', '”', '•', '–', '—', '˜', '™', 'š', '›', 'œ', 'ž', 'Ÿ',
 ]);
 
-/** Caracteres que sí existen en cp1252 y por tanto se pueden imprimir. */
 function esWinAnsi(ch: string): boolean {
   if (WINANSI_ALTOS.has(ch)) return true;
   const code = ch.codePointAt(0) ?? 0;
@@ -382,7 +359,6 @@ export function toWinAnsi(s: string): string {
     if (esWinAnsi(ch)) {
       out += ch;
     }
-    // Emoji y pictogramas: se descartan, no se intenta un reemplazo.
   }
   return out;
 }

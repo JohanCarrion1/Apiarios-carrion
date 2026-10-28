@@ -378,7 +378,6 @@ export default function Production({ hives, suffix = '', harvests: harvestsProp,
         </motion.div>
       )}
 
-      { }
       <motion.div
         className="card p-4 sm:p-6"
         initial={{ opacity: 0, y: 20 }}
@@ -608,7 +607,6 @@ export default function Production({ hives, suffix = '', harvests: harvestsProp,
         </motion.div>
       )}
 
-      { }
       <AnimatePresence>
         {showForm && (
           <HarvestForm

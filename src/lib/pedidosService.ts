@@ -27,19 +27,15 @@ export const numeroPedido = (numero: string): number => {
   return m ? Number(m[1]) : 0;
 };
 
-/** Ruta del QR de Yape (imagen en /public/yape-qr.png). */
 export const YAPE_QR_IMAGE = '/yape-qr.png';
 
-/** Tamaño máximo del comprobante (2 MB). */
 export const COMPROBANTE_MAX_MB = 2;
 export const COMPROBANTE_ACEPTADOS: string[] = ['image/jpeg', 'image/png', 'image/webp'];
 
 export const ESTADOS_ADMIN: PedidoEstado[] = ['pendiente_pago', 'pagado', 'rechazado', 'completado'];
 
-/** Nombre del archivo original (sin ruta). */
 const nombreArchivo = (file: File): string => file.name.split('/').pop() || file.name;
 
-/** ¿El archivo es una imagen aceptada y no excede el tamaño máximo? */
 export function comprobanteValido(file: File): string | null {
   if (!COMPROBANTE_ACEPTADOS.includes(file.type)) {
     return 'El comprobante debe ser una imagen JPG, PNG o WebP.';
@@ -81,7 +77,6 @@ export async function nextPedidoNumero(): Promise<string> {
   return `PED-${String(max + 1).padStart(3, '0')}`;
 }
 
-/** Sube el comprobante de pago a Cloudinary (carpeta del usuario, por pedido) y devuelve sus datos + URL. */
 export async function subirComprobante(file: File, pedidoNumero: string): Promise<ComprobantePago> {
   const url = await uploadImage(file, 'comprobantes', { unidad: pedidoNumero });
   return {
@@ -99,13 +94,10 @@ export interface NuevoPedidoInput {
   cliente: PedidoCliente;
   productos: PedidoProducto[];
   total: number;
-  /** Obligatorio para Yape; no se usa con Mercado Pago. */
   comprobantePago?: ComprobantePago;
-  /** Por defecto 'yape' (compatibilidad con el flujo anterior). */
   metodoPago?: MetodoPago;
 }
 
-/** Valida los datos ANTES de enviarlos a Firestore (reglas de la colección). */
 function validarDatos(data: Pedido): void {
   if (!data.numero) throw new Error('El pedido no tiene número.');
   if (!data.clienteUid) throw new Error('No se pudo identificar al cliente.');
@@ -160,7 +152,6 @@ export async function crearPedido(input: NuevoPedidoInput, numeroFijo?: string):
     cliente: limpio.cliente,
     productos: limpio.productos,
     total: Number(limpio.total) || 0,
-    // Firestore no admite `undefined`: el comprobante solo se incluye si existe.
     ...(limpio.comprobantePago ? { comprobantePago: limpio.comprobantePago } : {}),
     metodoPago: limpio.metodoPago ?? 'yape',
     estado: 'pendiente_pago',
@@ -201,7 +192,6 @@ export async function crearPedido(input: NuevoPedidoInput, numeroFijo?: string):
   throw new Error('No se pudo registrar el pedido. Intenta de nuevo.');
 }
 
-/** Unidades realmente descontadas del inventario por un pedido. */
 interface StockMovimiento {
   id: string;
   cantidad: number;
@@ -218,7 +208,6 @@ export async function actualizarEstadoPedido(numero: string, opts: ActualizarPed
   const ref = doc(db, PEDIDOS_COLLECTION, numero);
   const ahora = new Date().toISOString();
   const firestore = db;
-  /** Stock final por producto tras la transacción (para reflejarlo en el catálogo local). */
   const stockFinal: Record<string, number> = {};
 
   await runTransaction(firestore, async (tx) => {
@@ -244,7 +233,7 @@ export async function actualizarEstadoPedido(numero: string, opts: ActualizarPed
       for (const { id, snap: ps } of lecturas) {
         if (!ps.exists()) continue;
         const prod = ps.data() as { stock?: number; categoria?: string };
-        if (prod.categoria === POR_ENCARGO_MACRO) continue; // material vivo: por encargo, sin stock
+        if (prod.categoria === POR_ENCARGO_MACRO) continue;
         const actual = Number(prod.stock) || 0;
         const quitar = Math.min(actual, porId.get(id) ?? 0);
         if (quitar <= 0) continue;

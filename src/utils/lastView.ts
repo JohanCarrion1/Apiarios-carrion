@@ -2,7 +2,7 @@
 
 import { getUserKey, getCurrentUserId } from './storage';
 
-export const LAST_VIEW_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000; // 7 días
+export const LAST_VIEW_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 
 export const getUltimaVistaKey = (userId?: string): string =>
   getUserKey('ultima_vista', userId);
@@ -18,7 +18,6 @@ export interface UltimaVista {
   ts: number;
 }
 
-/** Guarda el destino elegido en /seleccionar junto con un timestamp (ms). */
 export const saveUltimaVista = (vista: string, userId?: string): void => {
   const uid = userId || getCurrentUserId();
   if (!vista) return;
@@ -50,7 +49,6 @@ export const loadUltimaVista = (userId?: string): UltimaVista | null => {
   }
 };
 
-/** Elimina solo la última vista (se usa al volver manualmente a /seleccionar). */
 export const clearUltimaVista = (userId?: string): void => {
   const uid = userId || getCurrentUserId();
   try {
@@ -117,7 +115,6 @@ export const loadDashboardUltimaVista = (userId?: string): DashboardUltimaVista 
   }
 };
 
-/** Limpia todas las preferencias de última vista del usuario (logout). */
 export const clearAllLastViews = (userId?: string): void => {
   const uid = userId || getCurrentUserId();
   try {

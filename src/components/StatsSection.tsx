@@ -638,7 +638,6 @@ export default function StatsSection({
         </motion.div>
       )}
 
-      { }
       <motion.div
         className={cardCls}
         initial={{ opacity: 0, y: 20 }}

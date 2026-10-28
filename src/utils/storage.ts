@@ -29,7 +29,6 @@ export const HYDRATION_TTL_MS = 5 * 60 * 1000;
 const hydrationStampKey = (userId: string): string =>
   `${STORAGE_VERSION}_user_${userId}_hydratedAt`;
 
-/** Timestamp (ms) de la última hidratación completa, o 0 si no hay marca. */
 export const loadHydratedAt = (userId: string): number => {
   try {
     const raw = localStorage.getItem(hydrationStampKey(userId));
@@ -41,12 +40,10 @@ export const loadHydratedAt = (userId: string): number => {
   }
 };
 
-/** Registra que acaba de completarse una hidratación (para el TTL). */
 export const saveHydratedAt = (userId: string, ts: number = Date.now()): void => {
   try {
     localStorage.setItem(hydrationStampKey(userId), String(ts));
   } catch {
-    /* sin espacio: el TTL simplemente no aplica */
   }
 };
 
@@ -102,7 +99,6 @@ export const getUserKey = (key: string, userId?: string): string => {
 export const buildEntityKey = (entity: string, scope = '', userId?: string): string => {
   const uid = userId || getCurrentUserId();
   let scoped = scope || '';
-  // Dedupe: el sufijo heredado puede incluir el uid duplicado: '_uid_apiaryId'
   if (scoped.startsWith(`_${uid}`)) {
     scoped = scoped.slice(`_${uid}`.length);
   }
@@ -118,7 +114,6 @@ export interface EntityKeyOpts {
   suffix?: string;
 }
 
-/** Clave versionada de una entidad (para helpers y servicios). */
 export const entityKey = (entity: string, opts: EntityKeyOpts = {}): string => {
   const uid = opts.userId || getCurrentUserId();
   const scope = opts.apiaryId ? `_${opts.apiaryId}` : (opts.suffix || '');
@@ -130,7 +125,6 @@ const backupPrefixFor = (storageKey: string): string => {
   const idx = storageKey.indexOf(marker);
   if (idx === -1) return `${STORAGE_VERSION}_backup_${storageKey}`;
   const uid = storageKey.slice(idx + marker.length).split('_')[0] || '?';
-  // storageKey: panal_v1_user_${uid}_<entity><scope>
   const afterUser = storageKey.slice(idx + marker.length + (uid || '').length + 1);
   return `${STORAGE_VERSION}_user_${uid}_backup_${afterUser}`;
 };
@@ -145,7 +139,6 @@ const pruneBackups = (storageKey: string): void => {
     try {
       localStorage.removeItem(k);
     } catch {
-      /* ignore */
     }
   });
 };
@@ -155,12 +148,10 @@ const createBackup = (storageKey: string, previousRaw: string): void => {
   try {
     localStorage.setItem(`${prefix}_${stampNow()}`, previousRaw);
   } catch {
-    /* almacenamiento lleno: no se puede backup */
   }
   try {
     localStorage.setItem(`${prefix}`, previousRaw);
   } catch {
-    /* ignore */
   }
   pruneBackups(storageKey);
 };
@@ -201,11 +192,9 @@ const notifyRestored = (info: DataRestoredInfo): void => {
       : null;
     if (evt) window.dispatchEvent(evt);
   } catch {
-    /* ignore */
   }
 };
 
-/** Suscribirse a restauraciones desde backup. Devuelve unsubscribe. */
 export const onDataRestored = (listener: (info: DataRestoredInfo) => void): (() => void) => {
   if (typeof window === 'undefined') return () => undefined;
   const handler = (e: Event) => listener((e as CustomEvent<DataRestoredInfo>).detail);
@@ -213,7 +202,6 @@ export const onDataRestored = (listener: (info: DataRestoredInfo) => void): (() 
   return () => window.removeEventListener(DATA_RESTORED_EVENT, handler);
 };
 
-/** Entidades de datos del apicultor que se replican a Firestore. */
 export const SYNC_ENTITIES = new Set([
   'apiaries',
   'hives',
@@ -248,7 +236,6 @@ export interface StoreSyncEvent {
   userId: string;
   apiaryId?: string;
   items: unknown[];
-  /** true cuando la entidad se eliminó por completo (no escribir vacío). */
   removed?: boolean;
 }
 
@@ -306,7 +293,6 @@ const readFromKey = <T>(storageKey: string, fallback: T, entity: string): T => {
     sessionReadKeys.add(storageKey);
     return parsed as T;
   }
-  // Datos corruptos → restaurar desde el backup más reciente
   const backup = latestValidBackup(storageKey);
   if (backup) {
     const restored = safeParse(backup.raw);
@@ -314,7 +300,6 @@ const readFromKey = <T>(storageKey: string, fallback: T, entity: string): T => {
       try {
         localStorage.setItem(storageKey, backup.raw);
       } catch {
-        /* ignore */
       }
       sessionReadKeys.add(storageKey);
       console.warn(
@@ -374,7 +359,6 @@ const writeToKey = <T>(storageKey: string, data: T, entity: string, force = fals
     return false;
   }
 
-  // Backup rotativo de la versión anterior ANTES de sobrescribir
   if (previousRaw != null) {
     createBackup(storageKey, previousRaw);
   }
@@ -414,7 +398,6 @@ export const saveToStorage = <T>(key: string, data: T, suffix: string = ''): voi
 export const loadFromStorage = <T>(key: string, defaultValue: T, suffix: string = ''): T =>
   loadData(key, defaultValue, { suffix });
 
-/** Elimina la clave versionada de una entidad (uso interno/explicito). */
 export const removeFromStorage = (key: string, suffix: string = ''): void => {
   const storageKey = entityKey(key, { suffix });
   const keys = [storageKey, ...listBackups(storageKey).map((b) => b.key)];
@@ -422,7 +405,6 @@ export const removeFromStorage = (key: string, suffix: string = ''): void => {
     try {
       localStorage.removeItem(k);
     } catch {
-      /* ignore */
     }
   });
   notifySync(key, [], { suffix }, true);
@@ -432,43 +414,34 @@ export const saveHives = (hives: any[], suffix: string = '') => saveData('hives'
 export const loadHives = (suffix: string = ''): any[] =>
   sortByEntityCode(loadData('hives', [] as any[], { suffix }));
 
-// Núcleos (por apiario)
 export const saveNuclei = (nuclei: any[], suffix: string = '') => saveData('nuclei', nuclei, { suffix });
 export const loadNuclei = (suffix: string = ''): any[] =>
   sortByEntityCode(loadData('nuclei', [] as any[], { suffix }));
 
-// Inspecciones (por apiario)
 export const saveInspections = (inspections: any[], suffix: string = '') => saveData('inspections', inspections, { suffix });
 export const loadInspections = (suffix: string = '') => loadData('inspections', [] as any[], { suffix });
 
 export const saveCuadernoInspections = (inspections: any[], suffix: string = '') => saveData('cuadernoInspections', inspections, { suffix });
 export const loadCuadernoInspections = (suffix: string = '') => loadData('cuadernoInspections', [] as any[], { suffix });
 
-// Tareas (por apiario)
 export const saveTasks = (tasks: any[], suffix: string = '') => saveData('tasks', tasks, { suffix });
 export const loadTasks = (suffix: string = '') => loadData('tasks', [] as any[], { suffix });
 
-// Cosechas (por apiario)
 export const saveHarvests = (harvests: any[], suffix: string = '') => saveData('harvests', harvests, { suffix });
 export const loadHarvests = (suffix: string = '') => loadData('harvests', [] as any[], { suffix });
 
-// Eventos del calendario (por apiario)
 export const saveEvents = (events: any[], suffix: string = '') => saveData('events', events, { suffix });
 export const loadEvents = (suffix: string = ''): any[] => loadData('events', [] as any[], { suffix });
 
-// Plantillas de eventos (por apiario)
 export const saveEventTemplates = (templates: any[], suffix: string = '') => saveData('eventTemplates', templates, { suffix });
 export const loadEventTemplates = (suffix: string = ''): any[] => loadData('eventTemplates', [] as any[], { suffix });
 
-// Tareas recurrentes (por apiario)
 export const saveRecurringTasks = (tasks: any[], suffix: string = '') => saveData('recurringTasks', tasks, { suffix });
 export const loadRecurringTasks = (suffix: string = ''): any[] => loadData('recurringTasks', [] as any[], { suffix });
 
-// Calendario de floración (por apiario)
 export const saveFloweringEntries = (entries: any[], suffix: string = '') => saveData('flowering', entries, { suffix });
 export const loadFloweringEntries = (suffix: string = ''): any[] => loadData('flowering', [] as any[], { suffix });
 
-// Tratamientos sanitarios (por apiario)
 export const saveTreatments = (treatments: any[], userId: string, apiaryId: string): void =>
   saveData('treatments', treatments, { userId, apiaryId });
 export const loadTreatments = (userId: string, apiaryId: string): any[] =>
@@ -490,7 +463,6 @@ export const migrateLegacyCalendarScope = (userId: string, apiaryId: string): vo
     if (!Array.isArray(legacy) || legacy.length === 0) continue;
 
     const scopedKey = entityKey(entity, { userId, apiaryId });
-    // Destino ya poblado: no sobrescribir.
     if (localStorage.getItem(scopedKey) != null) continue;
 
     localStorage.setItem(scopedKey, legacyRaw);
@@ -501,33 +473,27 @@ export const migrateLegacyCalendarScope = (userId: string, apiaryId: string): vo
     );
   }
 
-  // Se marca aunque no haya nada que migrar, para no re-evaluar en cada carga.
   try {
     localStorage.setItem(markerKey, '1');
   } catch {
-    /* sin espacio: se reintentará, es idempotente */
   }
   if (!migratedAny) {
     console.log('[STORAGE] Calendario: no había datos heredados que migrar');
   }
 };
 
-// Recordatorios calculados (por usuario)
 export const saveReminders = (reminders: any[]) => saveData('reminders', reminders);
 export const loadReminders = () => loadData('reminders', [] as any[]);
 
 export const saveNotifications = (notifications: any[]) => saveData('notifications', notifications.slice(0, 50));
 export const loadNotifications = () => loadData('notifications', [] as any[]);
 
-// Favoritos de colmenas (por usuario)
 export const saveFavorites = (favorites: string[]) => saveData('favorites', favorites);
 export const loadFavorites = () => loadData('favorites', [] as string[]);
 
-// Etiquetas de colmenas (por usuario)
 export const saveTags = (tags: Record<string, string[]>) => saveData('tags', tags);
 export const loadTags = () => loadData('tags', {} as Record<string, string[]>);
 
-// Configuración de cosechas (por usuario)
 export const saveHarvestUnit = (unit: string) => saveData('harvestUnit', unit);
 export const loadHarvestUnit = () => loadData('harvestUnit', 'kg' as string);
 
@@ -542,11 +508,9 @@ export const saveConversacionesIA = (estado: unknown, userId?: string): void =>
 export const loadConversacionesIA = <T>(fallback: T, userId?: string): T =>
   loadData('conversacionesIA', fallback, { userId });
 
-// Última selección (Tienda/Colmenas) (por usuario)
 export const saveLastSelection = (selection: string) => saveData('lastSelection', selection);
 export const loadLastSelection = () => loadData('lastSelection', '' as string);
 
-// Caché de clima (por usuario)
 export const saveWeatherCache = (cache: any, userId?: string) =>
   saveData('weatherCache', cache, { userId: userId || getCurrentUserId() });
 export const loadWeatherCache = (userId?: string): any =>
@@ -617,11 +581,9 @@ const notifyProductsUpdated = (products: any[]): void => {
     });
     window.dispatchEvent(evt);
   } catch {
-    /* ignore */
   }
 };
 
-/** Suscribirse a actualizaciones del catálogo (admin → tienda). Devuelve unsubscribe. */
 export const onProductsUpdated = (listener: (products: any[]) => void): (() => void) => {
   if (typeof window === 'undefined') return () => undefined;
   const handler = (e: Event) => {
@@ -632,7 +594,6 @@ export const onProductsUpdated = (listener: (products: any[]) => void): (() => v
   return () => window.removeEventListener(PRODUCTS_UPDATED_EVENT, handler);
 };
 
-/** Tamaño en MB que ocuparía el catálogo en localStorage (debugging). */
 export const getProductsStorageSizeMB = (products: any[]): number => {
   try {
     return new Blob([JSON.stringify(products)]).size / (1024 * 1024);
@@ -652,7 +613,6 @@ export const saveAdminProducts = (products: any[]): void => {
   const prev = localStorage.getItem(ADMIN_PRODUCTS_KEY);
   if (prev != null && prev !== newRaw) createBackup(ADMIN_PRODUCTS_KEY, prev);
 
-  // Guardia de tamaño: las imágenes Base64 pueden saturar localStorage (~5-10MB).
   const sizeMB = getProductsStorageSizeMB(products);
   console.log(`📊 Tamaño de localStorage (${ADMIN_PRODUCTS_KEY}): ${sizeMB.toFixed(2)} MB / ${products.length} productos`);
   if (sizeMB > 8) {
@@ -663,7 +623,6 @@ export const saveAdminProducts = (products: any[]): void => {
 
   try {
     localStorage.setItem(ADMIN_PRODUCTS_KEY, newRaw);
-    // NOTIFICAR a la tienda pública que el catálogo cambió.
     notifyProductsUpdated(products);
   } catch (error) {
     console.error('❌ localStorage lleno al guardar el catálogo admin:', error);
@@ -715,14 +674,12 @@ export const migrateCatalogToAdmin = (): void => {
   }
 };
 
-// Apiarios (por usuario) — entidad 'apiaries'
 export const getApiariesKey = (userId: string): string => entityKey('apiaries', { userId });
 export const loadApiaries = (userId?: string): any[] =>
   loadData('apiaries', [] as any[], { userId: userId || getCurrentUserId() });
 export const saveApiaries = (apiaries: any[], userId?: string): void =>
   saveData('apiaries', apiaries, { userId: userId || getCurrentUserId() });
 
-// Apiario activo persistido (por usuario)
 export const loadActiveApiaryId = (userId?: string): string | null => {
   const uid = userId || getCurrentUserId();
   const raw = localStorage.getItem(`${STORAGE_VERSION}_activeApiary_${uid}`);
@@ -743,7 +700,6 @@ export const saveActiveApiaryId = (apiaryId: string | null, userId?: string): vo
     console.error('[STORAGE] Error guardando apiario activo:', error);
   }
 };
-// Alias compatibles con el flujo actual (navegación)
 export const saveLastActiveApiarioId = saveActiveApiaryId;
 
 export const getLastActiveApiaryKey = (userId: string): string =>
@@ -756,7 +712,6 @@ export const loadLastActiveApiaryId = (userId?: string): string | null => {
     const parsed = safeParse(raw);
     if (typeof parsed === 'string' && parsed) return parsed;
   }
-  // Fallback de migración: respeta el último apiario activo previo
   return loadActiveApiaryId(uid);
 };
 
@@ -802,7 +757,6 @@ export const saveLastView = (view: string, userId?: string): void => {
   }
 };
 
-// Idioma (compartido entre usuarios, no es dato registrado)
 export const saveLanguage = (language: string): void => {
   localStorage.setItem('language', language);
   console.log(`💾 [STORAGE] Guardado: language (compartido)`);
@@ -812,7 +766,6 @@ export const loadLanguage = (): string => {
   return item || 'es';
 };
 
-// Configuración general (por usuario, con respaldo legado global)
 export const saveSettings = (settings: any, opts: DataOpts = {}): void => {
   saveData('settings', settings, opts);
 };
@@ -831,7 +784,6 @@ export const loadSettings = (): any => {
   return {};
 };
 
-// Lotes de cría de reinas (por usuario y apiario)
 export const getBreedingLotsKey = (userId: string, apiaryId: string): string =>
   entityKey('breeding', { userId, apiaryId });
 export const loadBreedingLots = (userId: string, apiaryId: string): any[] =>
@@ -846,7 +798,6 @@ export const loadFecundadores = (userId: string, apiaryId: string): any[] =>
 export const saveFecundadores = (fecundadores: any[], userId: string, apiaryId: string): void =>
   saveData('fecundadores', fecundadores, { userId, apiaryId });
 
-// Reinas (por usuario y apiario)
 export const getQueensKey = (userId: string, apiaryId: string): string =>
   entityKey('queens', { userId, apiaryId });
 export const loadQueens = (userId: string, apiaryId: string): any[] =>
@@ -854,7 +805,6 @@ export const loadQueens = (userId: string, apiaryId: string): any[] =>
 export const saveQueens = (queens: any[], userId: string, apiaryId: string): void =>
   saveData('queens', queens, { userId, apiaryId });
 
-// Historial de cambios de reina (por usuario y apiario)
 export const getQueenHistoryKey = (userId: string, apiaryId: string): string =>
   entityKey('queenHistory', { userId, apiaryId });
 export const loadQueenHistory = (userId: string, apiaryId: string): any[] =>
@@ -862,7 +812,6 @@ export const loadQueenHistory = (userId: string, apiaryId: string): any[] =>
 export const saveQueenHistory = (entries: any[], userId: string, apiaryId: string): void =>
   saveData('queenHistory', entries, { userId, apiaryId });
 
-// Entradas del cuaderno (por usuario y apiario)
 export const getCuadernoEntriesKey = (userId: string, apiaryId: string): string =>
   entityKey('cuadernoEntries', { userId, apiaryId });
 export const loadCuadernoEntries = (userId: string, apiaryId: string): any[] =>
@@ -870,14 +819,12 @@ export const loadCuadernoEntries = (userId: string, apiaryId: string): any[] =>
 export const saveCuadernoEntries = (entries: any[], userId: string, apiaryId: string): void =>
   saveData('cuadernoEntries', entries, { userId, apiaryId });
 
-// Inventario de material, herramientas e insumos (por usuario)
 export const getInventoryKey = (userId: string): string => entityKey('inventory', { userId });
 export const loadInventory = (userId: string): any[] =>
   loadData('inventory', [] as any[], { userId });
 export const saveInventory = (items: any[], userId: string): void =>
   saveData('inventory', items, { userId });
 
-// Historial de transferencias (por usuario)
 export const getTransferHistoryKey = (userId: string): string =>
   entityKey('transferHistory', { userId });
 
@@ -927,7 +874,6 @@ const LEGACY_ENTITY_MAP: Record<string, string> = {
   transferHistory: 'transferHistory',
 };
 
-// Entidades por-apiario soportadas en los esquemas heredados
 const APIARY_ENTITIES = new Set([
   'hives', 'colmenas', 'nuclei', 'nucleos', 'inspections', 'inspecciones',
   'tasks', 'tareas', 'harvests', 'cosechas', 'queens', 'reinas',
@@ -940,7 +886,6 @@ const URL_SAFE_WORDS = new Set([
   'weatherCache', 'settings',
 ]);
 
-// Entidades "panal_*" heredadas globales (sin uid → usuario actual/anónimo)
 const BARE_GLOBAL_KEYS: { legacy: string; entity: string }[] = [
   { legacy: 'hives', entity: 'hives' },
   { legacy: 'nuclei', entity: 'nuclei' },
@@ -974,41 +919,34 @@ const parseLegacyKey = (
   key: string,
   fallbackUserId: string
 ): { userId: string; entity: string; apiaryId?: string } | null => {
-  // user_${uid}_apiary_${apiaryId}_${entity}
   const mApiary = key.match(/^user_([^_]+)_apiary_(.+)_([A-Za-z]+)$/);
   if (mApiary && LEGACY_ENTITY_MAP[mApiary[3]]) {
     if (!APIARY_ENTITIES.has(mApiary[3]) && mApiary[3] !== 'queens') {
-      // aceptamos cualquier entidad conocida; sólo aplica apiaryId a las relevantes
     }
     const apiaryId = APIARY_ENTITIES.has(mApiary[3]) ? mApiary[2] : undefined;
     return { userId: mApiary[1], entity: LEGACY_ENTITY_MAP[mApiary[3]], apiaryId };
   }
 
-  // user_${uid}_${entity}
   const mUserEntity = key.match(/^user_([^_]+)_([A-Za-z]+)$/);
   if (mUserEntity && LEGACY_ENTITY_MAP[mUserEntity[2]]) {
     return { userId: mUserEntity[1], entity: LEGACY_ENTITY_MAP[mUserEntity[2]] };
   }
 
-  // ${entity}_${uid}_${apiaryId}
   const mEntityApiary = key.match(/^([A-Za-z]+)_([^_]+)_([^_]+)$/);
   if (mEntityApiary && URL_SAFE_WORDS.has(mEntityApiary[1]) && APIARY_ENTITIES.has(mEntityApiary[1])) {
     return { userId: mEntityApiary[2], entity: LEGACY_ENTITY_MAP[mEntityApiary[1]], apiaryId: mEntityApiary[3] };
   }
 
-  // ${entity}_${uid}
   const mEntityUid = key.match(/^([A-Za-z]+)_([^_]+)$/);
   if (mEntityUid && URL_SAFE_WORDS.has(mEntityUid[1])) {
     return { userId: mEntityUid[2], entity: LEGACY_ENTITY_MAP[mEntityUid[1]] };
   }
 
-  // panal_${entity}_${uid} | panal_${entity}
   const mPanal = key.match(/^panal_([a-z_]+)(?:_([^_]+))?$/);
   if (mPanal && LEGACY_ENTITY_MAP[mPanal[1]]) {
     return { userId: mPanal[2] || fallbackUserId, entity: LEGACY_ENTITY_MAP[mPanal[1]] };
   }
 
-  // Claves sueltas globales/anónimas
   const bare = BARE_GLOBAL_KEYS.find((b) => b.legacy === key);
   if (bare) {
     return { userId: fallbackUserId, entity: bare.entity };
@@ -1029,7 +967,6 @@ export const runMigrations = (userId?: string): void => {
     if (legacyKey.startsWith('migration_completed_')) return;
     if (legacyKey === 'language' || legacyKey === 'lastActiveApiarioId') return;
     if (legacyKey === 'settings' && userId) {
-      // se migra más abajo con fallbackUserId de forma natural
     }
 
     const parsed = parseLegacyKey(legacyKey, fallbackUserId);
@@ -1047,7 +984,6 @@ export const runMigrations = (userId?: string): void => {
 
     const existingTarget = localStorage.getItem(targetKey);
     if (existingTarget != null && safeParse(existingTarget) !== undefined && !isEmptyValue(safeParse(existingTarget))) {
-      // La clave nueva ya tiene datos: NO sobrescribir
       return;
     }
 
@@ -1068,7 +1004,6 @@ export const runMigrations = (userId?: string): void => {
   }
 };
 
-// Compatibilidad con la llamada existente desde AuthContext
 export const migrateOldData = (): void => {
   runMigrations();
 };
@@ -1079,7 +1014,6 @@ const removeKeyAndBackups = (storageKey: string): void => {
     try {
       localStorage.removeItem(k);
     } catch {
-      /* ignore */
     }
   });
 };
@@ -1089,7 +1023,7 @@ export const removeApiaryData = (userId: string, apiaryId: string): void => {
     removeFromStorage(entity, `_${userId}_${apiaryId}`);
     try {
       localStorage.removeItem(`${entity}_${userId}_${apiaryId}`);
-    } catch { /* ignore */ }
+    } catch {}
   });
   ['breeding', 'queens', 'queenHistory', 'cuadernoEntries'].forEach((entity) => {
     const k = entityKey(entity, { userId, apiaryId });
@@ -1099,15 +1033,14 @@ export const removeApiaryData = (userId: string, apiaryId: string): void => {
     };
     try {
       localStorage.removeItem(`user_${userId}_apiary_${apiaryId}_${legacyMaps[entity]}`);
-    } catch { /* ignore */ }
+    } catch {}
   });
 
-  // Fecundadores (baby nucs) — por apiario
   const fecundadoresKey = entityKey('fecundadores', { userId, apiaryId });
   removeKeyAndBackups(fecundadoresKey);
   try {
     localStorage.removeItem(`user_${userId}_apiary_${apiaryId}_fecundadores`);
-  } catch { /* ignore */ }
+  } catch {}
 };
 
 export const clearUserData = (): void => {
@@ -1185,7 +1118,6 @@ export const importUserData = (
   const errors: string[] = [];
   const applied: string[] = [];
 
-  // Formato NUEVO (mapa de claves completas)
   if (isPanalBackup(payload)) {
     Object.entries(payload.data).forEach(([key, value]) => {
       if (typeof value !== 'string') {
@@ -1196,7 +1128,6 @@ export const importUserData = (
         const parsed = JSON.parse(value);
         writeToKey(key, parsed, key, true);
         if (!key.endsWith(`__backup`)) {
-          // regenerar alias de backup del valor anterior
         }
         applied.push(key);
       } catch (error) {
@@ -1206,7 +1137,6 @@ export const importUserData = (
     return { applied: applied.length, keys: applied, errors };
   }
 
-  // Formato LEGADO (exportación antigua de SettingsPage)
   if (payload != null && typeof payload === 'object') {
     const legacy = payload as Record<string, unknown>;
     const hasAny = ['hives', 'inspections', 'tasks', 'events', 'settings'].some((k) => legacy[k] !== undefined);

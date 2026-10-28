@@ -5,7 +5,6 @@ import { build } from 'esbuild';
 import { mkdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
-// storage.ts toca localStorage/window: un stub mínimo basta para las funciones puras.
 const mem = new Map();
 globalThis.localStorage = {
   getItem: (k) => (mem.has(k) ? mem.get(k) : null),
@@ -17,7 +16,6 @@ globalThis.localStorage = {
 globalThis.window = globalThis.window ?? { addEventListener() {}, removeEventListener() {}, dispatchEvent() {}, localStorage: globalThis.localStorage };
 
 const root = resolve(import.meta.dirname, '..');
-// Dentro del proyecto para que las dependencias externas (firebase) se resuelvan.
 const dir = join(root, 'node_modules', '.cache', 'tests-finanzas');
 mkdirSync(dir, { recursive: true });
 const out = join(dir, 'm.mjs');
@@ -96,7 +94,7 @@ test('resumen anual, acumulado y por método', () => {
   ];
   const puntos = F.porMes(movs, 2026);
   const r = F.resumenAnual(movs, puntos);
-  assert.equal(r.margen, 15); // (200-170)/200
+  assert.equal(r.margen, 15);
   assert.equal(r.gastoPromedioMensual, 85);
   assert.equal(r.mejorMes, 0);
   assert.equal(r.mesMasCaro, 1);

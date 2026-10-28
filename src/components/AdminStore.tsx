@@ -1035,7 +1035,6 @@ export default function AdminStore() {
         </motion.button>
       )}
 
-      { }
       <AnimatePresence>
         {formOpen && (
           <ProductFormModal

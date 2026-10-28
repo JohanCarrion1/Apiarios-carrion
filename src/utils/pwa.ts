@@ -17,7 +17,6 @@ export function runCacheRefresh(): void {
   try {
     if (localStorage.getItem(SEEN_VERSION_KEY) === PWA_CACHE_VERSION) return;
 
-    // Marcar ANTES de recargar para no caer en un bucle infinito.
     localStorage.setItem(SEEN_VERSION_KEY, PWA_CACHE_VERSION);
 
     if ('caches' in window) {

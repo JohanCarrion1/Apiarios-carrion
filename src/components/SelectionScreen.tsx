@@ -380,7 +380,6 @@ export default function SelectionScreen() {
             </motion.div>
           )}
 
-          { }
           <div className="flex flex-wrap justify-center gap-5 sm:gap-6">
 
             <motion.button
@@ -581,7 +580,6 @@ export default function SelectionScreen() {
               </motion.button>
             )}
 
-            { }
             {isAdmin && (
               <motion.button
                 onClick={handleSelectCatalogo}
@@ -629,7 +627,6 @@ export default function SelectionScreen() {
               </motion.button>
             )}
 
-            { }
             {isAdmin && (
               <motion.button
                 onClick={handleSelectPedidos}

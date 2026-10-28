@@ -246,7 +246,6 @@ export default function HiveComb({
         style={{ padding: "clamp(20px, 3vw, 40px)" }}
       >
 
-        { }
         <div className="mapa-hex-container">
           {visibleHives.length === 0 && (
             <motion.div
@@ -269,7 +268,6 @@ export default function HiveComb({
             </motion.div>
           )}
 
-          { }
           {rows.map((row, ri) => (
             <div
               key={ri}

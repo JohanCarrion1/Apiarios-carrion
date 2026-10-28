@@ -1,4 +1,3 @@
-// Motor de recordatorios, tareas recurrentes y calendario de floración
 import {
   addDays,
   startOfDay,
@@ -37,7 +36,6 @@ export interface ComputeRemindersParams {
   today?: Date;
 }
 
-/** Devuelve cuántos días faltan y su etiqueta ("Hoy", "Mañana", "En X días"...). */
 export function getDaysLabel(target: Date, today: Date): { daysLeft: number; label: string } {
   const daysLeft = differenceInCalendarDays(startOfDay(target), startOfDay(today));
   let label: string;
@@ -62,7 +60,6 @@ export function generateRecurringTaskInstances(
   let current = startOfDay(parseISO(task.startDate || from.toISOString()));
   let guard = 0;
 
-  // Avanzar hasta la primera fecha >= hoy
   while (current < horizonStart && guard < 600) {
     current = addDays(current, task.intervalDays);
     guard++;
@@ -94,20 +91,17 @@ interface FloweringWindow {
   end: Date;
 }
 
-/** Ventanas de floración para un año (maneja rangos que cruzan el año). */
 function floweringWindowsForYear(entry: FloweringEntry, year: number): FloweringWindow[] {
   const s = entry.startMonth;
   const e = entry.endMonth;
   if (s <= e) {
     return [{ start: new Date(year, s - 1, 1), end: new Date(year, e, 0) }];
   }
-  // Cruza el año: ej. oct (10) → feb (2)
   return [
     { start: new Date(year, s - 1, 1), end: new Date(year + 1, e, 0) },
   ];
 }
 
-/** Marcadores (evento visual de floración) para un período dado en el calendario. */
 export function floweringEventsForPeriod(
   entries: FloweringEntry[],
   start: Date,
@@ -138,7 +132,6 @@ export function floweringEventsForPeriod(
   return result;
 }
 
-/** Calcula los recordatorios pendientes según las fuentes activadas. */
 export function computeReminders({
   events,
   breedingLots,
@@ -178,7 +171,6 @@ export function computeReminders({
 
   const hiveCode = (id?: string) => hives.find((h) => h.id === id)?.code;
 
-  // 1. Eventos del calendario
   events.forEach((event) => {
     if (event.completed) return;
     const eventDate = parseISO(event.date);
@@ -207,7 +199,6 @@ export function computeReminders({
     push(kind, eventDate, event.title, description || undefined, event.id);
   });
 
-  // 2. Alerta automática de cría de reinas (enjaulado D+10, nacimiento D+12-13)
   if (enabledKinds.breeding) {
     breedingLots.forEach((lot) => {
       if (lot.estado === 'perdidas' || lot.estado === 'aceptadas') return;
@@ -229,7 +220,6 @@ export function computeReminders({
           `Nacimiento estimado de ${nombreLote}`
         );
       }
-      // Revisión de aceptación de celdas al día 3 del traslarve
       if (!lot.acceptance) {
         push(
           'breeding',
@@ -241,7 +231,6 @@ export function computeReminders({
     });
   }
 
-  // 3. Calendario de floración
   if (enabledKinds.flowering) {
     floweringEntries.forEach((entry) => {
       if (!entry.active) return;
@@ -249,11 +238,9 @@ export function computeReminders({
         ...floweringWindowsForYear(entry, todayStart.getFullYear()),
         ...floweringWindowsForYear(entry, todayStart.getFullYear() + 1),
       ];
-      // Próxima ventana que comienza hoy o después
       const upcoming = windows
         .filter((w) => w.start >= todayStart)
         .sort((a, b) => a.start.getTime() - b.start.getTime())[0];
-      // Ventana actual
       const current = windows.find((w) => todayStart >= w.start && todayStart <= w.end);
 
       if (current) {
@@ -278,16 +265,13 @@ export function computeReminders({
     });
   }
 
-  // 4. Tareas recurrentes
   if (enabledKinds.tasks) {
     recurringTasks.forEach((task) => {
       generateRecurringTaskInstances(task, todayStart, daysBefore).forEach((event) => {
-        // Para "Solo la próxima" solo interesa la primera instancia dentro de la ventana
         push('recurring', parseISO(event.date), event.title, event.description, event.id);
       });
     });
   }
 
-  // Ordenar: primero lo más urgente (días restantes, luego fecha)
   return reminders.sort((a, b) => a.daysLeft - b.daysLeft || a.date.localeCompare(b.date));
 }

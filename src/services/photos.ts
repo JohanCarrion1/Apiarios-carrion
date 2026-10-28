@@ -1,24 +1,19 @@
-// Servicio de compresión y manejo de fotos
 
 export interface PhotoData {
   id: string;
-  data: string; // base64
+  data: string;
   timestamp: number;
-  size: number; // en bytes
+  size: number;
 }
 
-// Límite típico de localStorage (~5MB por origen)
 export const LOCAL_STORAGE_LIMIT_BYTES = 5 * 1024 * 1024;
 
-// Mensaje claro cuando se satura el almacenamiento
 export const STORAGE_FULL_MESSAGE = 'Almacenamiento lleno, elimina fotos antiguas';
 
-// Tamaño aproximado (en bytes) que ocuparían las fotos serializadas
 export function getPhotosSerializedSize(photos: PhotoData[]): number {
   return photos.reduce((total, photo) => total + photo.data.length, 0);
 }
 
-// Verifica si las fotos (más margen de overhead del resto de datos) cabrían en localStorage
 export function wouldExceedStorageLimit(photos: PhotoData[], limitBytes: number = LOCAL_STORAGE_LIMIT_BYTES): boolean {
   return getPhotosSerializedSize(photos) > limitBytes * 0.9;
 }
@@ -45,7 +40,6 @@ export async function compressImage(
         let width = img.width;
         let height = img.height;
 
-        // Calcular nuevas dimensiones manteniendo aspect ratio
         if (width > maxWidth) {
           height = (height * maxWidth) / width;
           width = maxWidth;
@@ -65,7 +59,6 @@ export async function compressImage(
         ctx.drawImage(img, 0, 0, width, height);
         console.log('🔧 [COMPRESS] Imagen dibujada en canvas');
 
-        // Convertir a base64 con calidad especificada
         const base64 = canvas.toDataURL('image/jpeg', quality);
         console.log('✅ [COMPRESS] Imagen convertida a base64, tamaño:', base64.length, 'caracteres');
         resolve(base64);

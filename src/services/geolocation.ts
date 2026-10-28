@@ -120,7 +120,6 @@ export async function getCurrentLocationWithAddress(): Promise<GeoLocation> {
     const elev = await fetchElevation(latitude, longitude);
     if (elev != null) elevation = elev;
   } catch {
-    /* opcional */
   }
 
   return {

@@ -13,7 +13,6 @@ import {
 } from 'firebase/firestore';
 import type { Hive } from '../types/hive';
 
-// Interfaz para Apiario
 export interface Apiary {
   id: string;
   userId: string;
@@ -27,12 +26,10 @@ export interface Apiary {
   updatedAt: string;
 }
 
-// Interfaz para Hive con apiaryId
 export interface HiveWithApiary extends Hive {
   apiaryId: string;
 }
 
-// Función helper para verificar que db esté inicializado
 function getDb() {
   if (!db) {
     throw new Error('Firestore no está inicializado');
@@ -50,11 +47,9 @@ export async function createApiary(
   console.log('🔍 [FIRESTORE] Parámetros recibidos:', { userId, name, location, coordinates });
 
   try {
-    // Verificar que db esté inicializado
     const database = getDb();
     console.log('✅ [FIRESTORE] Base de datos obtenida:', database ? 'OK' : 'NULL');
 
-    // Validar parámetros
     if (!userId) {
       throw new Error('userId es requerido');
     }
@@ -62,7 +57,6 @@ export async function createApiary(
       throw new Error('name es requerido y no puede estar vacío');
     }
 
-    // Construir datos del apiario (asegurarse de que no haya undefined)
     const apiaryData: any = {
       userId: userId,
       name: name.trim(),
@@ -71,7 +65,6 @@ export async function createApiary(
       updatedAt: new Date().toISOString(),
     };
 
-    // Agregar coordenadas solo si están definidas y son válidas
     if (coordinates && coordinates.lat !== undefined && coordinates.lng !== undefined) {
       apiaryData.coordinates = {
         lat: Number(coordinates.lat),
@@ -94,14 +87,12 @@ export async function createApiary(
     console.log('📝 [FIRESTORE] Llamando a addDoc...');
     const startTime = Date.now();
 
-    // Crear promesa con timeout de 10 segundos
     const timeoutPromise = new Promise<never>((_, reject) => {
       setTimeout(() => {
         reject(new Error('TIMEOUT: La operación tardó más de 10 segundos. Verifica tu conexión a internet y la configuración de Firebase.'));
       }, 10000);
     });
 
-    // Race entre addDoc y timeout
     const docRef = await Promise.race([
       addDoc(collection(database, 'apiarios'), apiaryData),
       timeoutPromise
@@ -124,7 +115,6 @@ export async function createApiary(
     console.error('❌ [FIRESTORE] Error name:', error.name);
     console.error('❌ [FIRESTORE] Error stack:', error.stack);
 
-    // Proporcionar mensajes de error específicos basados en el código de error de Firebase
     if (error.code) {
       switch (error.code) {
         case 'permission-denied':
@@ -172,7 +162,6 @@ export async function createApiary(
           throw new Error(`Error de Firestore [${error.code}]: ${error.message || 'Error desconocido'}`);
       }
     } else {
-      // Error sin código (posible error de JavaScript o de red)
       console.error('❌ [FIRESTORE] ERROR SIN CÓDIGO:', error.message);
       throw new Error(`Error al crear el apiario: ${error.message || 'Error desconocido'}`);
     }

@@ -382,7 +382,6 @@ export default function Dashboard({
                     ))
                   )}
 
-{ }
                   <motion.button
                     onClick={() => {
                       setShowApiarySelector(false);
@@ -559,7 +558,6 @@ export default function Dashboard({
         </motion.div>
       )}
 
-      { }
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6">
         <Card delay={0} className="col-span-1">
           <div className="flex items-start justify-between">
@@ -761,7 +759,6 @@ export default function Dashboard({
         </Card>
       )}
 
-      { }
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
 
         <Card delay={0.6}>

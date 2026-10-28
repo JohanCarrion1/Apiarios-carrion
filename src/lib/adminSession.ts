@@ -3,12 +3,11 @@
 import { isEmailAdmin } from './adminAccess';
 
 const SESSION_KEY = 'panal_v1_admin_session';
-const SESSION_DURATION_MS = 7 * 24 * 60 * 60 * 1000; // 7 días
+const SESSION_DURATION_MS = 7 * 24 * 60 * 60 * 1000;
 
 export const isAllowedAdmin = (email: string | null | undefined): boolean =>
   isEmailAdmin(email);
 
-/** Registra la sesión de admin tras un login válido. */
 export const setAdminSession = (email: string): void => {
   try {
     localStorage.setItem(
@@ -28,7 +27,6 @@ export const clearAdminSession = (): void => {
   try {
     localStorage.removeItem(SESSION_KEY);
   } catch {
-    /* ignore */
   }
 };
 
@@ -44,7 +42,6 @@ export const getAdminSession = (): { email: string; expiresAt: number } | null =
   }
 };
 
-/** Sesión vigente: existe, no expiró y el correo sigue autorizado. */
 export const hasValidAdminSession = (): boolean => {
   const session = getAdminSession();
   if (!session) return false;

@@ -417,7 +417,6 @@ export default function InventorySection({ items, onChange, onShowToast }: Props
         ))
       )}
 
-      { }
       <AnimatePresence>
         {showForm && (
           <ModalShell onClose={closeForm} title={editingItem ? 'Editar ítem' : 'Nuevo ítem'}>

@@ -38,7 +38,6 @@ const toDateStr = (date: Date) => format(date, 'yyyy-MM-dd');
 
 const TIPOS_CAJA = ['Langstroth', 'Dadant', 'Layens', 'Top bar', 'Warré', 'Otra'];
 
-/** Fila de «chips» de selección única (tocar de nuevo desmarca). */
 function Chips({ opciones, valor, onChange }: { opciones: string[]; valor: string; onChange: (v: string) => void }) {
   return (
     <div className="flex flex-wrap gap-1.5">

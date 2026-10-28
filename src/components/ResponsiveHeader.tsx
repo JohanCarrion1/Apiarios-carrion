@@ -158,7 +158,6 @@ export function ResponsiveHeader({ onNavigate, onSettings, onHome, onChangeSecti
               </motion.button>
             )}
 
-            { }
             {onMarkAsRead && onMarkAllAsRead && onNotificationClick && (
               <NotificationBell
                 notifications={notifications}
@@ -168,7 +167,6 @@ export function ResponsiveHeader({ onNavigate, onSettings, onHome, onChangeSecti
               />
             )}
 
-            { }
             {user?.photoURL ? (
               <img
                 src={user.photoURL}
@@ -267,7 +265,6 @@ export function ResponsiveHeader({ onNavigate, onSettings, onHome, onChangeSecti
                         </span>
                       </div>
                     )}
-                    { }
                     <div className="flex-1 min-w-0">
                       <p className="text-lg font-semibold text-cream truncate">
                         {user?.displayName || 'Usuario'}

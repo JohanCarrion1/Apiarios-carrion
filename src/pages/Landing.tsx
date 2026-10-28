@@ -50,7 +50,6 @@ export default function Landing() {
       <LivingHive bees={false} />
 
       <div className="relative z-10">
-        {/* Header */}
         <header className="flex w-full items-center justify-between px-4 sm:px-6 lg:px-12 xl:px-16 pt-5">
           <Link to="/" className="flex items-center gap-2" aria-label="Apiarios Carrión - inicio">
             <AppLogo size="sm" />
@@ -66,7 +65,6 @@ export default function Landing() {
           </Link>
         </header>
 
-        {/* Hero */}
         <section className="w-full px-4 sm:px-6 lg:px-12 xl:px-16 pt-16 pb-14 text-center sm:pt-24 sm:pb-20">
           <motion.div
             initial={{ opacity: 0, y: 24 }}
@@ -103,7 +101,6 @@ export default function Landing() {
           </motion.div>
         </section>
 
-        {/* Funciones */}
         <section id="funciones" className="w-full border-t border-honey/10 bg-[#14100a] px-4 sm:px-6 lg:px-12 xl:px-16 py-14 sm:py-20">
           <div className="mx-auto max-w-5xl">
             <p className="tick-label mb-3 text-center">Funciones principales</p>
@@ -129,7 +126,6 @@ export default function Landing() {
           </div>
         </section>
 
-        {/* Cómo funciona */}
         <section className="w-full px-4 sm:px-6 lg:px-12 xl:px-16 py-14 sm:py-20">
           <div className="mx-auto max-w-3xl text-center">
             <p className="tick-label mb-3">Cómo funciona</p>
@@ -157,7 +153,6 @@ export default function Landing() {
           </div>
         </section>
 
-        {/* CTA final */}
         <section className="w-full border-t border-honey/10 bg-[#14100a] px-4 sm:px-6 lg:px-12 xl:px-16 py-14 text-center sm:py-16">
           <div className="mx-auto max-w-lg">
             <h2 className="font-display text-2xl font-black tracking-tight sm:text-3xl">
@@ -175,7 +170,6 @@ export default function Landing() {
           </div>
         </section>
 
-        {/* Footer */}
         <footer className="border-t border-honey/10">
           <div className="w-full px-4 sm:px-6 lg:px-12 xl:px-16 py-8">
             <div className="flex flex-col items-center gap-4 sm:flex-row sm:justify-between">

@@ -32,8 +32,6 @@ beforeEach(async () => {
   await sembrarAdmins(entorno);
 });
 
-/* ---------- fixtures que replican lo que escribe el cliente ---------- */
-
 function pedidoValido(over = {}) {
   return {
     numero: 'PED-001',
@@ -156,7 +154,6 @@ describe('pedidos', () => {
       await db.doc('pedidos/PED-B').set(pedidoValido({ numero: 'PED-B', clienteUid: USUARIO_B.uid }));
     });
     const db = como(entorno, USUARIO_A).firestore();
-    // Esto es lo que hace usePedidos() para un cliente normal.
     await assertSucceeds(
       db.collection('pedidos').where('clienteUid', '==', USUARIO_A.uid).get()
     );
@@ -167,7 +164,6 @@ describe('pedidos', () => {
       db.doc('pedidos/PED-A').set(pedidoValido({ clienteUid: USUARIO_A.uid }))
     );
     const db = como(entorno, USUARIO_A).firestore();
-    // Documenta por qué nextPedidoNumero() degrada al número por reloj.
     await assertFails(db.collection('pedidos').get());
   });
 
@@ -283,7 +279,6 @@ describe('cotizaciones', () => {
 });
 
 describe('config/admins', () => {
-  /** Documento de update tal y como lo escribe addAdminEmail/removeAdminEmail. */
   const update = (emails, over = {}) => ({
     emails,
     ownerEmail: ADMIN.email,
@@ -334,13 +329,11 @@ describe('config/admins', () => {
   test('un admin AÑADIDO no puede quitar administradores', async () => {
     await sembrarAdmins(entorno, [ADMIN.email, ADMIN_SECUNDARIO.email]);
     const db = comoAdminSecundario(entorno).firestore();
-    // Ni a la cuenta predeterminada...
     await assertFails(
       db.doc('config/admins').set(update([ADMIN_SECUNDARIO.email], {
         updatedBy: ADMIN_SECUNDARIO.uid,
       }))
     );
-    // ...ni a otro admin añadido.
     await assertFails(
       db.doc('config/admins').set(update([ADMIN.email, ADMIN_SECUNDARIO.email], {
         emails: [ADMIN.email],
@@ -392,15 +385,11 @@ describe('config/admins', () => {
 
   test('la regla acota tamaño y valida el primer correo de la lista', async () => {
     const db = comoAdmin(entorno).firestore();
-    // Demasiados admins: el tope duro (20) corta el crecimiento de golpe.
     await assertFails(
       db.doc('config/admins').set(update(Array.from({ length: 21 }, (_, i) => `a${i}@apiar.com`)))
     );
-    // emails debe ser una lista.
     await assertFails(db.doc('config/admins').set(update(ADMIN.email)));
-    // Lista vacía: no puede quedar la app sin ningún admin.
     await assertFails(db.doc('config/admins').set(update([])));
-    // El primer elemento (el admin preexistente) sí se valida con formato.
     await assertFails(db.doc('config/admins').set(update(['no-es-correo', ADMIN.email])));
     await assertFails(db.doc('config/admins').set(update(['Mayusculas@Apiar.com', ADMIN.email])));
   });
@@ -479,7 +468,6 @@ describe('apiarios, apiarioData, userData y usuarios aíslan por propietario', (
 
   test('apiarioData: se escribe el doc propio y NO el de otro', async () => {
     const db = como(entorno, USUARIO_A).firestore();
-    // Doc id = `${apiaryId}_${entidad}`.
     await assertSucceeds(
       db.doc('apiarioData/api-1_inspecciones').set({
         userId: USUARIO_A.uid,

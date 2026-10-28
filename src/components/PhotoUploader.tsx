@@ -183,7 +183,6 @@ export default function PhotoUploader({
         </div>
       )}
 
-      { }
       {photos.length < maxPhotos && (
         <div className="flex gap-2">
           <motion.button
@@ -209,7 +208,6 @@ export default function PhotoUploader({
         </div>
       )}
 
-      { }
       <input
         ref={fileInputRef}
         type="file"
