@@ -57,7 +57,7 @@ export default function LivingHive({ bees: withBees = true }: { bees?: boolean }
       bg.style.width = fx.style.width = W + 'px';
       bg.style.height = fx.style.height = H + 'px';
 
-      R = (W < 520 ? 26 : W < 1024 ? 28 : 20) * (tier === 'low' ? 1.3 : 1);
+      R = (W < 520 ? 17 : W < 1024 ? 22 : 18) * (tier === 'low' ? 1.15 : 1);
       cw = Math.sqrt(3) * R;
       rh = 1.5 * R;
       cols = Math.ceil(W / cw) + 3; rows = Math.ceil(H / rh) + 3;
