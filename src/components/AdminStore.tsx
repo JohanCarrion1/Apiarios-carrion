@@ -264,7 +264,7 @@ function ProductFormModal({
 
           <label className="block">
             <span className="mb-1.5 block text-xs text-husk">Stock</span>
-            <input type="number" min={0} value={form.stock} onChange={(e) => set('stock', parseInt(e.target.value) || 0)} className={inputCls} />
+            <input type="number" min={0} placeholder="0" value={form.stock === 0 ? '' : form.stock} onChange={(e) => set('stock', parseInt(e.target.value) || 0)} className={inputCls} />
           </label>
 
           <label className="block">
