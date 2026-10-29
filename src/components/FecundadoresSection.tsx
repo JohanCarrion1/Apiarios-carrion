@@ -6,6 +6,8 @@ import { es } from 'date-fns/locale';
 import { uid, uidEntidad } from '../data';
 import { analizarFotos, avisarHallazgos } from '../services/aiPhotoAnalysis';
 import { getCurrentUserId } from '../utils/storage';
+import { useAuth } from '../context/AuthContext';
+import { isEmailAdmin, useAdminList } from '../lib/adminAccess';
 import { getNextNucleoCode } from '../services/transfers';
 import { ENTITY_BORDER_COLORS, type Hive } from '../types/hive';
 import type { BreedingLot } from '../types/breeding';
@@ -98,6 +100,10 @@ export default function FecundadoresSection({
   };
 
   useScrollLock(!!promoteId || !!deleteId);
+
+  const { user } = useAuth();
+  useAdminList();
+  const esAdminIA = !!user && isEmailAdmin(user.email);
 
   useEffect(() => {
     if (!focusFecundadorId) return;
@@ -336,7 +342,7 @@ export default function FecundadoresSection({
     );
     setInspectingId(null);
 
-    if (draft.photos.length > 0) void analizarInspeccion(fec, entries[0].id, draft);
+    if (draft.photos.length > 0 && esAdminIA) void analizarInspeccion(fec, entries[0].id, draft);
 
     onShowToast?.('Inspección registrada', `${fec.code} · ${FECUNDADOR_STATE_LABELS[draft.queenState]}`);
 

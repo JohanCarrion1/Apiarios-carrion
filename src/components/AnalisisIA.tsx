@@ -1,9 +1,14 @@
 import type { AnalisisFotos, SeveridadHallazgo } from '../types/aiAnalysis';
+import { useAuth } from '../context/AuthContext';
+import { isEmailAdmin, useAdminList } from '../lib/adminAccess';
 
 const COLOR: Record<SeveridadHallazgo, string> = { alta: '#f4552b', media: '#ffa90a', baja: '#93cc68' };
 const ETIQUETA: Record<SeveridadHallazgo, string> = { alta: 'Urgente', media: 'Revisar', baja: 'Nota' };
 
 export default function AnalisisIA({ analisis, titulo = 'Análisis de las fotos' }: { analisis?: AnalisisFotos | null; titulo?: string }) {
+  const { user } = useAuth();
+  useAdminList();
+  if (!user || !isEmailAdmin(user.email)) return null;
   if (!analisis) return null;
   return (
     <div className="rounded-lg border border-honey/25 bg-honey/[0.05] p-3">
