@@ -98,7 +98,7 @@ export default function InspectionHistory({
     setVisibleCount(PAGE_SIZE);
   }, [inspections.length]);
 
-  const openInspection = useMemo(() => sorted.find((x) => x.id === openId) ?? null, [sorted, openId]);
+  const openInspection = useMemo(() => sorted.find((x) => x.id === openId && x.id !== sorted[0]?.id) ?? null, [sorted, openId]);
   const visible = useMemo(() => sorted.slice(0, visibleCount), [sorted, visibleCount]);
   const remaining = sorted.length - visible.length;
   const canCollapse = visibleCount > PAGE_SIZE;
@@ -136,6 +136,61 @@ export default function InspectionHistory({
       setLightbox({ ...lightbox, photos: remaining, index: newIdx });
     }
     setConfirmDeleteId(null);
+  };
+
+  const detalleInspeccion = (i: InspectionHistoryItem) => {
+    const photos = collectInspectionPhotos(i);
+    const dataLine = renderMetricLine(i);
+    return (
+      <>
+        <div>
+          <p className="mb-1 font-mono text-xs uppercase tracking-wider text-husk">Observaciones</p>
+          {i.note?.trim() ? (
+            <p className="whitespace-pre-wrap text-base italic leading-relaxed text-husk">"{i.note}"</p>
+          ) : (
+            <p className="text-sm italic text-husk/60">Sin observaciones</p>
+          )}
+        </div>
+
+        {dataLine !== '' && <p className="text-sm font-medium leading-relaxed text-cream/90">{dataLine}</p>}
+
+        <AnalisisIA analisis={i.aiAnalysis} />
+
+        {photos.length > 0 && (
+          <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-6">
+            {photos.map((photo, idx) => (
+              <motion.div
+                key={photo.id}
+                layout
+                initial={{ opacity: 0, scale: 0.8 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.8 }}
+                className="group relative aspect-square cursor-pointer overflow-hidden rounded-lg"
+                onClick={() =>
+                  setLightbox({
+                    photos,
+                    index: idx,
+                    onDelete: (photoId) => onDeleteInspectionPhoto?.(i.id, photoId),
+                  })
+                }
+              >
+                <img
+                  src={getOptimizedImageUrl(photo.data)}
+                  alt="Foto de inspección"
+                  loading="lazy"
+                  decoding="async"
+                  className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-110"
+                />
+                <div className="absolute inset-0 bg-black/0 transition-colors group-hover:bg-black/30" />
+                <p className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/70 to-transparent p-1 text-center font-mono text-[11px] text-white">
+                  {format(new Date(photo.timestamp), 'd MMM · HH:mm', { locale: es })}
+                </p>
+              </motion.div>
+            ))}
+          </div>
+        )}
+      </>
+    );
   };
 
   return (
@@ -176,21 +231,21 @@ export default function InspectionHistory({
 
               <div className="divide-y divide-line/70">
                 {visible.map((i) => {
-                  const isOpen = openId === i.id;
+                  const esUltima = i.id === sorted[0]?.id;
+                  const isOpen = esUltima || openId === i.id;
                   const photos = collectInspectionPhotos(i);
-                  const dataLine = renderMetricLine(i);
                   return (
                     <div key={i.id}>
 
                       <div
                         role="button"
                         tabIndex={0}
-                        onClick={() => setOpenId(isOpen ? null : i.id)}
+                        onClick={() => { if (!esUltima) setOpenId(isOpen ? null : i.id); }}
                         onKeyDown={(e) => {
                           if (e.target !== e.currentTarget) return;
                           if (e.key === 'Enter' || e.key === ' ') {
                             e.preventDefault();
-                            setOpenId(isOpen ? null : i.id);
+                            if (!esUltima) setOpenId(isOpen ? null : i.id);
                           }
                         }}
                         className="group/row flex w-full cursor-pointer items-center gap-2.5 px-1 py-[10px] text-left transition-colors hover:bg-ink/40"
@@ -223,6 +278,11 @@ export default function InspectionHistory({
                           </button>
                         )}
                       </div>
+                      {esUltima && (
+                        <div className="mb-3 ml-7 space-y-3 rounded-lg border border-line/70 bg-ink/30 p-3">
+                          {detalleInspeccion(i)}
+                        </div>
+                      )}
                     </div>
                   );
                 })}
@@ -322,52 +382,7 @@ export default function InspectionHistory({
                   </button>
                 </div>
 
-                <div>
-                  <p className="mb-1 font-mono text-xs uppercase tracking-wider text-husk">Observaciones</p>
-                  {i.note?.trim() ? (
-                    <p className="whitespace-pre-wrap text-base italic leading-relaxed text-husk">"{i.note}"</p>
-                  ) : (
-                    <p className="text-sm italic text-husk/60">Sin observaciones</p>
-                  )}
-                </div>
-
-                {dataLine !== '' && <p className="text-sm font-medium leading-relaxed text-cream/90">{dataLine}</p>}
-
-                <AnalisisIA analisis={i.aiAnalysis} />
-
-                {photos.length > 0 && (
-                  <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-6">
-                    {photos.map((photo, idx) => (
-                      <motion.div
-                        key={photo.id}
-                        layout
-                        initial={{ opacity: 0, scale: 0.8 }}
-                        animate={{ opacity: 1, scale: 1 }}
-                        exit={{ opacity: 0, scale: 0.8 }}
-                        className="group relative aspect-square cursor-pointer overflow-hidden rounded-lg"
-                        onClick={() =>
-                          setLightbox({
-                            photos,
-                            index: idx,
-                            onDelete: (photoId) => onDeleteInspectionPhoto?.(i.id, photoId),
-                          })
-                        }
-                      >
-                        <img
-                          src={getOptimizedImageUrl(photo.data)}
-                          alt="Foto de inspección"
-                          loading="lazy"
-                          decoding="async"
-                          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-110"
-                        />
-                        <div className="absolute inset-0 bg-black/0 transition-colors group-hover:bg-black/30" />
-                        <p className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/70 to-transparent p-1 text-center font-mono text-[11px] text-white">
-                          {format(new Date(photo.timestamp), 'd MMM · HH:mm', { locale: es })}
-                        </p>
-                      </motion.div>
-                    ))}
-                  </div>
-                )}
+                {detalleInspeccion(i)}
               </div>
             </DetailSheet>
           );
