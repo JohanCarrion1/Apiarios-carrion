@@ -14,6 +14,8 @@ export const CLOUDINARY_PRODUCTS_FOLDER = 'productos';
 
 export const MAX_CLOUDINARY_FILE_MB = 10;
 
+const UPLOAD_TIMEOUT_MS = 60_000;
+
 export const CLOUDINARY_UPLOAD_URL = `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/image/upload`;
 
 const FIREBASE_STORAGE_URL_PREFIX = 'https://firebasestorage.googleapis.com/';
@@ -117,10 +119,17 @@ export async function uploadImage(
   form.append('tags', etiquetas.filter(Boolean).join(','));
 
   let res: Response;
+  const control = new AbortController();
+  const limite = setTimeout(() => control.abort(), UPLOAD_TIMEOUT_MS);
   try {
-    res = await fetch(CLOUDINARY_UPLOAD_URL, { method: 'POST', body: form });
-  } catch {
+    res = await fetch(CLOUDINARY_UPLOAD_URL, { method: 'POST', body: form, signal: control.signal });
+  } catch (err) {
+    if ((err as { name?: string })?.name === 'AbortError') {
+      throw new Error('La foto tardó demasiado en subir. Revisa tu señal e inténtalo de nuevo.');
+    }
     throw new Error('Error de conexión al subir la foto. Verifica tu internet e inténtalo de nuevo.');
+  } finally {
+    clearTimeout(limite);
   }
 
   const data = (await res.json().catch(() => null)) as
@@ -161,22 +170,33 @@ export function getOptimizedImageUrl(url: string): string {
   return prefix + segments.join('/');
 }
 
+const MAX_LADO_PX = 1600;
+
 export async function compressImage(file: File, quality: number = 0.8): Promise<Blob> {
-  const bitmap = await createImageBitmap(file);
+  let bitmap = await createImageBitmap(file);
   try {
+    const mayor = Math.max(bitmap.width, bitmap.height);
+    const escala = mayor > MAX_LADO_PX ? MAX_LADO_PX / mayor : 1;
+    const ancho = Math.max(1, Math.round(bitmap.width * escala));
+    const alto = Math.max(1, Math.round(bitmap.height * escala));
     const canvas = document.createElement('canvas');
-    canvas.width = bitmap.width;
-    canvas.height = bitmap.height;
+    canvas.width = ancho;
+    canvas.height = alto;
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('No se pudo crear el contexto del canvas');
-    ctx.drawImage(bitmap, 0, 0);
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(bitmap, 0, 0, ancho, alto);
+    bitmap.close();
+    bitmap = null as unknown as ImageBitmap;
 
     const blob = await new Promise<Blob | null>((resolve) =>
       canvas.toBlob(resolve, 'image/jpeg', quality)
     );
-    if (!blob || blob.size >= file.size) return file;
+    canvas.width = 0;
+    canvas.height = 0;
+    if (!blob || (escala === 1 && blob.size >= file.size)) return file;
     return blob;
   } finally {
-    bitmap.close();
+    bitmap?.close?.();
   }
 }

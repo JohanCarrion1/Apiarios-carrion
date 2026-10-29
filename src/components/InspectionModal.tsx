@@ -257,37 +257,37 @@ export default function InspectionModal({ open, hives, inspections = [], initial
     e.preventDefault();
     if (submitting) return;
     setSubmitting(true);
-
-    let uploadedPhotos = photos;
-    const uploader = photoUploaderRef.current;
-    if (uploader?.hasPending()) {
-      const res = await uploader.uploadPending();
-      if (!res) {
-        setSubmitting(false);
-        return;
+    try {
+      let uploadedPhotos = photos;
+      const uploader = photoUploaderRef.current;
+      if (uploader?.hasPending()) {
+        const res = await uploader.uploadPending();
+        if (!res) return;
+        uploadedPhotos = res;
       }
-      uploadedPhotos = res;
-    }
 
-    console.log('📝 [INSPECTION] Enviando inspección con', uploadedPhotos.length, 'fotos');
-    onSubmit({
-      hiveId,
-      queenSeen,
-      brood,
-      honey,
-      varroa,
-      calm,
-      note: note.trim() || 'Sin observaciones.',
-      photos: uploadedPhotos,
-      orphanColony,
-      framesMounted,
-      framesWorked,
-      framesWithBees,
-      broodPattern,
-      hasSupers,
-      honeyArc,
-    });
-    setSubmitting(false);
+      onSubmit({
+        hiveId,
+        queenSeen,
+        brood,
+        honey,
+        varroa,
+        calm,
+        note: note.trim() || 'Sin observaciones.',
+        photos: uploadedPhotos,
+        orphanColony,
+        framesMounted,
+        framesWorked,
+        framesWithBees,
+        broodPattern,
+        hasSupers,
+        honeyArc,
+      });
+    } catch (err) {
+      console.error('[INSPECTION] No se pudo registrar la inspección:', err);
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   useEffect(() => {
