@@ -1523,6 +1523,7 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
   };
 
   const analizarInspeccionConIA = async (inspection: Inspection, d: InspectionDraft) => {
+    const isAdminUser = !!user && isEmailAdmin(user.email);
     if (!isAdminUser) { crumbFin(); return; }
     const fotos = (collectInspectionPhotos(inspection) || []).map((f) => f.data).filter(Boolean);
     if (fotos.length === 0) { crumbFin(); return; }
