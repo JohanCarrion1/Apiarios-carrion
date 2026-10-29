@@ -51,6 +51,17 @@ const ms = (iso?: string): number => {
 
 const num = (n: unknown): number => (typeof n === 'number' && Number.isFinite(n) ? n : 0);
 
+const textoFotosIA = (i: Inspection): string => {
+  const a = i.aiAnalysis;
+  if (!a) return '';
+  const hall = (a.hallazgos ?? [])
+    .slice(0, 3)
+    .map((h) => `${h.titulo} (${h.severidad})${h.detalle ? `: ${h.detalle.slice(0, 100)}` : ''}`)
+    .join('; ');
+  const resumen = (a.resumen || '').replace(/\s+/g, ' ').slice(0, 160);
+  return `análisis de fotos (${a.fotos}): ${resumen}${hall ? ` | hallazgos: ${hall}` : ' | sin hallazgos'}`;
+};
+
 const lineaInspeccion = (i: Inspection): string => {
   const extra = [
     i.broodPattern ? `postura ${i.broodPattern}` : '',
@@ -61,6 +72,7 @@ const lineaInspeccion = (i: Inspection): string => {
     i.hasSupers ? 'con alza' : '',
     i.honeyArc ? 'reserva de miel en arco' : '',
     i.note ? `nota: ${i.note.replace(/\s+/g, ' ').slice(0, 160)}` : '',
+    textoFotosIA(i),
   ].filter(Boolean);
   return `${dia(i.date)} cría ${i.brood}, miel ${i.honey}, varroa ${i.varroa}%, reina ${
     i.queenSeen ? 'vista' : 'no vista'
