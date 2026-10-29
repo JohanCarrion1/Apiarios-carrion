@@ -183,7 +183,6 @@ const InspectionPhotoUploader = forwardRef<
           {value.map((url) => (
             <motion.div
               key={url}
-              layout
               initial={{ opacity: 0, scale: 0.8 }}
               animate={{ opacity: 1, scale: 1 }}
               className="group relative aspect-square overflow-hidden rounded-lg"
@@ -208,10 +207,8 @@ const InspectionPhotoUploader = forwardRef<
           {pending.map((p) => (
             <motion.div
               key={p.key}
-              layout
               initial={{ opacity: 0, scale: 0.8 }}
               animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.8 }}
               className="relative aspect-square overflow-hidden rounded-lg border-2 border-honey/60"
             >
               <img src={p.previewUrl} alt="Vista previa" loading="lazy" decoding="async" className="h-full w-full object-cover" />
