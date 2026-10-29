@@ -64,6 +64,15 @@ const PERIODS = [
 
 type PeriodId = (typeof PERIODS)[number]['id'];
 
+type ProductoId = 'miel' | 'cera' | 'polen' | 'propoleo' | 'jalea';
+const PRODUCTOS: Record<ProductoId, { etiqueta: string; campo: string; unidad: string }> = {
+  miel: { etiqueta: 'Miel', campo: 'honeyKg', unidad: 'kg' },
+  cera: { etiqueta: 'Cera', campo: 'waxKg', unidad: 'kg' },
+  polen: { etiqueta: 'Polen', campo: 'pollenG', unidad: 'g' },
+  propoleo: { etiqueta: 'Propóleo', campo: 'propolisG', unidad: 'g' },
+  jalea: { etiqueta: 'Jalea real', campo: 'royalJellyG', unidad: 'g' },
+};
+
 const CustomTooltip = ({ active, payload, label }: any) => {
   if (active && payload && payload.length) {
     return (
@@ -98,6 +107,7 @@ export default function StatsSection({
 }: StatsSectionProps) {
   const [period, setPeriod] = useState<PeriodId>('mes');
   const [selectedHiveId, setSelectedHiveId] = useState<string>('');
+  const [producto, setProducto] = useState<ProductoId>('miel');
 
   const [liveHarvests, setLiveHarvests] = useState<Harvest[]>(initialHarvests);
   useEffect(() => {
@@ -191,7 +201,29 @@ export default function StatsSection({
       .slice(0, 5);
   }, [harvests, periodStart, colonies]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const effectiveSelected = selectedHiveId || colonies[0]?.id || '';
+  const prod = PRODUCTOS[producto];
+  const valorDe = (h: Harvest): number => Number(h[prod.campo]) || 0;
+
+  const totalesPorColmena = useMemo(() => {
+    const m: Record<string, number> = {};
+    harvests.forEach(h => {
+      if (new Date(h.date).getFullYear() !== currentYear) return;
+      m[h.hiveId] = (m[h.hiveId] || 0) + (Number(h[prod.campo]) || 0);
+    });
+    return m;
+  }, [harvests, currentYear, prod.campo]);
+
+  const colmenaTop = useMemo(() => {
+    let best: string | null = null;
+    let max = 0;
+    colonies.forEach(c => {
+      const t = totalesPorColmena[c.id] || 0;
+      if (t > max) { max = t; best = c.id; }
+    });
+    return best;
+  }, [colonies, totalesPorColmena]);
+
+  const effectiveSelected = selectedHiveId || colmenaTop || colonies[0]?.id || '';
   const selectedColony = colonies.find(c => c.id === effectiveSelected) || colonies[0] || null;
 
   const hiveMonthlyData = useMemo(() => {
@@ -202,20 +234,20 @@ export default function StatsSection({
           const d = new Date(h.date);
           return h.hiveId === selectedColony.id && d.getMonth() === index && d.getFullYear() === currentYear;
         })
-        .reduce((sum, h) => sum + (h.honeyKg || 0), 0);
+        .reduce((sum, h) => sum + (Number(h[prod.campo]) || 0), 0);
       return { mes: month, produccion: round(total) };
     });
-  }, [selectedColony, harvests, currentYear]);
+  }, [selectedColony, harvests, currentYear, prod.campo]);
 
   const selectedSeasonHarvests = useMemo(() => {
     if (!selectedColony) return [];
     return harvests.filter(h => {
       const d = new Date(h.date);
-      return h.hiveId === selectedColony.id && d.getFullYear() === currentYear;
+      return h.hiveId === selectedColony.id && d.getFullYear() === currentYear && (Number(h[prod.campo]) || 0) > 0;
     });
-  }, [selectedColony, harvests, currentYear]);
+  }, [selectedColony, harvests, currentYear, prod.campo]);
 
-  const selectedTotalSeason = selectedSeasonHarvests.reduce((sum, h) => sum + (h.honeyKg || 0), 0);
+  const selectedTotalSeason = selectedSeasonHarvests.reduce((sum, h) => sum + valorDe(h), 0);
   const selectedAvgPerHarvest = selectedSeasonHarvests.length > 0
     ? selectedTotalSeason / selectedSeasonHarvests.length
     : 0;
@@ -223,15 +255,15 @@ export default function StatsSection({
   const apiarySeasonHarvests = useMemo(() => {
     return harvests.filter(h => {
       const d = new Date(h.date);
-      return d.getFullYear() === currentYear;
+      return d.getFullYear() === currentYear && (Number(h[prod.campo]) || 0) > 0;
     });
-  }, [harvests, currentYear]);
+  }, [harvests, currentYear, prod.campo]);
 
   const apiaryAvgPerHarvest = apiarySeasonHarvests.length > 0
-    ? apiarySeasonHarvests.reduce((sum, h) => sum + (h.honeyKg || 0), 0) / apiarySeasonHarvests.length
+    ? apiarySeasonHarvests.reduce((sum, h) => sum + valorDe(h), 0) / apiarySeasonHarvests.length
     : 0;
 
-  const diffPct = apiaryAvgPerHarvest > 0
+  const diffPct = apiaryAvgPerHarvest > 0 && selectedSeasonHarvests.length > 0
     ? ((selectedAvgPerHarvest - apiaryAvgPerHarvest) / apiaryAvgPerHarvest) * 100
     : null;
 
@@ -563,28 +595,42 @@ export default function StatsSection({
         >
           <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
             <h3 className={titleCls}>Producción por Colmena</h3>
-            <select
-              value={effectiveSelected}
-              onChange={(e) => setSelectedHiveId(e.target.value)}
-              className="rounded-xl border border-line bg-ink/50 px-3 py-1.5 text-sm text-cream"
-            >
-              {colonies.map(c => (
-                <option key={c.id} value={c.id}>
-                  {c.code}
-                  {c.name ? ` · ${c.name}` : ''}
-                </option>
-              ))}
-            </select>
+            <div className="flex flex-wrap gap-2">
+              <select
+                value={producto}
+                onChange={(e) => setProducto(e.target.value as ProductoId)}
+                aria-label="Producto"
+                className="rounded-xl border border-line bg-ink/50 px-3 py-1.5 text-sm text-cream"
+              >
+                {(Object.keys(PRODUCTOS) as ProductoId[]).map(k => (
+                  <option key={k} value={k}>{PRODUCTOS[k].etiqueta}</option>
+                ))}
+              </select>
+              <select
+                value={effectiveSelected}
+                onChange={(e) => setSelectedHiveId(e.target.value)}
+                aria-label="Colmena"
+                className="rounded-xl border border-line bg-ink/50 px-3 py-1.5 text-sm text-cream"
+              >
+                {colonies.map(c => (
+                  <option key={c.id} value={c.id}>
+                    {c.code}
+                    {c.name ? ` · ${c.name}` : ''}
+                    {(totalesPorColmena[c.id] || 0) > 0 ? ` · ${round(totalesPorColmena[c.id])} ${prod.unidad}` : ''}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-5">
             <div className="rounded-xl border border-line bg-ink/40 p-4">
               <p className="text-xs font-mono uppercase tracking-wider text-husk mb-1">Total Acumulado Temporada</p>
-              <p className="font-display text-2xl font-black text-honey">{round(selectedTotalSeason)} kg</p>
+              <p className="font-display text-2xl font-black text-honey">{round(selectedTotalSeason)} {prod.unidad}</p>
             </div>
             <div className="rounded-xl border border-line bg-ink/40 p-4">
               <p className="text-xs font-mono uppercase tracking-wider text-husk mb-1">Promedio por Cosecha</p>
-              <p className="font-display text-2xl font-black text-cream">{round(selectedAvgPerHarvest)} kg</p>
+              <p className="font-display text-2xl font-black text-cream">{round(selectedAvgPerHarvest)} {prod.unidad}</p>
             </div>
             <div className="rounded-xl border border-line bg-ink/40 p-4">
               <p className="text-xs font-mono uppercase tracking-wider text-husk mb-1">vs Promedio del Apiario</p>
@@ -604,7 +650,7 @@ export default function StatsSection({
 
           {hiveMonthlyData.every(d => d.produccion === 0) ? (
             <div className="flex items-center justify-center h-64 text-husk">
-              <p>Sin cosechas registradas para {selectedColony?.code}</p>
+              <p>Sin {prod.etiqueta.toLowerCase()} registrada para {selectedColony?.code} este año</p>
             </div>
           ) : (
             <div className="h-64 sm:h-72 overflow-x-auto">
@@ -629,7 +675,7 @@ export default function StatsSection({
                   strokeWidth={3}
                   dot={{ fill: '#ffa90a', r: 5 }}
                   activeDot={{ r: 7, fill: '#ffd061' }}
-                  name="Producción"
+                  name={producto === 'miel' ? 'Producción' : `${prod.etiqueta} (${prod.unidad})`}
                 />
               </LineChart>
             </ResponsiveContainer>
