@@ -1498,6 +1498,7 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
     const src = apiaries.find((a: any) => a.id === apiaryId);
     const motivoFinal = (motivo || '').trim() || 'Sin motivo especificado';
 
+    try {
       const res = transferFecundadorToApiary({
         userId: user.uid,
         sourceApiaryId: apiaryId,
