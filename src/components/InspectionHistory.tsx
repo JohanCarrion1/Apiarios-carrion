@@ -5,7 +5,7 @@ import { es } from 'date-fns/locale';
 import type { PhotoData } from '../services/photos';
 import type { AnalisisFotos } from '../types/aiAnalysis';
 import { collectInspectionPhotos, inspectionPhotoCount } from '../services/inspectionPhotos';
-import { getOptimizedImageUrl } from '../lib/cloudinary';
+import { getOptimizedImageUrl, getThumbnailUrl } from '../lib/cloudinary';
 import { IconTrash, IconX } from '../ui';
 import AnalisisIA from './AnalisisIA';
 import DetailSheet from './DetailSheet';
@@ -175,7 +175,7 @@ export default function InspectionHistory({
                 }
               >
                 <img
-                  src={getOptimizedImageUrl(photo.data)}
+                  src={getThumbnailUrl(photo.data)}
                   alt="Foto de inspección"
                   loading="lazy"
                   decoding="async"
@@ -340,7 +340,7 @@ export default function InspectionHistory({
                         }
                       >
                         <img
-                          src={getOptimizedImageUrl(photo.data)}
+                          src={getThumbnailUrl(photo.data)}
                           alt="Foto sin inspección"
                           loading="lazy"
                           decoding="async"

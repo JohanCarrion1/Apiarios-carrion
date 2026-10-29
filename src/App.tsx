@@ -19,6 +19,7 @@ import { formatCoordinates } from "./services/geolocation";
 import { loadHives, saveHives, loadNuclei, saveNuclei, loadInspections, saveInspections, loadTasks, saveTasks, loadHarvests, saveHarvests, loadEvents, saveEvents, loadBreedingLots, saveBreedingLots, loadCuadernoEntries, saveCuadernoEntries, loadQueens, saveQueens, loadQueenHistory, saveQueenHistory, loadInventory, saveInventory, loadApiaries, saveLastActiveApiaryId, loadLastActiveApiaryId, onDataRestored, loadFecundadores, saveFecundadores, loadLastView, saveLastView } from './utils/storage';
 import { updateColonyStatus, onFirestoreHydrated } from './services/firestoreSync';
 import { formatHour } from './utils/formatTime';
+import { crumb, crumbFin, crumbInicio, congelamientoPendiente } from './utils/breadcrumbs';
 import { saveDashboardUltimaVista, loadDashboardUltimaVista, loadUltimaVista, saveUltimaVista } from './utils/lastView';
 import type { Queen, QueenChange, QueenChangeReason } from './types/queen';
 import { getQueenAlert, queenColorForYear } from './types/queen';
@@ -1191,6 +1192,11 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
   const pushToastHives = (message: string, type: 'success' | 'error' = 'success') =>
     pushToast(message, undefined, type);
 
+  useEffect(() => {
+    const paso = congelamientoPendiente();
+    if (paso) pushToast('Reporte de congelamiento', `La sesión anterior se detuvo en: ${paso}`, 'error');
+  }, []);
+
   const addHive = (hive: Omit<Hive, 'id' | 'createdAt' | 'updatedAt'>) => {
     const newHive: Hive = {
       ...hive,
@@ -1492,7 +1498,6 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
     const src = apiaries.find((a: any) => a.id === apiaryId);
     const motivoFinal = (motivo || '').trim() || 'Sin motivo especificado';
 
-    try {
       const res = transferFecundadorToApiary({
         userId: user.uid,
         sourceApiaryId: apiaryId,
@@ -1518,7 +1523,8 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
 
   const analizarInspeccionConIA = async (inspection: Inspection, d: InspectionDraft) => {
     const fotos = (collectInspectionPhotos(inspection) || []).map((f) => f.data).filter(Boolean);
-    if (fotos.length === 0) return;
+    if (fotos.length === 0) { crumbFin(); return; }
+    crumb('ia:inicio');
     const unidad = [...hives, ...nuclei].find((h) => h.id === inspection.hiveId);
     const tipo = unidad?.entityType === 'nucleo' ? 'Núcleo' : 'Colmena';
     const sujeto = `${tipo} ${unidad?.code ?? inspection.hiveId}`;
@@ -1539,12 +1545,16 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
       fotos,
       alFallar: (motivo) => pushToast('La IA no pudo revisar las fotos', motivo),
     });
-    if (!analisis) return;
+    crumb('ia:fin');
+    if (!analisis) { crumbFin(); return; }
     setInspections(prev => prev.map(i => (i.id === inspection.id ? { ...i, aiAnalysis: analisis } : i)));
+    crumb('ia:aplicado');
     avisarHallazgos(`insp_${inspection.id}`, sujeto, analisis, inspection.hiveId);
+    crumbFin();
   };
 
   const handleInspection = (d: InspectionDraft) => {
+    crumbInicio();
     let status: HiveStatus;
     if (d.orphanColony) {
       status = 'sin_reina';
@@ -1595,6 +1605,7 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
       honeyArc: d.honeyArc,
     };
     setInspections(prev => [inspection, ...prev]);
+    crumb('insp:guardado');
     setModalHive(null);
     setModalNucleus(null);
     pushToast("Inspección registrada", `${unitLabel(d.hiveId)} · ${d.queenSeen ? "reina vista" : "sin ver reina"} · varroa ${d.varroa.toFixed(1)}% · Estado: ${HIVE_STATUS_LABELS[status]}`);

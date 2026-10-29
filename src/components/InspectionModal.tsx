@@ -305,7 +305,7 @@ export default function InspectionModal({ open, hives, inspections = [], initial
             animate="visible"
             exit="exit"
             className="fixed inset-0 z-[70] bg-ink/95 touch-none"
-            onClick={onClose}
+            onClick={() => { if (!submitting && !photosUploading) onClose(); }}
           />
           <div className="fixed inset-0 z-[70] flex items-center justify-center p-4">
             <motion.div
@@ -321,7 +321,7 @@ export default function InspectionModal({ open, hives, inspections = [], initial
                   <h3 className="font-display text-3xl font-black tracking-tight text-cream">Parte de colmena</h3>
                 </div>
                 <motion.button
-                  onClick={onClose}
+                  onClick={() => { if (!submitting && !photosUploading) onClose(); }}
                   aria-label="Cerrar"
                   className="flex h-9 w-9 items-center justify-center rounded-lg border border-line text-husk transition-colors hover:border-honey/60 hover:text-cream"
                   whileHover={{ scale: 1.1, rotate: 90 }}

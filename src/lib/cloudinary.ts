@@ -200,3 +200,13 @@ export async function compressImage(file: File, quality: number = 0.8): Promise<
     bitmap?.close?.();
   }
 }
+
+export function getThumbnailUrl(url: string): string {
+  if (!url || !/^https?:\/\//.test(url)) return url;
+  const optimizada = getOptimizedImageUrl(url);
+  const match = optimizada.match(CLOUDINARY_UPLOAD_URL_RE);
+  if (!match) return optimizada;
+  const [, prefix, rest] = match;
+  if (rest.includes('w_480')) return optimizada;
+  return `${prefix}${rest.replace('q_auto,f_auto', 'c_limit,w_480,q_auto,f_auto')}`;
+}
