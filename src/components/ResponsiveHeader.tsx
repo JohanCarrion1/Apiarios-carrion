@@ -72,24 +72,6 @@ export function ResponsiveHeader({ onNavigate, onSettings, onHome, onChangeSecti
 
   useScrollLock(isMenuOpen || showLogoutConfirm);
 
-  const [scrolled, setScrolled] = useState(() => window.scrollY > 24);
-  const [escondida, setEscondida] = useState(false);
-
-  useEffect(() => {
-    let lastY = window.scrollY;
-    const onScroll = () => {
-      const y = window.scrollY;
-      setScrolled(y > 24);
-      if (y < 48) setEscondida(false);
-      else if (y > lastY + 6) setEscondida(true);
-      else if (y < lastY - 6) setEscondida(false);
-      lastY = y;
-    };
-    onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
-
   useEffect(() => {
     const mql = window.matchMedia('(display-mode: standalone)');
     const onChange = () => {
@@ -129,7 +111,7 @@ export function ResponsiveHeader({ onNavigate, onSettings, onHome, onChangeSecti
   return (
     <>
 
-      <header className={`sticky top-0 z-30 transition-all duration-300 ${escondida && scrolled ? '-translate-y-full' : ''} ${scrolled ? 'bg-pane/95 backdrop-blur-md border-b border-line' : 'border-b border-transparent'} ${isStandalone ? 'pwa-standalone-header' : ''}`}>
+      <header className={`sticky top-0 z-30 bg-pane/95 backdrop-blur-md border-b border-line ${isStandalone ? 'pwa-standalone-header' : ''}`}>
         <div className="flex items-center justify-between px-4 py-3 sm:px-6 lg:px-12 xl:px-16">
 
           <motion.button
