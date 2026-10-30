@@ -5,6 +5,7 @@ import {
   doc,
   getDoc,
   getDocs,
+  onSnapshot,
   query,
   where,
   setDoc,
@@ -815,6 +816,66 @@ export async function getRecentInspectionPhotos(
   );
 }
 
+let realtimeUserId: string | null = null;
+const realtimeUnsubs: Array<() => void> = [];
+const apiaryEntityUnsubs = new Map<string, Array<() => void>>();
+
+const aplicarEntidadRemota = (userId: string, apiaryId: string, entity: ApiaryEntity, items: unknown[]): void => {
+  if (hayPendiente(userId, apiaryId, entity)) return;
+  if (wasWrittenDuringHydration(entity, { userId, apiaryId })) return;
+  const local = loadFromLocal(entity, userId, apiaryId);
+  if (Array.isArray(local) && local.length === items.length && JSON.stringify(local) === JSON.stringify(items)) return;
+  saveToLocal(entity, items, userId, apiaryId);
+  console.log('🛰️ [FIRESTORE] ' + entity + '/' + apiaryId + ' actualizado en tiempo real (' + items.length + ' registros)');
+  notifyHydrated(userId);
+};
+
+const escucharApiarios = (userId: string, apiaryIds: string[]): void => {
+  const ids = new Set(apiaryIds);
+  for (const [apiaryId, unsubs] of Array.from(apiaryEntityUnsubs.entries())) {
+    if (!ids.has(apiaryId)) {
+      unsubs.forEach((u) => u());
+      apiaryEntityUnsubs.delete(apiaryId);
+    }
+  }
+  for (const apiaryId of apiaryIds) {
+    if (apiaryEntityUnsubs.has(apiaryId)) continue;
+    apiaryEntityUnsubs.set(
+      apiaryId,
+      APIARY_ENTITIES.map((entity) =>
+        onSnapshot(entityDoc(apiaryId, entity), (snap) => {
+          const data = snap.data() as { userId?: string; items?: unknown } | undefined;
+          if (!data || data.userId !== userId || !Array.isArray(data.items)) return;
+          aplicarEntidadRemota(userId, apiaryId, entity, data.items);
+        })
+      )
+    );
+  }
+};
+
+const desactivarTiempoReal = (): void => {
+  realtimeUnsubs.forEach((u) => u());
+  realtimeUnsubs.length = 0;
+  apiaryEntityUnsubs.forEach((unsubs) => unsubs.forEach((u) => u()));
+  apiaryEntityUnsubs.clear();
+  realtimeUserId = null;
+};
+
+const activarTiempoReal = (userId: string): void => {
+  if (!canSync(userId) || !db) return;
+  if (realtimeUserId === userId) return;
+  desactivarTiempoReal();
+  realtimeUserId = userId;
+  realtimeUnsubs.push(
+    onSnapshot(
+      query(collection(db!, APIARIOS_COLLECTION), where('userId', '==', userId)),
+      (snap) => {
+        escucharApiarios(userId, snap.docs.map((d) => d.id));
+      }
+    )
+  );
+};
+
 let registered = false;
 
 const retryQueue = new Map<string, { evt: StoreSyncEvent; attempt: number }>();
@@ -866,6 +927,15 @@ export const enableFirestoreSync = (): void => {
   if (registered) return;
   registered = true;
   setSyncHandler((evt) => attemptSync(evt, 0));
+  if (auth && typeof auth.onAuthStateChanged === 'function') {
+    auth.onAuthStateChanged((fbUser) => {
+      if (fbUser && fbUser.uid && fbUser.uid !== 'anonymous') {
+        activarTiempoReal(fbUser.uid);
+      } else {
+        desactivarTiempoReal();
+      }
+    });
+  }
   if (typeof window !== 'undefined') {
     window.addEventListener('online', () => void flushRetries());
   }
