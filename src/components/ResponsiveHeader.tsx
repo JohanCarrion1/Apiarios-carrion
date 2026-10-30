@@ -72,6 +72,15 @@ export function ResponsiveHeader({ onNavigate, onSettings, onHome, onChangeSecti
 
   useScrollLock(isMenuOpen || showLogoutConfirm);
 
+  const [scrolled, setScrolled] = useState(() => window.scrollY > 24);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 24);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
   useEffect(() => {
     const mql = window.matchMedia('(display-mode: standalone)');
     const onChange = () => {
@@ -111,7 +120,7 @@ export function ResponsiveHeader({ onNavigate, onSettings, onHome, onChangeSecti
   return (
     <>
 
-      <header className={`sticky top-0 z-30 bg-pane/95 backdrop-blur-md border-b border-line ${isStandalone ? 'pwa-standalone-header' : ''}`}>
+      <header className={`sticky top-0 z-30 transition-colors duration-300 ${scrolled ? 'bg-pane/95 backdrop-blur-md border-b border-line' : 'border-b border-transparent'} ${isStandalone ? 'pwa-standalone-header' : ''}`}>
         <div className="flex items-center justify-between px-4 py-3 sm:px-6 lg:px-12 xl:px-16">
 
           <motion.button
