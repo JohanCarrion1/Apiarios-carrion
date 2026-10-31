@@ -33,9 +33,12 @@ export function adquirirScrollLock(): () => void {
     html.style.overflow = 'hidden';
     body.style.overflow = 'hidden';
 
-    const gutter = window.innerWidth - html.clientWidth;
-    if (gutter > 0) {
-      body.style.paddingRight = `${gutter}px`;
+    const gutterEstable = typeof CSS !== 'undefined' && typeof CSS.supports === 'function' && CSS.supports('scrollbar-gutter', 'stable');
+    if (!gutterEstable) {
+      const gutter = window.innerWidth - html.clientWidth;
+      if (gutter > 0) {
+        body.style.paddingRight = `${gutter}px`;
+      }
     }
   }
 
