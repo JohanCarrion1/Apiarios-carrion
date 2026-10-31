@@ -177,6 +177,54 @@ const latestValidBackup = (
   return null;
 };
 
+export interface RecuperacionResultado {
+  restauradas: { entidad: string; registros: number; antes: number; fecha: string }[];
+  revisadas: number;
+}
+
+const SELLO_RE = /^(.*)_(\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2})$/;
+
+export const recuperarDesdeRespaldos = (userId: string, soloSimular = false): RecuperacionResultado => {
+  const prefijo = `${STORAGE_VERSION}_user_${userId}_backup_`;
+  const mejores = new Map<string, { entidadClave: string; stamp: string; raw: string; n: number }>();
+  let revisadas = 0;
+  for (const k of Object.keys(localStorage)) {
+    if (!k.startsWith(prefijo)) continue;
+    const resto = k.slice(prefijo.length);
+    const m = SELLO_RE.exec(resto);
+    const claveEntidad = m ? m[1] : resto;
+    const stamp = m ? m[2] : '';
+    const raw = localStorage.getItem(k) || '';
+    const parsed = safeParse(raw);
+    if (parsed === undefined || isEmptyValue(parsed)) continue;
+    revisadas += 1;
+    const n = countRecords(parsed);
+    const prev = mejores.get(claveEntidad);
+    if (!prev || n > prev.n || (n === prev.n && stamp > prev.stamp)) {
+      mejores.set(claveEntidad, { entidadClave: claveEntidad, stamp, raw, n });
+    }
+  }
+  const restauradas: RecuperacionResultado['restauradas'] = [];
+  for (const [claveEntidad, b] of mejores) {
+    const storageKey = `${STORAGE_VERSION}_user_${userId}_${claveEntidad}`;
+    const actual = safeParse(localStorage.getItem(storageKey));
+    const antes = actual === undefined || isEmptyValue(actual) ? 0 : countRecords(actual);
+    if (b.n <= antes) continue;
+    const entidad = [...SYNC_ENTITIES].sort((a, c) => c.length - a.length)
+      .find((e) => claveEntidad === e || claveEntidad.startsWith(`${e}_`));
+    restauradas.push({ entidad: claveEntidad, registros: b.n, antes, fecha: b.stamp ? stampToLabel(b.stamp) : 'respaldo' });
+    if (soloSimular) continue;
+    const parsed = JSON.parse(b.raw);
+    if (entidad) {
+      const apiaryId = claveEntidad.length > entidad.length ? claveEntidad.slice(entidad.length + 1) : undefined;
+      saveData(entidad, parsed, { userId, apiaryId, force: true });
+    } else {
+      writeToKey(storageKey, parsed, claveEntidad, true);
+    }
+  }
+  return { restauradas, revisadas };
+};
+
 export const DATA_RESTORED_EVENT = 'panal:data-restored';
 
 export interface DataRestoredInfo {

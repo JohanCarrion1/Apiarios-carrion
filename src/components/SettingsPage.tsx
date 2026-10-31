@@ -3,7 +3,7 @@ import { motion } from 'framer-motion';
 import { useTranslation } from '../context/LanguageContext';
 import { useAuth } from '../context/AuthContext';
 import { useSettings } from '../context/SettingsContext';
-import { clearUserData, exportUserData, importUserData, loadHives } from '../utils/storage';
+import { clearUserData, exportUserData, importUserData, loadHives, recuperarDesdeRespaldos } from '../utils/storage';
 import { requestPushPermission, isPushSupported } from '../utils/pushNotify';
 import { useScrollLock } from '../hooks/useScrollLock';
 
@@ -76,6 +76,25 @@ export default function SettingsPage({ onClose }: SettingsPageProps) {
       }
     };
     reader.readAsText(file);
+  };
+
+  const handleRecuperar = () => {
+    if (!user?.uid) return;
+    try {
+      const sim = recuperarDesdeRespaldos(user.uid, true);
+      if (sim.restauradas.length === 0) {
+        alert('No encontré respaldos con más datos que los actuales en este teléfono.');
+        return;
+      }
+      const lista = sim.restauradas.map((r) => `• ${r.entidad.split('_')[0]}: ${r.registros} registros (respaldo ${r.fecha})`).join('\n');
+      if (!window.confirm(`Encontré estos respaldos en este teléfono:\n\n${lista}\n\n¿Restaurarlos y subirlos de nuevo a la nube?`)) return;
+      recuperarDesdeRespaldos(user.uid, false);
+      alert('Listo, datos restaurados. Se va a recargar la app.');
+      window.location.reload();
+    } catch (error) {
+      console.error('[STORAGE] Error al recuperar respaldos:', error);
+      alert('No se pudo recuperar. Intenta de nuevo.');
+    }
   };
 
   const handleExportCSV = () => {
@@ -681,6 +700,15 @@ export default function SettingsPage({ onClose }: SettingsPageProps) {
               <div className="text-sm text-cream/60 mb-1">{t('settings.data.storageUsed')}</div>
               <div className="text-2xl font-bold text-cream">{storageUsed} KB</div>
             </div>
+
+            <motion.button
+              whileHover={{ scale: 1.02 }}
+              whileTap={{ scale: 0.98 }}
+              onClick={handleRecuperar}
+              className="w-full p-4 bg-sage/20 border border-sage rounded-lg text-sage font-medium hover:bg-sage/30 transition-colors"
+            >
+              🛟 Recuperar datos desde respaldos del teléfono
+            </motion.button>
 
             <motion.button
               whileHover={{ scale: 1.02 }}
