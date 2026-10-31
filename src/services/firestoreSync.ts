@@ -80,8 +80,8 @@ const APIARY_ENTITIES = [
 
 type ApiaryEntity = (typeof APIARY_ENTITIES)[number];
 
-const USER_ARRAY_ENTITIES = new Set(['inventory', 'transferHistory', 'notifications', 'finanzas']);
-const USER_DOC_ENTITIES = new Set(['settings', 'harvestUnit', 'annualGoal', 'basePrice', 'conversacionesIA']);
+const USER_ARRAY_ENTITIES = new Set(['inventory', 'transferHistory', 'notifications', 'finanzas', 'cart']);
+const USER_DOC_ENTITIES = new Set(['settings', 'harvestUnit', 'annualGoal', 'basePrice', 'conversacionesIA', 'preferencias']);
 
 const suffixFor = (userId: string, apiaryId: string): string => `_${userId}_${apiaryId}`;
 
@@ -418,6 +418,25 @@ const hydrateUserFields = async (
   } else {
     const local = loadData('transferHistory', [] as unknown[], { userId });
     if (local.length > 0) push.transferHistory = local;
+  }
+
+  const cart = remote('cart');
+  if (Array.isArray(cart) && cart.length > 0) {
+    if (!wasWrittenDuringHydration('cart', { userId })) saveData('cart', cart, { userId, sync: false });
+  } else {
+    const local = loadData('cart', [] as unknown[], { userId });
+    if (local.length > 0) push.cart = local;
+  }
+
+  const prefs = remote('preferencias');
+  if (prefs && typeof prefs === 'object' && !Array.isArray(prefs) && Object.keys(prefs as object).length > 0) {
+    const local = loadData<Record<string, unknown>>('preferencias', {}, { userId });
+    saveData('preferencias', { ...(local || {}), ...(prefs as object) }, { userId, sync: false, force: true });
+    const faltantes = Object.keys(local || {}).filter((k) => !(k in (prefs as object)));
+    if (faltantes.length > 0) push.preferencias = { ...(local || {}), ...(prefs as object) };
+  } else {
+    const local = loadData<Record<string, unknown>>('preferencias', {}, { userId });
+    if (local && Object.keys(local).length > 0) push.preferencias = local;
   }
 
   const unit = remote('harvestUnit');

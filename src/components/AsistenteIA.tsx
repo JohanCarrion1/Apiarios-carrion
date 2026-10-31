@@ -15,6 +15,8 @@ import type { Fecundador } from '../types/fecundador';
 import { IconRobot, IconX, IconTrash } from '../ui';
 import { useAuth } from '../context/AuthContext';
 import ChatMarkdown from './ChatMarkdown';
+import { loadPreferencias, savePreferencia } from '../utils/storage';
+import { onFirestoreHydrated } from '../services/firestoreSync';
 import { iaAvisoAceptadoEnNube, saveIaAvisoAceptado } from '../services/profileService';
 import { construirContextoGlobal, type DatosApp } from '../services/aiContext';
 import { loadAnnualGoal, loadBasePrice, loadWeatherCache } from '../utils/storage';
@@ -307,8 +309,20 @@ export default function AsistenteIA({
     };
   }, [userId]);
   const [proveedor, setProveedor] = useState<ProveedorIAId>(() => leerProveedor(userId));
+  useEffect(() => {
+    if (!userId) return;
+    const remoto = loadPreferencias(userId).iaProveedor;
+    if (remoto && AI_PROVEEDORES.some((p) => p.id === remoto)) setProveedor(remoto as ProveedorIAId);
+    else savePreferencia('iaProveedor', leerProveedor(userId), userId);
+    return onFirestoreHydrated((id) => {
+      if (id !== userId) return;
+      const r = loadPreferencias(userId).iaProveedor;
+      if (r && AI_PROVEEDORES.some((p) => p.id === r)) setProveedor(r as ProveedorIAId);
+    });
+  }, [userId]);
   const elegirProveedor = (id: ProveedorIAId) => {
     setProveedor(id);
+    savePreferencia('iaProveedor', id, userId);
     try {
       window.localStorage.setItem(proveedorKey(userId), id);
     } catch {

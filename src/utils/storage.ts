@@ -291,6 +291,8 @@ export const SYNC_ENTITIES = new Set([
   'treatments',
   'conversacionesIA',
   'finanzas',
+  'cart',
+  'preferencias',
 ]);
 
 export interface StoreSyncEvent {
@@ -393,6 +395,8 @@ export const loadData = <T>(key: string, fallback: T, opts: DataOpts = {}): T =>
   return readFromKey<T>(storageKey, fallback, key);
 };
 
+const ENTIDADES_SIN_BLINDAJE = new Set(['cart', 'notifications', 'favorites', 'reminders']);
+
 const writeToKey = <T>(storageKey: string, data: T, entity: string, force = false): boolean => {
   const newRaw = JSON.stringify(data);
 
@@ -417,7 +421,7 @@ const writeToKey = <T>(storageKey: string, data: T, entity: string, force = fals
     if (Array.isArray(previo) && Array.isArray(data)) {
       const n = previo.length;
       const m = data.length;
-      const sospechoso = (m === 0 && n >= 4) || (n >= 10 && m < n / 2);
+      const sospechoso = !ENTIDADES_SIN_BLINDAJE.has(entity) && ((m === 0 && n >= 4) || (n >= 10 && m < n / 2));
       if (sospechoso) {
         console.warn(
           `[STORAGE] ⛔ Borrado masivo bloqueado en '${storageKey}' (${n} → ${m} registros); se conservan los datos`
@@ -1230,4 +1234,22 @@ export const importUserData = (
   }
 
   throw new Error('Estructura de backup no válida');
+};
+export interface Preferencias {
+  language?: 'es' | 'en';
+  iaProveedor?: string;
+  iaAvisoAceptado?: boolean;
+}
+
+export const loadPreferencias = (userId?: string): Preferencias => {
+  const v = loadData<unknown>('preferencias', {}, { userId: userId || getCurrentUserId() });
+  return v && typeof v === 'object' && !Array.isArray(v) ? (v as Preferencias) : {};
+};
+
+export const savePreferencia = <K extends keyof Preferencias>(clave: K, valor: Preferencias[K], userId?: string): void => {
+  const uid = userId || getCurrentUserId();
+  if (!uid || uid === 'anonymous') return;
+  const actual = loadPreferencias(uid);
+  if (actual[clave] === valor) return;
+  saveData('preferencias', { ...actual, [clave]: valor }, { userId: uid, force: true });
 };
