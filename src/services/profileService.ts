@@ -31,6 +31,8 @@ export interface UserProfile {
   termsAcceptedAt?: unknown;
 
   termsVersion?: number;
+
+  iaAvisoAceptadoAt?: unknown;
 }
 
 const USERS_COLLECTION = 'users';
@@ -57,6 +59,7 @@ function profileFrom(data: any, uid: string): UserProfile | null {
     lastLogin: data.lastLogin,
     termsAcceptedAt: data.termsAcceptedAt ?? null,
     termsVersion: typeof data.termsVersion === 'number' ? data.termsVersion : undefined,
+    iaAvisoAceptadoAt: data.iaAvisoAceptadoAt ?? null,
   };
 }
 
@@ -223,4 +226,18 @@ export const syncTermsFromFirestore = async (
     console.warn('[TERMS] Error leyendo el consentimiento:', error);
     return { accepted: readCache(uid), version: null };
   }
+};
+
+export const saveIaAvisoAceptado = async (uid: string): Promise<void> => {
+  if (!isFirebaseAvailable() || !db || !uid) return;
+  try {
+    await setDoc(docFor(uid), { iaAvisoAceptadoAt: serverTimestamp() }, { merge: true });
+  } catch (error) {
+    console.warn('[IA] No se pudo guardar el aviso aceptado en la nube:', error);
+  }
+};
+
+export const iaAvisoAceptadoEnNube = async (uid: string): Promise<boolean> => {
+  const p = await getUserProfile(uid);
+  return Boolean(p?.iaAvisoAceptadoAt);
 };

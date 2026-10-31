@@ -15,6 +15,7 @@ import type { Fecundador } from '../types/fecundador';
 import { IconRobot, IconX, IconTrash } from '../ui';
 import { useAuth } from '../context/AuthContext';
 import ChatMarkdown from './ChatMarkdown';
+import { iaAvisoAceptadoEnNube, saveIaAvisoAceptado } from '../services/profileService';
 import { construirContextoGlobal, type DatosApp } from '../services/aiContext';
 import { loadAnnualGoal, loadBasePrice, loadWeatherCache } from '../utils/storage';
 import { uploadImage } from '../lib/cloudinary';
@@ -276,6 +277,35 @@ export default function AsistenteIA({
   const [expandida, setExpandida] = useState<string | null>(null);
   const [historialAbierto, setHistorialAbierto] = useState(false);
   const [avisoAceptado, setAvisoAceptado] = useState(() => avisoYaAceptado(userId));
+  const [avisoVerificando, setAvisoVerificando] = useState(() => !avisoYaAceptado(userId) && !!userId);
+  useEffect(() => {
+    if (!userId) return;
+    if (avisoYaAceptado(userId)) {
+      setAvisoAceptado(true);
+      setAvisoVerificando(false);
+      return;
+    }
+    let vivo = true;
+    setAvisoVerificando(true);
+    iaAvisoAceptadoEnNube(userId)
+      .then((ok) => {
+        if (!vivo) return;
+        if (ok) {
+          try {
+            window.localStorage.setItem(avisoKey(userId), '1');
+          } catch {
+          }
+          setAvisoAceptado(true);
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (vivo) setAvisoVerificando(false);
+      });
+    return () => {
+      vivo = false;
+    };
+  }, [userId]);
   const [proveedor, setProveedor] = useState<ProveedorIAId>(() => leerProveedor(userId));
   const elegirProveedor = (id: ProveedorIAId) => {
     setProveedor(id);
@@ -290,6 +320,7 @@ export default function AsistenteIA({
     } catch {
     }
     setAvisoAceptado(true);
+    void saveIaAvisoAceptado(userId);
   };
   const [confirmarBorrado, setConfirmarBorrado] = useState<string | null>(null);
 
@@ -866,7 +897,7 @@ export default function AsistenteIA({
         textareaRef={textareaRef}
       />
 
-      {!avisoAceptado && (
+      {!avisoAceptado && !avisoVerificando && (
         <div
           className="absolute inset-0 z-50 flex items-center justify-center overflow-y-auto bg-ink/90 p-5 backdrop-blur-sm"
           role="dialog"
