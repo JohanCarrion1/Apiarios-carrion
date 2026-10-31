@@ -129,13 +129,25 @@ const backupPrefixFor = (storageKey: string): string => {
   return `${STORAGE_VERSION}_user_${uid}_backup_${afterUser}`;
 };
 
+const DIAS_RESPALDO = 7;
+
 const pruneBackups = (storageKey: string): void => {
   const prefix = backupPrefixFor(storageKey);
   const keys = Object.keys(localStorage)
     .filter((k) => k.startsWith(`${prefix}_`))
     .sort()
     .reverse();
-  keys.slice(3).forEach((k) => {
+  const conservar = new Set<string>(keys.slice(0, 3));
+  const dias = new Set<string>();
+  for (const k of keys) {
+    const dia = k.slice(prefix.length + 1, prefix.length + 11);
+    if (!dias.has(dia) && dias.size < DIAS_RESPALDO) {
+      dias.add(dia);
+      conservar.add(k);
+    }
+  }
+  keys.forEach((k) => {
+    if (conservar.has(k)) return;
     try {
       localStorage.removeItem(k);
     } catch {
@@ -144,6 +156,8 @@ const pruneBackups = (storageKey: string): void => {
 };
 
 const createBackup = (storageKey: string, previousRaw: string): void => {
+  const previo = safeParse(previousRaw);
+  if (previo === undefined || isEmptyValue(previo)) return;
   const prefix = backupPrefixFor(storageKey);
   try {
     localStorage.setItem(`${prefix}_${stampNow()}`, previousRaw);
@@ -395,6 +409,21 @@ const writeToKey = <T>(storageKey: string, data: T, entity: string, force = fals
           ` (se preservan los datos del usuario)`
       );
       return false;
+    }
+  }
+
+  if (!force) {
+    const previo = safeParse(localStorage.getItem(storageKey));
+    if (Array.isArray(previo) && Array.isArray(data)) {
+      const n = previo.length;
+      const m = data.length;
+      const sospechoso = (m === 0 && n >= 4) || (n >= 10 && m < n / 2);
+      if (sospechoso) {
+        console.warn(
+          `[STORAGE] ⛔ Borrado masivo bloqueado en '${storageKey}' (${n} → ${m} registros); se conservan los datos`
+        );
+        return false;
+      }
     }
   }
 

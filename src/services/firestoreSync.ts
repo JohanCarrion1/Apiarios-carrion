@@ -316,7 +316,7 @@ export const hydrateEntity = async (
   }
   if (remote && Array.isArray(remote.items)) {
     const localActual = loadFromLocal(entity, userId, apiaryId);
-    if (remote.items.length === 0 && Array.isArray(localActual) && localActual.length > 0) {
+    if (Array.isArray(localActual) && localActual.length > 0 && (remote.items.length === 0 || (localActual.length >= 10 && remote.items.length < localActual.length / 2))) {
       try {
         await upsertApiaryEntity(userId, apiaryId, entity, localActual);
       } catch (error) {
@@ -834,7 +834,7 @@ const aplicarEntidadRemota = (userId: string, apiaryId: string, entity: ApiaryEn
   if (wasWrittenDuringHydration(entity, { userId, apiaryId })) return;
   const local = loadFromLocal(entity, userId, apiaryId);
   if (Array.isArray(local) && local.length === items.length && JSON.stringify(local) === JSON.stringify(items)) return;
-  if (items.length === 0 && Array.isArray(local) && local.length > 0) {
+  if (Array.isArray(local) && local.length > 0 && (items.length === 0 || (local.length >= 10 && items.length < local.length / 2))) {
     console.warn('[FIRESTORE] La nube llegó vacía para ' + entity + '/' + apiaryId + '; se conserva lo local y se vuelve a subir');
     void upsertApiaryEntity(userId, apiaryId, entity, local).catch(() => {});
     return;
