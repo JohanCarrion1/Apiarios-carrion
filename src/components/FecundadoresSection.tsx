@@ -16,6 +16,7 @@ import {
   FECUNDADOR_STATE_LABELS,
   FECUNDADOR_STATE_COLORS,
   FECUNDADOR_STATE_ORDER,
+  FECUNDADOR_STATE_SELECTABLE,
 } from '../types/fecundador';
 import { IconPlus, IconTrash, IconQueen } from '../ui';
 import type { PhotoData } from '../services/photos';
@@ -254,7 +255,7 @@ export default function FecundadoresSection({
     const updated: Fecundador = {
       ...fec,
       queenState: state,
-      huerfano: false,
+      fechaCelda: state === 'celda_real' ? day : fec.fechaCelda,
       fechaNacimiento: state === 'virgen' ? day : fec.fechaNacimiento,
       fechaFecundacion: state === 'fecundada' ? day : fec.fechaFecundacion,
       fechaPuesta: state === 'en_puesta' ? day : fec.fechaPuesta,
@@ -283,8 +284,8 @@ export default function FecundadoresSection({
     onAssignQueen?.(fec, dest.id);
     onUpdate({
       ...fec,
-      queenState: 'celda_real',
-      huerfano: true,
+      queenState: 'huerfano',
+      fechaHuerfano: now.slice(0, 10),
       fechaCelda: undefined,
       fechaNacimiento: undefined,
       fechaFecundacion: undefined,
@@ -480,7 +481,7 @@ export default function FecundadoresSection({
               ariaLabel="Filtrar por estado de reina"
               items={[
                 { key: 'todas' as StateFilter, label: 'Todas' },
-                ...FECUNDADOR_STATE_ORDER.map((s) => ({ key: s as StateFilter, label: FECUNDADOR_STATE_LABELS[s] })),
+                ...FECUNDADOR_STATE_SELECTABLE.map((s) => ({ key: s as StateFilter, label: FECUNDADOR_STATE_LABELS[s] })),
               ]}
               value={filter}
               onChange={(key) => setFilter((prev) => (prev === key && key !== 'todas' ? 'todas' : key))}

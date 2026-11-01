@@ -2,7 +2,7 @@
 
 import type { PhotoData } from '../services/photos';
 
-export type FecundadorQueenState = 'celda_real' | 'virgen' | 'fecundada' | 'en_puesta';
+export type FecundadorQueenState = 'celda_real' | 'virgen' | 'fecundada' | 'en_puesta' | 'huerfano';
 
 export type FecundadorEstado = 'activo' | 'promovido';
 
@@ -37,7 +37,7 @@ export interface Fecundador {
   hiveType?: string;
   breedingLotId?: string;
   queenState: FecundadorQueenState;
-  huerfano?: boolean;
+  fechaHuerfano?: string;
   fechaCelda?: string;
   fechaNacimiento?: string;
   fechaFecundacion?: string;
@@ -65,11 +65,14 @@ export const FECUNDADOR_STATE_ORDER: FecundadorQueenState[] = [
   'en_puesta',
 ];
 
+export const FECUNDADOR_STATE_SELECTABLE: FecundadorQueenState[] = [...FECUNDADOR_STATE_ORDER, 'huerfano'];
+
 export const FECUNDADOR_STATE_LABELS: Record<FecundadorQueenState, string> = {
   celda_real: 'Celda real',
   virgen: 'Virgen',
   fecundada: 'Fecundada',
   en_puesta: 'En puesta',
+  huerfano: 'Huérfano',
 };
 
 export const FECUNDADOR_STATE_COLORS: Record<FecundadorQueenState, string> = {
@@ -77,12 +80,14 @@ export const FECUNDADOR_STATE_COLORS: Record<FecundadorQueenState, string> = {
   virgen: '#6fa8dc',
   fecundada: '#c987c3',
   en_puesta: '#93cc68',
+  huerfano: '#f4552b',
 };
 
 export const fecundadorStateIndex = (state: FecundadorQueenState): number =>
   FECUNDADOR_STATE_ORDER.indexOf(state);
 
 export const nextFecundadorState = (state: FecundadorQueenState): FecundadorQueenState | null => {
+  if (state === 'huerfano') return 'celda_real';
   const idx = fecundadorStateIndex(state);
   if (idx < 0 || idx >= FECUNDADOR_STATE_ORDER.length - 1) return null;
   return FECUNDADOR_STATE_ORDER[idx + 1];
@@ -93,4 +98,5 @@ export const fecundadorStateDateField: Record<FecundadorQueenState, keyof Fecund
   virgen: 'fechaNacimiento',
   fecundada: 'fechaFecundacion',
   en_puesta: 'fechaPuesta',
+  huerfano: 'fechaHuerfano',
 };

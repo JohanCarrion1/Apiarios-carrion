@@ -7,6 +7,7 @@ import {
   FECUNDADOR_STATE_LABELS,
   FECUNDADOR_STATE_COLORS,
   FECUNDADOR_STATE_ORDER,
+  FECUNDADOR_STATE_SELECTABLE,
   fecundadorStateIndex,
 } from '../types/fecundador';
 import InspectionPhotoUploader, {
@@ -233,7 +234,7 @@ export default function FecundadorInspectionModal({
                       })}
                     </div>
                     <div className="grid grid-cols-2 gap-2">
-                      {FECUNDADOR_STATE_ORDER.map((s) => {
+                      {FECUNDADOR_STATE_SELECTABLE.map((s) => {
                         const color = FECUNDADOR_STATE_COLORS[s];
                         const selected = queenState === s;
                         return (

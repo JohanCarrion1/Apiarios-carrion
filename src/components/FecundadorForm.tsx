@@ -4,7 +4,7 @@ import { backdropVariants, modalVariants } from '../lib/motion';
 import { format } from 'date-fns';
 import type { BreedingLot } from '../types/breeding';
 import type { Fecundador, FecundadorQueenState } from '../types/fecundador';
-import { FECUNDADOR_STATE_LABELS, FECUNDADOR_STATE_ORDER, fecundadorStateDateField } from '../types/fecundador';
+import { FECUNDADOR_STATE_LABELS, FECUNDADOR_STATE_SELECTABLE, fecundadorStateDateField } from '../types/fecundador';
 import { hiveTypeLabel } from '../types/apiary';
 import { IconPlus, IconX } from '../ui';
 import { useScrollLock } from '../hooks/useScrollLock';
@@ -241,8 +241,8 @@ export default function FecundadorForm({
             <label className="block text-xs font-mono uppercase tracking-wider text-husk mb-2">
               Estado de la reina
             </label>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-              {FECUNDADOR_STATE_ORDER.map((s, idx) => (
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+              {FECUNDADOR_STATE_SELECTABLE.map((s, idx) => (
                 <button
                   key={s}
                   type="button"
@@ -253,7 +253,7 @@ export default function FecundadorForm({
                       : 'border-line text-husk hover:text-cream hover:border-honey/40'
                   }`}
                 >
-                  <span className="block font-mono text-[9px] text-husk/70">Etapa {idx + 1}</span>
+                  <span className="block font-mono text-[9px] text-husk/70">{s === 'huerfano' ? 'Sin reina' : `Etapa ${idx + 1}`}</span>
                   {FECUNDADOR_STATE_LABELS[s]}
                 </button>
               ))}

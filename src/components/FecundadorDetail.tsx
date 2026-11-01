@@ -76,9 +76,9 @@ export default function FecundadorDetail({
   onShowToast,
   closing = false,
 }: FecundadorDetailProps) {
-  const huerfano = !!fecundador.huerfano;
+  const huerfano = fecundador.queenState === 'huerfano';
   const colorEstado = huerfano ? '#f4552b' : FECUNDADOR_STATE_COLORS[fecundador.queenState];
-  const next = huerfano ? ('celda_real' as FecundadorQueenState) : nextFecundadorState(fecundador.queenState);
+  const next = nextFecundadorState(fecundador.queenState);
   const currentIdx = fecundadorStateIndex(fecundador.queenState);
   const lot = fecundador.breedingLotId ? breedingLots.find(l => l.id === fecundador.breedingLotId) : undefined;
 
@@ -257,7 +257,7 @@ export default function FecundadorDetail({
               </div>
               <div className="text-right">
                 <p className="text-xs text-husk">Fecha</p>
-                <p className="font-mono text-sm font-semibold text-cream">{huerfano ? formatDay(fecundador.updatedAt.slice(0, 10)) : formatDay(fecundador[fecundador.queenState === 'celda_real' ? 'fechaCelda' : fecundador.queenState === 'virgen' ? 'fechaNacimiento' : fecundador.queenState === 'fecundada' ? 'fechaFecundacion' : 'fechaPuesta'])}</p>
+                <p className="font-mono text-sm font-semibold text-cream">{huerfano ? formatDay(fecundador.fechaHuerfano || fecundador.updatedAt.slice(0, 10)) : formatDay(fecundador[fecundador.queenState === 'celda_real' ? 'fechaCelda' : fecundador.queenState === 'virgen' ? 'fechaNacimiento' : fecundador.queenState === 'fecundada' ? 'fechaFecundacion' : 'fechaPuesta'])}</p>
               </div>
             </div>
           </div>

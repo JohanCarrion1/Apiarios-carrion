@@ -858,10 +858,10 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
       const migratedHives = (loadedHives as Hive[]).map(normalizeHive);
       const migratedNuclei = (loadedNuclei as Hive[]).map(normalizeHive);
 
-      const VALID_QUEEN_STATES: string[] = ['celda_real', 'virgen', 'fecundada', 'en_puesta'];
+      const VALID_QUEEN_STATES: string[] = ['celda_real', 'virgen', 'fecundada', 'en_puesta', 'huerfano'];
       const normalizedFecundadores = (loadedFecundadores as Fecundador[]).map(f => ({
         ...f,
-        queenState: (VALID_QUEEN_STATES.includes(f.queenState) ? f.queenState : 'celda_real') as Fecundador['queenState'],
+        queenState: ((f as { huerfano?: boolean }).huerfano ? 'huerfano' : VALID_QUEEN_STATES.includes(f.queenState) ? f.queenState : 'celda_real') as Fecundador['queenState'],
         estado: (f.estado === 'activo' || f.estado === 'promovido' ? f.estado : 'activo') as Fecundador['estado'],
       }));
 

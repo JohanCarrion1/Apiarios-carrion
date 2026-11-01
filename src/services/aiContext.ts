@@ -168,7 +168,7 @@ export function construirContextoGlobal(d: DatosApp, ahora: Date = new Date()): 
             f.proximaRevision ? `próxima revisión ${dia(f.proximaRevision)}` : '',
           ].filter(Boolean);
           return `- ${f.code} [${f.estado === 'promovido' ? 'promovido a núcleo' : 'activo'}${f.hiveType ? `, ${f.hiveType}` : ''}] reina: ${
-            f.huerfano ? 'HUÉRFANO (su reina se asignó a otra unidad)' : FECUNDADOR_STATE_LABELS[f.queenState]
+            f.queenState === 'huerfano' ? 'HUÉRFANO (sin reina)' : FECUNDADOR_STATE_LABELS[f.queenState]
           }${fechas.length ? `; ${fechas.join(', ')}` : ''}`;
         })
         .join('\n')}`
