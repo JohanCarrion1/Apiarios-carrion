@@ -307,129 +307,18 @@ const CHRONO: { day: number; title: string; text: string }[] = [
   { day: 28, title: 'Evaluación', text: 'Revisa patrón de cría, temperamento y población.' },
 ];
 
-const STAGES: BreedingLot['estado'][] = ['enRealeras', 'enjauladas', 'nacidas', 'fecundando', 'aceptadas'];
-
-type ChronoStep = {
-  key: string; title: string; text: string; est: Date; real?: Date; done: boolean;
-
-  registrable?: boolean;
-
-  sinRegistro?: boolean;
-};
-
-const safeDate = (iso?: string): Date | undefined => {
-  if (!iso) return undefined;
-  const d = parseISO(iso);
-  return Number.isNaN(d.getTime()) ? undefined : d;
-};
-const plusDays = (d: Date, n: number) => new Date(d.getTime() + n * 86400000);
-
-function buildChronology(lot: BreedingLot, today: Date): ChronoStep[] {
-  const start = safeDate(lot.fechaInicio) ?? today;
-  const enj = safeDate(lot.fechaEnjauladoEstimada) ?? plusDays(start, 8);
-  const nac = safeDate(lot.fechaNacimientoEstimada) ?? plusDays(start, 9);
-  const stage = Math.max(0, STAGES.indexOf(lot.estado));
-  const hist = (e: string) => {
-    const h = (lot.estadoHistorial || []).filter((x) => x.estado === e).pop();
-    return safeDate(h?.fecha);
-  };
-  const reg = lot.registros || {};
-  const acc = lot.acceptance;
-  const total = lot.cantidadPortacupulas || 0;
-  const conteo = (n: number | undefined, de: number | undefined, que: string) =>
-    n === undefined ? undefined : `${n}${de !== undefined ? ` de ${de}` : ''} ${que}`;
-
-  const accReal = safeDate(acc?.registeredAt) ?? hist('aceptacion');
-  const enjReal = safeDate(reg.enjauladas?.fecha) ?? hist('enjauladas');
-  const nacReal = safeDate(reg.nacidas?.fecha) ?? hist('nacidas');
-  const fecReal = safeDate(reg.fecundando?.fecha) ?? hist('fecundando');
-  const posReal = safeDate(reg.aceptadas?.fecha) ?? hist('aceptadas');
-
-  const dEnj = stage >= 1, dNac = stage >= 2, dFec = stage >= 3, dPos = stage >= 4;
-  const nota = (n?: string) => (n ? ` «${n}»` : '');
-
-  return [
-    { key: 'injerto', title: 'Injerto de larvas', text: `${total} copas con larvas de menos de 24 h · método ${lot.tipo}.`, est: start, real: start, done: true },
-    { key: 'acept', title: 'Aceptación', registrable: true,
-      text: acc
-        ? `${acc.acceptedCount} de ${acc.totalCount} celdas aceptadas (${Math.round(acc.percentage)} %).${nota(acc.notes)}`
-        : 'Revisa que las celdas estén cuidadas y con jalea abundante; registra cuántas se aceptaron.',
-      est: plusDays(start, 2), real: accReal, done: !!acc, sinRegistro: !acc && stage >= 1 },
-    { key: 'oper', title: 'Operculado', text: 'Las celdas se cierran. Evita mover o sacudir el marco.', est: plusDays(start, 4), done: dEnj },
-    { key: 'enj', title: 'Enjaulado', registrable: true,
-      text: conteo(reg.enjauladas?.cantidad, acc?.acceptedCount, 'celdas enjauladas.') ?? 'Protege cada celda en jaula o pásalas a núcleos.',
-      est: enj, real: enjReal, done: dEnj, sinRegistro: dEnj && !enjReal },
-    { key: 'nac', title: 'Nacimiento', registrable: true,
-      text: conteo(reg.nacidas?.cantidad, reg.enjauladas?.cantidad, 'reinas nacidas.') ?? 'Emergen las reinas vírgenes.',
-      est: nac, real: nacReal, done: dNac, sinRegistro: dNac && !nacReal },
-    { key: 'vuelo', title: 'Vuelos nupciales', registrable: true,
-      text: conteo(reg.fecundando?.cantidad, reg.nacidas?.cantidad, 'reinas en fecundación.') ?? 'Unos 5 días tras nacer salen a fecundarse con zánganos.',
-      est: plusDays(nac, 5), real: fecReal, done: dFec, sinRegistro: dFec && !fecReal },
-    { key: 'post', title: 'Inicio de postura', registrable: true,
-      text: conteo(reg.aceptadas?.cantidad, reg.fecundando?.cantidad, 'reinas en postura.') ?? 'Primeros huevos 8 a 13 días después de nacer.',
-      est: plusDays(nac, 8), real: posReal, done: dPos, sinRegistro: dPos && !posReal },
-    { key: 'eval', title: 'Evaluación', text: 'Revisa patrón de cría, temperamento y población.', est: plusDays(start, 27), done: dPos },
-  ];
-}
-
-export function QueenChronology({ lots }: { lots: BreedingLot[] }) {
-  const today = useMemo(() => new Date(), []);
-  const activeLots = useMemo(
-    () => lots.filter((l) => l.estado !== 'perdidas')
-      .sort((a, b) => new Date(b.fechaInicio).getTime() - new Date(a.fechaInicio).getTime())
-      .slice(0, 8),
-    [lots]
-  );
-  const lot = activeLots[0];
-  const steps = useMemo(() => (lot ? buildChronology(lot, today) : []), [lot, today]);
-
-  if (!lot) {
-    return (
-      <TCard title="Cronología biológica" note="Cuando empieces un lote de cría, esta cronología se arma con sus fechas reales. Mientras tanto, la referencia estándar:">
-        <div className="relative mt-1 pl-6">
-          <span className="absolute bottom-2 left-[7px] top-2 w-0.5 bg-line" />
-          {CHRONO.map((c) => (
-            <div key={c.day} className="relative pb-3.5">
-              <span className="absolute -left-[22px] top-1 h-3 w-3 rounded-full border-2 border-line bg-ink" />
-              <p className="text-sm font-semibold text-cream"><span className="mr-2 font-mono text-[11px] tracking-wider text-honey">DÍA {c.day}</span>{c.title}</p>
-              <p className="text-[13px] text-husk">{c.text}</p>
-            </div>
-          ))}
-        </div>
-      </TCard>
-    );
-  }
-
-  const cur = steps.findIndex((x) => x.registrable && !x.done);
-  const doneCount = steps.filter((x) => x.done).length;
-  const fill = Math.round((doneCount / steps.length) * 100);
-  const day = Math.max(1, differenceInDays(today, parseISO(lot.fechaInicio)) + 1);
-  const fmt = (d: Date) => format(d, "d 'de' MMM", { locale: es });
-
+export function QueenChronology(_props: { lots?: BreedingLot[] }) {
   return (
-    <TCard title="Cronología biológica" note={<>Lote {lot.tipo} iniciado el {fmt(parseISO(lot.fechaInicio))}: día <b className="text-cream">{day}</b> desde el injerto · {BREEDING_STATUS_LABELS[lot.estado].toLowerCase()}. Cada etapa sale de lo que registraste (conteo y fecha); «estimada» es lo que aún no registras.</>}>
+    <TCard title="Cronología biológica" note="Referencia estándar del ciclo de cría de reinas, día por día desde el injerto.">
       <div className="relative mt-1 pl-6">
         <span className="absolute bottom-2 left-[7px] top-2 w-0.5 bg-line" />
-        <motion.span key={lot.id + fill} className="absolute left-[7px] top-2 w-0.5 bg-gradient-to-b from-honey to-deep" initial={{ height: 0 }} whileInView={{ height: `${fill * 0.92}%` }} viewport={{ once: true }} transition={{ duration: 1.3, ease: EASE }} />
-        {steps.map((st, i) => {
-          const done = st.done, now = i === cur;
-          const late = !done && !!st.registrable && today.getTime() > st.est.getTime() + 86400000;
-          const lateDays = late ? differenceInDays(today, st.est) : 0;
-          return (
-            <div key={st.key} className="relative pb-3.5">
-              <span className={`absolute -left-[22px] top-1 h-3 w-3 rounded-full border-2 ${done ? 'border-honey bg-honey' : now ? 'border-[#6fa8dc] bg-[#6fa8dc] shadow-[0_0_0_5px_rgba(111,168,220,.22)] animate-pulse' : 'border-line bg-ink'}`} />
-              <p className="text-sm font-semibold text-cream">
-                <span className="mr-2 font-mono text-[11px] tracking-wider text-honey">DÍA {Math.max(1, differenceInDays(st.real ?? st.est, parseISO(lot.fechaInicio)) + 1)}</span>{st.title}
-              </p>
-              <p className="font-mono text-[10px] uppercase tracking-wider text-husk">
-                {st.real ? <>registrado · {fmt(st.real)}</> : st.sinRegistro ? <>sin fecha registrada</> : <>estimada · {fmt(st.est)}</>}
-                {late && <span className="ml-2 text-coral">· retraso {lateDays} d</span>}
-                {now && !late && <span className="ml-2 text-[#6fa8dc]">· etapa actual</span>}
-              </p>
-              <p className={`text-[13px] ${now ? 'text-[#d7e4f7]' : 'text-husk'}`}>{st.text}</p>
-            </div>
-          );
-        })}
+        {CHRONO.map((c) => (
+          <div key={c.day} className="relative pb-3.5">
+            <span className="absolute -left-[22px] top-1 h-3 w-3 rounded-full border-2 border-line bg-ink" />
+            <p className="text-sm font-semibold text-cream"><span className="mr-2 font-mono text-[11px] tracking-wider text-honey">DÍA {c.day}</span>{c.title}</p>
+            <p className="text-[13px] text-husk">{c.text}</p>
+          </div>
+        ))}
       </div>
     </TCard>
   );
