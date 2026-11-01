@@ -4,6 +4,7 @@ import { backdropVariants, modalVariants } from '../lib/motion';
 import { format } from 'date-fns';
 import { useScrollLock } from '../hooks/useScrollLock';
 import type { RecurringTaskDraft, RecurringTaskFrequency } from '../types/reminders';
+import Portal from './Portal';
 
 interface RecurringTaskFormProps {
   onClose: () => void;
@@ -62,7 +63,7 @@ export default function RecurringTaskForm({ onClose, onCreate }: RecurringTaskFo
   };
 
   return (
-    <motion.div
+    <Portal><motion.div
       variants={backdropVariants}
       initial="hidden"
       animate="visible"
@@ -247,6 +248,6 @@ export default function RecurringTaskForm({ onClose, onCreate }: RecurringTaskFo
             </div>
           </form>
       </motion.div>
-    </motion.div>
+    </motion.div></Portal>
   );
 }

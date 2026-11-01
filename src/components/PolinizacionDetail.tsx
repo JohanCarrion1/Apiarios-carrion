@@ -6,6 +6,7 @@ import { useScrollLock } from '../hooks/useScrollLock';
 import { backdropVariants, modalVariants } from '../lib/motion';
 import { IconCalendar, IconEdit, IconFlower, IconNote, IconTrash, IconX } from '../ui';
 import type { Hive } from '../types/hive';
+import Portal from './Portal';
 import type {
   ContratoPolinizacion,
   PolinizacionEstado,
@@ -70,7 +71,7 @@ export default function PolinizacionDetail({
   const hiveName = (code: string) => hives.find((h) => h.code === code)?.name;
 
   return (
-    <AnimatePresence>
+    <Portal><AnimatePresence>
       {open && contrato && (
         <motion.div
           className="fixed inset-0 z-[80] flex items-end justify-center bg-black/60 backdrop-blur-sm sm:items-center"
@@ -234,6 +235,6 @@ export default function PolinizacionDetail({
           </motion.div>
         </motion.div>
       )}
-    </AnimatePresence>
+    </AnimatePresence></Portal>
   );
 }

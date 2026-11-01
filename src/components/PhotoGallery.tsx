@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import type { PhotoData } from '../services/photos';
 import { useScrollLock } from '../hooks/useScrollLock';
+import Portal from './Portal';
 
 interface PhotoGalleryProps {
   photos: PhotoData[];
@@ -88,7 +89,7 @@ export default function PhotoGallery({ photos }: PhotoGalleryProps) {
         </AnimatePresence>
       </div>
 
-      <AnimatePresence>
+      <Portal><AnimatePresence>
         {selectedPhoto && (
           <motion.div
             initial={{ opacity: 0 }}
@@ -162,7 +163,7 @@ export default function PhotoGallery({ photos }: PhotoGalleryProps) {
             </div>
           </motion.div>
         )}
-      </AnimatePresence>
+      </AnimatePresence></Portal>
     </div>
   );
 }

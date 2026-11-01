@@ -11,6 +11,7 @@ import { useScrollToTopOnMount } from "../hooks/useScrollToTopOnMount";
 import { getWeatherEmoji } from "../services/weather";
 import RemindersWidget from "./RemindersWidget";
 import type { Reminder } from "../types/reminders";
+import Portal from './Portal';
 
 const kgFmt = (kg: number) => {
   const k = Math.round((Number(kg) || 0) * 10) / 10;
@@ -429,7 +430,7 @@ export default function Dashboard({
         </div>
       </div>
 
-      {showSummary && (
+      <Portal>{showSummary && (
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
@@ -556,7 +557,7 @@ export default function Dashboard({
             </div>
           </motion.div>
         </motion.div>
-      )}
+      )}</Portal>
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6">
         <Card delay={0} className="col-span-1">

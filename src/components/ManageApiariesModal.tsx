@@ -4,6 +4,7 @@ import { useScrollLock } from '../hooks/useScrollLock';
 import { backdropVariants, modalVariants } from '../lib/motion';
 import { IconX } from '../ui';
 import { HIVE_TYPE_OPTIONS, apiaryHiveTypes as tiposExistentes, type Apiary, type HiveType } from '../services/apiaryService';
+import Portal from './Portal';
 
 interface ManageApiariesModalProps {
   open: boolean;
@@ -105,7 +106,7 @@ export default function ManageApiariesModal({
   };
 
   return (
-    <AnimatePresence>
+    <Portal><AnimatePresence>
       {open && (
         <>
           <motion.div
@@ -309,6 +310,6 @@ export default function ManageApiariesModal({
           </div>
         </>
       )}
-    </AnimatePresence>
+    </AnimatePresence></Portal>
   );
 }

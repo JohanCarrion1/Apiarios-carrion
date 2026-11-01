@@ -5,6 +5,7 @@ import { backdropVariants, modalVariants } from '../lib/motion';
 import { useScrollLock } from '../hooks/useScrollLock';
 import type { TreatmentDraft } from '../types/hive';
 import { TREATMENT_PRESETS, safeHarvestDate, daysUntilSafeHarvest } from '../utils/treatments';
+import Portal from './Portal';
 
 export interface ColonyOption {
   id: string;
@@ -65,7 +66,7 @@ export default function TreatmentForm({
   };
 
   return (
-    <motion.div
+    <Portal><motion.div
       variants={backdropVariants}
       initial="hidden"
       animate="visible"
@@ -244,6 +245,6 @@ export default function TreatmentForm({
           </div>
         </form>
       </motion.div>
-    </motion.div>
+    </motion.div></Portal>
   );
 }

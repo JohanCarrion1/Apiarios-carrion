@@ -12,6 +12,7 @@ import InspectionPhotoUploader from './InspectionPhotoUploader';
 import type { Fecundador, FecundadorQueenState } from '../types/fecundador';
 import { QrCode } from 'lucide-react';
 import QrUnidadModal from './QrUnidadModal';
+import Portal from './Portal';
 import {
   FECUNDADOR_STATE_LABELS,
   FECUNDADOR_STATE_COLORS,
@@ -461,7 +462,7 @@ export default function FecundadorDetail({
           </div>
         )}
       </div>
-      <AnimatePresence>
+      <Portal><AnimatePresence>
         {showMoveModal && (
           <motion.div
             variants={backdropVariants}
@@ -567,7 +568,7 @@ export default function FecundadorDetail({
             </motion.div>
           </motion.div>
         )}
-      </AnimatePresence>
+      </AnimatePresence></Portal>
     </aside>
   );
 }

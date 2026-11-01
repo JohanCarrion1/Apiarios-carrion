@@ -7,6 +7,7 @@ import { EVENT_COLORS, EVENT_LABELS } from '../types/calendar';
 import type { Hive } from '../types/hive';
 import { useScrollLock } from '../hooks/useScrollLock';
 import { backdropVariants, modalVariants } from '../lib/motion';
+import Portal from './Portal';
 
 interface EventFormProps {
   isOpen: boolean;
@@ -147,7 +148,7 @@ export default function EventForm({
   if (!isOpen) return null;
 
   return (
-    <AnimatePresence>
+    <Portal><AnimatePresence>
       <motion.div
         variants={backdropVariants}
         initial="hidden"
@@ -453,6 +454,6 @@ export default function EventForm({
           </div>
         </motion.div>
       </motion.div>
-    </AnimatePresence>
+    </AnimatePresence></Portal>
   );
 }

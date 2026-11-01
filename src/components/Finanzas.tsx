@@ -14,6 +14,7 @@ import { modalVariants, backdropVariants } from '../lib/motion';
 import { onFirestoreHydrated } from '../services/firestoreSync';
 import { SelectionBackdrop } from './StoreFx';
 import LivingHive from './LivingHive';
+import Portal from './Portal';
 import {
   CATEGORIAS_EGRESO,
   CATEGORIAS_INGRESO,
@@ -116,7 +117,7 @@ function FormularioMovimiento({
   const esIngreso = borrador.tipo === 'ingreso';
 
   return (
-    <AnimatePresence>
+    <Portal><AnimatePresence>
       {abierto && (
         <>
           <motion.div
@@ -254,7 +255,7 @@ function FormularioMovimiento({
           </motion.div>
         </>
       )}
-    </AnimatePresence>
+    </AnimatePresence></Portal>
   );
 }
 

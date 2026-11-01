@@ -4,6 +4,7 @@ import { backdropVariants, modalVariants } from '../lib/motion';
 import { useScrollLock } from '../hooks/useScrollLock';
 import type { FloweringEntryDraft } from '../types/reminders';
 import { FLOWERING_PRESETS, FLOWERING_COLORS } from '../types/reminders';
+import Portal from './Portal';
 
 interface ApiaryOption {
   id: string;
@@ -63,7 +64,7 @@ export default function FloweringForm({
   };
 
   return (
-    <motion.div
+    <Portal><motion.div
       variants={backdropVariants}
       initial="hidden"
       animate="visible"
@@ -237,6 +238,6 @@ export default function FloweringForm({
             </div>
           </form>
       </motion.div>
-    </motion.div>
+    </motion.div></Portal>
   );
 }

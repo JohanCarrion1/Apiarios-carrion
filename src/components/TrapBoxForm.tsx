@@ -8,6 +8,7 @@ import { getCurrentPosition } from '../services/geolocation';
 import TrapBoxMapModal from './TrapBoxMapModal';
 import MapPicker, { type LatLng } from './MapPicker';
 import { IconCheck, IconMapPin, IconNote, IconTrap, IconX } from '../ui';
+import Portal from './Portal';
 import {
   TRAP_BOX_TYPES,
   TRAP_TYPE_DESCRIPTIONS,
@@ -179,7 +180,7 @@ export default function TrapBoxForm({
   };
 
   return (
-    <>
+    <Portal><>
       <AnimatePresence>
         {open && (
           <motion.div
@@ -400,6 +401,6 @@ export default function TrapBoxForm({
         onClose={() => setMapOpen(false)}
         onConfirm={(lat, lng) => applyCoords(lat, lng)}
       />
-    </>
+    </></Portal>
   );
 }

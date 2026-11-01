@@ -7,6 +7,7 @@ import { backdropVariants, modalVariants } from '../lib/motion';
 import LocationMap from './LocationMap';
 import { IconMapPin, IconX } from '../ui';
 import { formatTrapCoords } from '../types/trapBox';
+import Portal from './Portal';
 
 interface Props {
   open: boolean;
@@ -25,7 +26,7 @@ export default function TrapBoxMapModal({ open, lat, lng, onClose, onConfirm }: 
   }, [open, lat, lng]);
 
   return (
-    <AnimatePresence>
+    <Portal><AnimatePresence>
       {open && (
         <motion.div
           className="fixed inset-0 z-[90] flex items-end justify-center bg-black/60 backdrop-blur-sm sm:items-center"
@@ -93,6 +94,6 @@ export default function TrapBoxMapModal({ open, lat, lng, onClose, onConfirm }: 
           </motion.div>
         </motion.div>
       )}
-    </AnimatePresence>
+    </AnimatePresence></Portal>
   );
 }

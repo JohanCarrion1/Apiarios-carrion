@@ -6,6 +6,7 @@ import type { Hive } from "../types/hive";
 import { loadHarvests, saveHarvests, loadHarvestUnit, saveHarvestUnit, loadAnnualGoal, saveAnnualGoal, loadBasePrice, saveBasePrice } from '../utils/storage';
 import { useScrollLock } from '../hooks/useScrollLock';
 import { backdropVariants, modalVariants } from '../lib/motion';
+import Portal from './Portal';
 
 const HONEY_TYPES = [
   { id: 'milflores', name: 'Multifloral', icon: '🌸', color: '#ffa90a' },
@@ -694,7 +695,7 @@ function HarvestForm({
     setHiveIds((prev) => (harvest ? [id] : prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
 
   return (
-    <motion.div
+    <Portal><motion.div
       variants={backdropVariants}
       initial="hidden"
       animate="visible"
@@ -927,6 +928,6 @@ function HarvestForm({
           </div>
         </form>
       </motion.div>
-    </motion.div>
+    </motion.div></Portal>
   );
 }

@@ -10,6 +10,7 @@ import MarcoInjertoDiagrama from './MarcoInjertoDiagrama';
 import { crearMarco, MAX_BARRAS, MAX_CELDAS_POR_BARRA, CELDAS_POR_BARRA_PREDETERMINADO } from '../utils/breedingFlow';
 import type { PhotoData } from '../services/photos';
 import { useScrollLock } from '../hooks/useScrollLock';
+import Portal from './Portal';
 
 interface BreedingFormProps {
   hives: Hive[];
@@ -113,7 +114,7 @@ export default function BreedingForm({ hives, nuclei, onClose, onCreate }: Breed
   const inputCls = "w-full rounded-xl border border-line bg-ink px-4 py-2 text-sm text-cream focus:border-honey/70";
 
   return (
-    <motion.div
+    <Portal><motion.div
       variants={backdropVariants}
       initial="hidden"
       animate="visible"
@@ -350,6 +351,6 @@ export default function BreedingForm({ hives, nuclei, onClose, onCreate }: Breed
           </div>
         </div>
       </motion.div>
-    </motion.div>
+    </motion.div></Portal>
   );
 }

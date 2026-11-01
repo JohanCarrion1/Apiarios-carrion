@@ -11,6 +11,7 @@ import AnalisisIA from './AnalisisIA';
 import DetailSheet from './DetailSheet';
 import { useScrollLock } from '../hooks/useScrollLock';
 import { backdropVariants, modalVariants, lightboxImageVariants } from '../lib/motion';
+import Portal from './Portal';
 
 export interface InspectionHistoryItem {
   id: string;
@@ -386,7 +387,7 @@ export default function InspectionHistory({
           );
         })()}
 
-      <AnimatePresence>
+      <Portal><AnimatePresence>
         {inspectionToDelete && (
           <motion.div
             variants={backdropVariants}
@@ -436,9 +437,9 @@ export default function InspectionHistory({
             </motion.div>
           </motion.div>
         )}
-      </AnimatePresence>
+      </AnimatePresence></Portal>
 
-      <AnimatePresence>
+      <Portal><AnimatePresence>
         {lightbox && currentPhoto && (
           <motion.div
             variants={backdropVariants}
@@ -580,7 +581,7 @@ export default function InspectionHistory({
             </AnimatePresence>
           </motion.div>
         )}
-      </AnimatePresence>
+      </AnimatePresence></Portal>
     </div>
   );
 }

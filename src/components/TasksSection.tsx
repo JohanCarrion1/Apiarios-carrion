@@ -5,6 +5,7 @@ import { useScrollLock } from "../hooks/useScrollLock";
 import type { Task, Hive } from "../types/hive";
 import { IconCheck, IconPlus, IconCalendar } from "../ui";
 import TaskForm, { type TaskFormData } from "./TaskForm";
+import Portal from './Portal';
 
 interface Props {
   tasks: Task[];
@@ -318,7 +319,7 @@ export default function TasksSection({ tasks, hives, onToggle, onSaveTask, onDel
         )}
       </div>
 
-      {showTaskForm && (
+      <Portal>{showTaskForm && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 touch-none">
           <div className="absolute inset-0 bg-black/80" onClick={closeTaskForm} />
           <div
@@ -333,7 +334,7 @@ export default function TasksSection({ tasks, hives, onToggle, onSaveTask, onDel
             />
           </div>
         </div>
-      )}
+      )}</Portal>
     </div>
   );
 }

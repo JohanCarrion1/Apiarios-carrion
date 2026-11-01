@@ -2,6 +2,7 @@ import { useState, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { compressImage, calculateTotalSize, formatBytes, generateId, getPhotosSerializedSize, wouldExceedStorageLimit, STORAGE_FULL_MESSAGE, type PhotoData } from '../services/photos';
 import { useScrollLock } from '../hooks/useScrollLock';
+import Portal from './Portal';
 
 interface PhotoUploaderProps {
   photos: PhotoData[];
@@ -244,7 +245,7 @@ export default function PhotoUploader({
         )}
       </AnimatePresence>
 
-      <AnimatePresence>
+      <Portal><AnimatePresence>
         {lightboxPhoto && (
           <motion.div
             initial={{ opacity: 0 }}
@@ -269,7 +270,7 @@ export default function PhotoUploader({
             </button>
           </motion.div>
         )}
-      </AnimatePresence>
+      </AnimatePresence></Portal>
     </div>
   );
 }

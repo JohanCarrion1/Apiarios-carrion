@@ -6,6 +6,7 @@ import { es } from 'date-fns/locale';
 import type { PhotoData } from '../services/photos';
 import { IconX } from '../ui';
 import { useScrollLock } from '../hooks/useScrollLock';
+import Portal from './Portal';
 
 interface PhotoHistoryProps {
   photos: PhotoData[];
@@ -165,7 +166,7 @@ export default function PhotoHistory({ photos, onDeletePhoto }: PhotoHistoryProp
           )}
         </div>
 
-      <AnimatePresence>
+      <Portal><AnimatePresence>
         {lightboxGroup && currentPhoto && (
           <motion.div
             variants={backdropVariants}
@@ -299,7 +300,7 @@ export default function PhotoHistory({ photos, onDeletePhoto }: PhotoHistoryProp
             </AnimatePresence>
           </motion.div>
         )}
-      </AnimatePresence>
+      </AnimatePresence></Portal>
     </div>
   );
 }

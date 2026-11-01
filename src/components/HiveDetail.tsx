@@ -13,6 +13,7 @@ import InspectionHistory from './InspectionHistory';
 import { HiveTechCard } from './TechPanels';
 import { collectInspectionPhotos } from '../services/inspectionPhotos';
 import type { PhotoData } from '../services/photos';
+import Portal from './Portal';
 
 interface Props {
   hive: Hive;
@@ -529,7 +530,7 @@ export default function HiveDetail({
         </div>
       </div>
 
-      <AnimatePresence>
+      <Portal><AnimatePresence>
         {showDeleteModal && (
           <motion.div
             variants={backdropVariants}
@@ -615,9 +616,9 @@ export default function HiveDetail({
             </motion.div>
           </motion.div>
         )}
-      </AnimatePresence>
+      </AnimatePresence></Portal>
 
-      <AnimatePresence>
+      <Portal><AnimatePresence>
         {showConvertModal && (
           <motion.div
             variants={backdropVariants}
@@ -726,9 +727,9 @@ export default function HiveDetail({
             </motion.div>
           </motion.div>
         )}
-      </AnimatePresence>
+      </AnimatePresence></Portal>
 
-      <AnimatePresence>
+      <Portal><AnimatePresence>
         {showMoveModal && (
           <motion.div
             variants={backdropVariants}
@@ -834,7 +835,7 @@ export default function HiveDetail({
             </motion.div>
           </motion.div>
         )}
-      </AnimatePresence>
+      </AnimatePresence></Portal>
     </aside>
   );
 }

@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { useScrollLock } from '../hooks/useScrollLock';
 import { backdropVariants, modalVariants } from '../lib/motion';
 import { IconCheck, IconNote, IconTrap, IconX } from '../ui';
+import Portal from './Portal';
 import {
   TRAP_CAPTURE_SIZES,
   TRAP_SIZE_LABELS,
@@ -65,7 +66,7 @@ export default function TrapBoxCaptureModal({ open, box, onClose, onSubmit }: Pr
   };
 
   return (
-    <AnimatePresence>
+    <Portal><AnimatePresence>
       {open && box && (
         <motion.div
           className="fixed inset-0 z-[85] flex items-end justify-center bg-black/60 backdrop-blur-sm sm:items-center"
@@ -209,6 +210,6 @@ export default function TrapBoxCaptureModal({ open, box, onClose, onSubmit }: Pr
           </motion.div>
         </motion.div>
       )}
-    </AnimatePresence>
+    </AnimatePresence></Portal>
   );
 }

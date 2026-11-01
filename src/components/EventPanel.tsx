@@ -7,6 +7,7 @@ import { EVENT_COLORS, EVENT_LABELS, PRIORITY_COLORS, PRIORITY_LABELS } from '..
 import type { Hive } from '../types/hive';
 import { formatHourFromTime } from '../utils/formatTime';
 import { useScrollLock } from '../hooks/useScrollLock';
+import Portal from './Portal';
 
 interface EventPanelProps {
   selectedDate: Date | null;
@@ -91,7 +92,7 @@ export default function EventPanel({
   const dateLabel = formatDateLabel(selectedDate);
 
   return (
-    <AnimatePresence>
+    <Portal><AnimatePresence>
 
       <motion.div
         initial={{ opacity: 0 }}
@@ -255,6 +256,6 @@ export default function EventPanel({
           )}
         </div>
       </motion.div>
-    </AnimatePresence>
+    </AnimatePresence></Portal>
   );
 }

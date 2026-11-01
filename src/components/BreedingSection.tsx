@@ -19,6 +19,7 @@ import { pasoSiguiente, pasoEditarAceptacion, registrarPaso } from '../utils/bre
 import { useScrollLock } from '../hooks/useScrollLock';
 import { useClosingPanel } from '../hooks/useClosingPanel';
 import { backdropVariants, modalVariants } from '../lib/motion';
+import Portal from './Portal';
 
 interface BreedingSectionProps {
   hives: Hive[];
@@ -694,7 +695,7 @@ export default function BreedingSection({
         )}
       </AnimatePresence>
 
-      <AnimatePresence>
+      <Portal><AnimatePresence>
         {selectedLot && (
           <motion.div
             variants={backdropVariants}
@@ -733,7 +734,7 @@ export default function BreedingSection({
             </motion.div>
           </motion.div>
         )}
-      </AnimatePresence>
+      </AnimatePresence></Portal>
 
       {registro && (() => {
         const lot = breedingLots.find(l => l.id === registro.lotId);
@@ -751,7 +752,7 @@ export default function BreedingSection({
         );
       })()}
 
-      <AnimatePresence>
+      <Portal><AnimatePresence>
         {assignLotId && (
           <motion.div
             variants={backdropVariants}
@@ -817,9 +818,9 @@ export default function BreedingSection({
             </motion.div>
           </motion.div>
         )}
-      </AnimatePresence>
+      </AnimatePresence></Portal>
 
-      <AnimatePresence>
+      <Portal><AnimatePresence>
         {confirmDeleteLotId && (
           <motion.div
             variants={backdropVariants}
@@ -874,7 +875,7 @@ export default function BreedingSection({
             </motion.div>
           </motion.div>
         )}
-      </AnimatePresence>
+      </AnimatePresence></Portal>
     </div>
   );
 }

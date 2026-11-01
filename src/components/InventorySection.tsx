@@ -28,6 +28,7 @@ import {
 } from "../types/inventory";
 import { useScrollLock } from "../hooks/useScrollLock";
 import { backdropVariants, modalVariants } from "../lib/motion";
+import Portal from './Portal';
 
 interface Props {
   items: InventoryItem[];
@@ -596,7 +597,7 @@ export default function InventorySection({ items, onChange, onShowToast }: Props
 function ModalShell({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
   useScrollLock(true);
   return (
-    <>
+    <Portal><>
       <motion.div
         variants={backdropVariants}
         initial="hidden"
@@ -639,7 +640,7 @@ function ModalShell({ title, onClose, children }: { title: string; onClose: () =
           <div className="flex-1 overflow-y-auto p-6 sm:p-7">{children}</div>
         </motion.div>
       </motion.div>
-    </>
+    </></Portal>
   );
 }
 

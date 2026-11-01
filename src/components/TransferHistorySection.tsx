@@ -6,6 +6,7 @@ import { loadTransferHistory, clearTransferHistory, saveTransferHistory } from '
 import type { TransferRecord, TransferType } from '../types/transfer';
 import { useScrollLock } from '../hooks/useScrollLock';
 import { backdropVariants, modalVariants, tIn } from '../lib/motion';
+import Portal from './Portal';
 
 interface Props {
   userId?: string;
@@ -457,7 +458,7 @@ export default function TransferHistorySection({ userId, apiaries = [], onShowTo
         )}
       </AnimatePresence>
 
-      <AnimatePresence>
+      <Portal><AnimatePresence>
         {confirmAction && (
           <motion.div
             variants={backdropVariants}
@@ -545,7 +546,7 @@ export default function TransferHistorySection({ userId, apiaries = [], onShowTo
             </motion.div>
           </motion.div>
         )}
-      </AnimatePresence>
+      </AnimatePresence></Portal>
     </div>
   );
 }

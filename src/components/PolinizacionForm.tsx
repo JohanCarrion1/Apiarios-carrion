@@ -13,6 +13,7 @@ import {
   IconX,
 } from '../ui';
 import type { Hive } from '../types/hive';
+import Portal from './Portal';
 import type {
   ContratoPolinizacion,
   PolinizacionEstado,
@@ -139,7 +140,7 @@ export default function PolinizacionForm({
   };
 
   return (
-    <AnimatePresence>
+    <Portal><AnimatePresence>
       {open && (
         <motion.div
           className="fixed inset-0 z-[80] flex items-end justify-center bg-black/60 backdrop-blur-sm sm:items-center"
@@ -383,6 +384,6 @@ export default function PolinizacionForm({
           </motion.div>
         </motion.div>
       )}
-    </AnimatePresence>
+    </AnimatePresence></Portal>
   );
 }
