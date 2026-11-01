@@ -11,6 +11,7 @@ import BreedingForm from './BreedingForm';
 import { QueenChronology } from './TechPanels';
 import BreedingDetail from './BreedingDetail';
 import RegistroPasoModal from './RegistroPasoModal';
+import LotTimeline from './LotTimeline';
 import { analizarFotos, avisarHallazgos } from '../services/aiPhotoAnalysis';
 import { getCurrentUserId } from '../utils/storage';
 import { embudo } from '../utils/breedingFlow';
@@ -576,6 +577,7 @@ export default function BreedingSection({
                     </motion.button>
                   </div>
                 </div>
+                <LotTimeline lot={lot} />
               </motion.div>
             );
           })}
