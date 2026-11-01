@@ -21,6 +21,7 @@ import { IconPlus, IconTrash, IconQueen } from '../ui';
 import type { PhotoData } from '../services/photos';
 import FecundadorForm, { type FecundadorFormData } from './FecundadorForm';
 import FecundadorDetail from './FecundadorDetail';
+import Portal from './Portal';
 import DetailSheet from './DetailSheet';
 import FecundadorInspectionModal, {
   type FecundadorInspectionDraft,
@@ -639,6 +640,7 @@ export default function FecundadoresSection({
         onSubmit={handleSaveInspection}
       />
 
+      <Portal>
       <AnimatePresence>
         {promoteId && (
           <motion.div
@@ -794,6 +796,7 @@ export default function FecundadoresSection({
           </motion.div>
         )}
       </AnimatePresence>
+      </Portal>
     </div>
   );
 }
