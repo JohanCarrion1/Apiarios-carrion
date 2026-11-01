@@ -380,8 +380,7 @@ export function QueenChronology({ lots }: { lots: BreedingLot[] }) {
       .slice(0, 8),
     [lots]
   );
-  const [pickedId, setPickedId] = useState<string | null>(null);
-  const lot = activeLots.find((l) => l.id === pickedId) ?? activeLots[0];
+  const lot = activeLots[0];
   const steps = useMemo(() => (lot ? buildChronology(lot, today) : []), [lot, today]);
 
   if (!lot) {
@@ -409,16 +408,6 @@ export function QueenChronology({ lots }: { lots: BreedingLot[] }) {
 
   return (
     <TCard title="Cronología biológica" note={<>Lote {lot.tipo} iniciado el {fmt(parseISO(lot.fechaInicio))}: día <b className="text-cream">{day}</b> desde el injerto · {BREEDING_STATUS_LABELS[lot.estado].toLowerCase()}. Cada etapa sale de lo que registraste (conteo y fecha); «estimada» es lo que aún no registras.</>}>
-      {activeLots.length > 1 && (
-        <div className="mb-3 flex flex-wrap gap-1.5">
-          {activeLots.map((l) => (
-            <button key={l.id} onClick={() => setPickedId(l.id)}
-              className={`rounded-full border px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider transition-colors ${l.id === lot.id ? 'border-honey bg-honey/15 text-honey' : 'border-line text-husk hover:border-honey/50'}`}>
-              {l.tipo} · {fmt(parseISO(l.fechaInicio))}
-            </button>
-          ))}
-        </div>
-      )}
       <div className="relative mt-1 pl-6">
         <span className="absolute bottom-2 left-[7px] top-2 w-0.5 bg-line" />
         <motion.span key={lot.id + fill} className="absolute left-[7px] top-2 w-0.5 bg-gradient-to-b from-honey to-deep" initial={{ height: 0 }} whileInView={{ height: `${fill * 0.92}%` }} viewport={{ once: true }} transition={{ duration: 1.3, ease: EASE }} />
