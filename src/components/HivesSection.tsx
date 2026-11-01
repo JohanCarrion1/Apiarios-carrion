@@ -59,6 +59,7 @@ interface HivesSectionProps {
   onUpdateFecundador?: (f: Fecundador) => void;
   onDeleteFecundador?: (id: string) => void;
   onPromoteFecundador?: (fecundador: Fecundador) => void;
+  onAssignFecundadorQueen?: (fecundador: Fecundador, destinoId: string) => void;
   onShowFecundadorBreedingLot?: (lotId: string) => void;
   onTransferFecundador?: (fecundador: Fecundador, destApiaryId: string, motivo: string, fecha: string) => boolean;
 
@@ -117,6 +118,7 @@ export default function HivesSection({
   onUpdateFecundador = () => {},
   onDeleteFecundador = () => {},
   onPromoteFecundador = () => {},
+  onAssignFecundadorQueen,
   onShowFecundadorBreedingLot = () => {},
   onTransferFecundador,
   onScanFecundador,
@@ -532,6 +534,8 @@ export default function HivesSection({
           fecundadores={fecundadores}
           breedingLots={breedingLots}
           nuclei={nuclei}
+          hives={hives}
+          onAssignQueen={onAssignFecundadorQueen}
           onShowToast={onFecundadorToast}
           onAddCuadernoEntry={onAddFecundadorCuaderno}
           onCreate={onCreateFecundador}

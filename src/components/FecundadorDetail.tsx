@@ -31,6 +31,7 @@ interface FecundadorDetailProps {
   onAdvanceState: (id: string, state: FecundadorQueenState) => void;
   onEdit: () => void;
   onRequestPromote: () => void;
+  onRequestAssign?: (destino: 'colmena' | 'nucleo') => void;
   onRequestDelete: () => void;
   onUpdateFotos: (fotos: PhotoData[]) => void;
   photos?: string[];
@@ -63,6 +64,7 @@ export default function FecundadorDetail({
   onAdvanceState,
   onEdit,
   onRequestPromote,
+  onRequestAssign,
   onRequestDelete,
   onUpdateFotos,
   onPhotosChange,
@@ -73,7 +75,9 @@ export default function FecundadorDetail({
   onShowToast,
   closing = false,
 }: FecundadorDetailProps) {
-  const next = nextFecundadorState(fecundador.queenState);
+  const huerfano = !!fecundador.huerfano;
+  const colorEstado = huerfano ? '#f4552b' : FECUNDADOR_STATE_COLORS[fecundador.queenState];
+  const next = huerfano ? ('celda_real' as FecundadorQueenState) : nextFecundadorState(fecundador.queenState);
   const currentIdx = fecundadorStateIndex(fecundador.queenState);
   const lot = fecundador.breedingLotId ? breedingLots.find(l => l.id === fecundador.breedingLotId) : undefined;
 
@@ -169,10 +173,10 @@ export default function FecundadorDetail({
             </button>
             <span
               className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider"
-              style={{ color: FECUNDADOR_STATE_COLORS[fecundador.queenState], background: FECUNDADOR_STATE_COLORS[fecundador.queenState] + '20', border: `2px solid ${FECUNDADOR_STATE_COLORS[fecundador.queenState]}` }}
+              style={{ color: colorEstado, background: colorEstado + '20', border: `2px solid ${colorEstado}` }}
             >
-              <span className="h-2 w-2 rounded-full" style={{ background: FECUNDADOR_STATE_COLORS[fecundador.queenState] }} />
-              {FECUNDADOR_STATE_LABELS[fecundador.queenState]}
+              <span className="h-2 w-2 rounded-full" style={{ background: colorEstado }} />
+              {huerfano ? 'Huérfano' : FECUNDADOR_STATE_LABELS[fecundador.queenState]}
             </span>
             <span className="font-mono text-[10px] uppercase tracking-wider text-husk">
               REV. {daysAgo(fecundador.updatedAt).toUpperCase()}
@@ -222,8 +226,8 @@ export default function FecundadorDetail({
           <div className="flex items-center gap-1.5">
             {FECUNDADOR_STATE_ORDER.map((s, idx) => {
               const color = FECUNDADOR_STATE_COLORS[s];
-              const done = idx <= currentIdx;
-              const isCurrent = idx === currentIdx;
+              const done = !huerfano && idx <= currentIdx;
+              const isCurrent = !huerfano && idx === currentIdx;
               return (
                 <div key={s} className="flex-1">
                   <div
@@ -244,15 +248,15 @@ export default function FecundadorDetail({
             })}
           </div>
 
-          <div className="mt-3 rounded-xl border p-3" style={{ borderColor: FECUNDADOR_STATE_COLORS[fecundador.queenState] + '66', background: FECUNDADOR_STATE_COLORS[fecundador.queenState] + '12' }}>
+          <div className="mt-3 rounded-xl border p-3" style={{ borderColor: colorEstado + '66', background: colorEstado + '12' }}>
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <div>
                 <p className="text-xs text-husk">Estado actual</p>
-                <p className="font-semibold text-cream text-sm">{FECUNDADOR_STATE_LABELS[fecundador.queenState]}</p>
+                <p className="font-semibold text-cream text-sm">{huerfano ? 'Huérfano (sin reina)' : FECUNDADOR_STATE_LABELS[fecundador.queenState]}</p>
               </div>
               <div className="text-right">
                 <p className="text-xs text-husk">Fecha</p>
-                <p className="font-mono text-sm font-semibold text-cream">{formatDay(fecundador[fecundador.queenState === 'celda_real' ? 'fechaCelda' : fecundador.queenState === 'virgen' ? 'fechaNacimiento' : fecundador.queenState === 'fecundada' ? 'fechaFecundacion' : 'fechaPuesta'])}</p>
+                <p className="font-mono text-sm font-semibold text-cream">{huerfano ? formatDay(fecundador.updatedAt.slice(0, 10)) : formatDay(fecundador[fecundador.queenState === 'celda_real' ? 'fechaCelda' : fecundador.queenState === 'virgen' ? 'fechaNacimiento' : fecundador.queenState === 'fecundada' ? 'fechaFecundacion' : 'fechaPuesta'])}</p>
               </div>
             </div>
           </div>
@@ -264,19 +268,41 @@ export default function FecundadorDetail({
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
             >
-              Avanzar a {FECUNDADOR_STATE_LABELS[next]}
+              {huerfano ? 'Registrar nueva celda real' : `Avanzar a ${FECUNDADOR_STATE_LABELS[next]}`}
             </motion.button>
           )}
         </div>
 
         {fecundador.estado === 'activo' ? (
-          fecundador.queenState === 'en_puesta' ? (
-            <button
-              onClick={onRequestPromote}
-              className="w-full rounded-xl bg-sage py-2.5 text-sm font-bold text-ink hover:opacity-90"
-            >
-              Promover a núcleo (será {nextNucleoCode})
-            </button>
+          fecundador.queenState === 'en_puesta' && !huerfano ? (
+            <div className="space-y-2">
+              <button
+                onClick={onRequestPromote}
+                className="w-full rounded-xl bg-sage py-2.5 text-sm font-bold text-ink hover:opacity-90"
+              >
+                Promover a núcleo (será {nextNucleoCode})
+              </button>
+              {onRequestAssign && (
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    onClick={() => onRequestAssign('colmena')}
+                    className="rounded-xl border border-sage/50 bg-sage/10 px-2 py-2.5 text-xs font-bold text-sage hover:bg-sage/20"
+                  >
+                    👑 Asignar reina a colmena
+                  </button>
+                  <button
+                    onClick={() => onRequestAssign('nucleo')}
+                    className="rounded-xl border border-sage/50 bg-sage/10 px-2 py-2.5 text-xs font-bold text-sage hover:bg-sage/20"
+                  >
+                    👑 Asignar reina a núcleo
+                  </button>
+                </div>
+              )}
+            </div>
+          ) : huerfano ? (
+            <p className="rounded-xl border border-coral/40 bg-coral/10 p-3 text-xs text-coral">
+              Este fecundador quedó <b>huérfano</b> porque su reina fue asignada a otra unidad. Registra una nueva celda real para empezar de nuevo.
+            </p>
           ) : (
             <p className="rounded-xl border border-line bg-ink/50 p-3 text-xs text-husk">
               La reina debe estar en <b className="text-cream">puesta</b> para poder promover este fecundador a núcleo.
@@ -336,6 +362,8 @@ export default function FecundadorDetail({
                           ? '#ffa90a'
                           : h.tipo === 'promovido'
                             ? '#93cc68'
+                            : h.tipo === 'reina_asignada'
+                              ? '#c987c3'
                             : h.tipo === 'eliminado'
                               ? '#f4552b'
                               : h.tipo === 'inspeccion'
@@ -349,6 +377,8 @@ export default function FecundadorDetail({
                         ? 'Fecundador creado'
                         : h.tipo === 'promovido'
                           ? 'Promovido a núcleo'
+                          : h.tipo === 'reina_asignada'
+                            ? 'Reina asignada · quedó huérfano'
                           : h.tipo === 'eliminado'
                             ? 'Eliminado'
                             : h.tipo === 'inspeccion'

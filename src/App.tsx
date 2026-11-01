@@ -1954,6 +1954,24 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
     pushToast('Reina asignada a colmena', getHiveCode(hiveId));
   };
 
+  const handleAssignFecundadorQueen = (fec: Fecundador, destinoId: string) => {
+    const now = new Date().toISOString();
+    const nueva: Queen = {
+      id: uid(),
+      hiveId: destinoId,
+      fechaNacimiento: fec.fechaNacimiento || now.split('T')[0],
+      origen: fec.breedingLotId ? 'lote' : 'propia',
+      loteId: fec.breedingLotId,
+      colorAño: queenColorForYear(new Date().getFullYear()),
+      caracteristicas: [],
+      notas: `Reina asignada desde el fecundador ${fec.code}`,
+      estado: 'activa',
+      createdAt: now,
+    };
+    setQueens(prev => [nueva, ...prev]);
+    syncColonyHasQueen(destinoId);
+  };
+
   const breedingAlertCount = breedingLots.filter((lot) => {
     if (lot.estado !== 'enRealeras' && lot.estado !== 'enjauladas') return false;
     const days = differenceInDays(new Date(lot.fechaEnjauladoEstimada), new Date());
@@ -2269,6 +2287,7 @@ queenAlerts={{
                   onUpdateFecundador={updateFecundador}
                   onDeleteFecundador={deleteFecundador}
                   onPromoteFecundador={handlePromoteFecundador}
+                  onAssignFecundadorQueen={handleAssignFecundadorQueen}
                   onShowFecundadorBreedingLot={handleShowFecundadorBreedingLot}
                   onTransferFecundador={handleTransferFecundador}
                 />

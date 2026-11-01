@@ -193,7 +193,7 @@ export function sujetoDesdeFecundador(f: Fecundador): SujetoContexto {
     nombre: f.name,
     estado: f.estado === 'promovido' ? 'Promovido a núcleo' : 'Activo',
     tipoCaja: f.hiveType || undefined,
-    detalle: `Etapa de la reina: ${FECUNDADOR_STATE_LABELS[f.queenState]}`,
+    detalle: f.huerfano ? 'Huérfano: su reina se asignó a otra unidad' : `Etapa de la reina: ${FECUNDADOR_STATE_LABELS[f.queenState]}`,
     ultimaInspeccion: ultima ? formatearFecha(ultima.fecha) : undefined,
   };
 }

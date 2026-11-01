@@ -35,6 +35,8 @@ interface FecundadoresSectionProps {
   fecundadores: Fecundador[];
   breedingLots: BreedingLot[];
   nuclei: Hive[];
+  hives?: Hive[];
+  onAssignQueen?: (fecundador: Fecundador, destinoId: string) => void;
   onShowToast?: (title: string, desc?: string) => void;
   onAddCuadernoEntry?: (text: string) => void;
   onCreate: (f: Fecundador) => void;
@@ -60,6 +62,8 @@ export default function FecundadoresSection({
   fecundadores,
   breedingLots,
   nuclei,
+  hives = [],
+  onAssignQueen,
   onShowToast,
   onAddCuadernoEntry,
   onCreate,
@@ -83,6 +87,8 @@ export default function FecundadoresSection({
   const [filter, setFilter] = useState<StateFilter>('todas');
   const [searchQuery, setSearchQuery] = useState('');
   const [promoteId, setPromoteId] = useState<string | null>(null);
+  const [assign, setAssign] = useState<{ id: string; destino: 'colmena' | 'nucleo' } | null>(null);
+  const [assignDestId, setAssignDestId] = useState('');
   const [deleteId, setDeleteId] = useState<string | null>(null);
 
   const [inspectingId, setInspectingId] = useState<string | null>(null);
@@ -99,7 +105,7 @@ export default function FecundadoresSection({
     beginClose(detailId, () => setDetailId(null));
   };
 
-  useScrollLock(!!promoteId || !!deleteId);
+  useScrollLock(!!promoteId || !!deleteId || !!assign);
 
   const { user } = useAuth();
   useAdminList();
@@ -247,6 +253,7 @@ export default function FecundadoresSection({
     const updated: Fecundador = {
       ...fec,
       queenState: state,
+      huerfano: false,
       fechaNacimiento: state === 'virgen' ? day : fec.fechaNacimiento,
       fechaFecundacion: state === 'fecundada' ? day : fec.fechaFecundacion,
       fechaPuesta: state === 'en_puesta' ? day : fec.fechaPuesta,
@@ -263,6 +270,31 @@ export default function FecundadoresSection({
     if (!fec) return;
     onPromote(fec);
     setPromoteId(null);
+  };
+
+  const asignarCandidatos = assign ? (assign.destino === 'colmena' ? hives : nuclei).filter(h => h.hasQueen === false || h.status === 'sin_reina') : [];
+
+  const handleAssignQueen = () => {
+    const fec = fecundadores.find(f => f.id === assign?.id);
+    const dest = asignarCandidatos.find(h => h.id === assignDestId);
+    if (!fec || !dest) return;
+    const now = new Date().toISOString();
+    onAssignQueen?.(fec, dest.id);
+    onUpdate({
+      ...fec,
+      queenState: 'celda_real',
+      huerfano: true,
+      fechaCelda: undefined,
+      fechaNacimiento: undefined,
+      fechaFecundacion: undefined,
+      fechaPuesta: undefined,
+      historial: [...fec.historial, { id: uid(), fecha: now, tipo: 'reina_asignada', descripcion: `Reina asignada a ${assign?.destino === 'colmena' ? 'colmena' : 'núcleo'} ${dest.code}` }],
+      updatedAt: now,
+    });
+    onAddCuadernoEntry?.(`Fecundador ${fec.code}: su reina fue asignada a ${assign?.destino === 'colmena' ? 'la colmena' : 'el núcleo'} ${dest.code}; el fecundador queda huérfano`);
+    onShowToast?.('Reina asignada', `${fec.code} → ${dest.code} · ${fec.code} quedó huérfano`);
+    setAssign(null);
+    setAssignDestId('');
   };
 
   const handleUpdateFotos = (id: string, fotos: PhotoData[]) => {
@@ -585,6 +617,7 @@ export default function FecundadoresSection({
               setShowForm(true);
             }}
             onRequestPromote={() => setPromoteId(selectedFecundador.id)}
+            onRequestAssign={onAssignQueen ? (destino) => { setAssign({ id: selectedFecundador.id, destino }); setAssignDestId(''); } : undefined}
             onRequestDelete={() => setDeleteId(selectedFecundador.id)}
             onUpdateFotos={(fotos) => handleUpdateFotos(selectedFecundador.id, fotos)}
             photos={selectedFecundador.photos || []}
@@ -642,6 +675,68 @@ export default function FecundadoresSection({
                   onClick={() => setPromoteId(null)}
                   className="flex-1 rounded-xl border border-line py-2 text-sm font-medium text-husk hover:bg-ink/50"
                   whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.98 }}
+                >
+                  Cancelar
+                </motion.button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {assign && (
+          <motion.div
+            variants={backdropVariants}
+            initial="hidden"
+            animate="visible"
+            exit="exit"
+            className="fixed inset-0 z-[100] flex items-center justify-center p-4"
+          >
+            <motion.div variants={backdropVariants} initial="hidden" animate="visible" exit="exit" className="absolute inset-0 bg-black/80 backdrop-blur-sm touch-none" onClick={() => setAssign(null)} />
+            <motion.div
+              variants={modalVariants}
+              initial="hidden"
+              animate="visible"
+              exit="exit"
+              className="card relative p-6 max-w-sm w-full"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <h4 className="font-display text-xl font-bold text-cream mb-2">
+                Asignar reina a {assign.destino === 'colmena' ? 'colmena' : 'núcleo'}
+              </h4>
+              <p className="text-sm text-husk mb-4">
+                La reina pasa a la unidad que elijas y este fecundador queda <b className="text-coral">huérfano</b>.
+              </p>
+              {asignarCandidatos.length === 0 ? (
+                <p className="rounded-xl border border-line bg-ink/50 p-3 text-xs text-husk mb-4">
+                  No hay {assign.destino === 'colmena' ? 'colmenas' : 'núcleos'} sin reina para recibirla.
+                </p>
+              ) : (
+                <select
+                  value={assignDestId}
+                  onChange={(e) => setAssignDestId(e.target.value)}
+                  className="mb-4 w-full rounded-xl border border-line bg-ink/50 px-3 py-2.5 text-sm text-cream"
+                >
+                  <option value="">Elige {assign.destino === 'colmena' ? 'la colmena' : 'el núcleo'}…</option>
+                  {asignarCandidatos.map(h => (
+                    <option key={h.id} value={h.id}>{h.code}{h.name ? ` · ${h.name}` : ''} (sin reina)</option>
+                  ))}
+                </select>
+              )}
+              <div className="flex gap-2">
+                <motion.button
+                  onClick={handleAssignQueen}
+                  disabled={!assignDestId}
+                  className="flex-1 rounded-xl bg-sage py-2 text-sm font-semibold text-ink hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed"
+                  whileTap={{ scale: 0.98 }}
+                >
+                  Asignar reina
+                </motion.button>
+                <motion.button
+                  onClick={() => setAssign(null)}
+                  className="flex-1 rounded-xl border border-line py-2 text-sm font-medium text-husk hover:bg-ink/50"
                   whileTap={{ scale: 0.98 }}
                 >
                   Cancelar

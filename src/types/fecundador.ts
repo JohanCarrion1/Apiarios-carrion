@@ -10,6 +10,7 @@ export type FecundadorHistorialTipo =
   | 'creado'
   | FecundadorQueenState
   | 'promovido'
+  | 'reina_asignada'
   | 'eliminado'
   | 'inspeccion';
 
@@ -36,6 +37,7 @@ export interface Fecundador {
   hiveType?: string;
   breedingLotId?: string;
   queenState: FecundadorQueenState;
+  huerfano?: boolean;
   fechaCelda?: string;
   fechaNacimiento?: string;
   fechaFecundacion?: string;
