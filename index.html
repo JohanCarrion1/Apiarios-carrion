@@ -66,11 +66,18 @@
     </script>
   </head>
   <body>
-    <div id="root"></div>
+    <style>
+      html,body{background:#131009;margin:0}
+      #boot{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:#131009}
+      #boot img{width:80px;height:80px;animation:bootp 2.2s ease-in-out infinite}
+      #boot p{margin:0;font:12px/1 "Spline Sans Mono",ui-monospace,monospace;letter-spacing:.05em;text-transform:uppercase;color:#ffa90a}
+      @keyframes bootp{0%,100%{transform:scale(1);opacity:.72}50%{transform:scale(1.07);opacity:1}}
+    </style>
+    <div id="root"><div id="boot" aria-busy="true"><img src="/icon-192x192.png" alt="" /><p>Cargando...</p></div></div>
     <script>
       setTimeout(function () {
         var root = document.getElementById('root');
-        if (root && root.childElementCount > 0) return;
+        if (root && !root.querySelector('#boot')) return;
         try {
           var last = Number(sessionStorage.getItem('ac_blank_reload') || 0);
           if (Date.now() - last < 60000) return;
