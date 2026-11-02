@@ -6,11 +6,9 @@ rules_version = '2';
 // Mapa de colecciones (de arriba abajo):
 //
 //   1. CONFIGURACIÓN      config/admins
-//   2. CUENTA Y DATOS     users · userData · apiarios · apiarioData
-//   3. ENTIDADES          colmenas · nucleos · fecundadores · trapBoxes ·
-//                         polinizacion            (documento por entidad)
+//   2. CUENTA Y DATOS     users · userData · apiarios
+//   3. ENTIDADES          colmenas · nucleos · fecundadores · trapBoxes · polinizacion
 //   4. TIENDA             products · pedidos · cotizaciones
-//   (apiarios incluye las subcolecciones de LEGADO colmenas|tareas)
 //   5. TODO LO DEMÁS      denegado
 //
 // Modelo: app de un solo cliente, sin multi-tenant. El aislamiento es por
@@ -19,7 +17,7 @@ rules_version = '2';
 //
 // Los chats del Asistente IA, ajustes, inventario, etc. viven DENTRO de
 // `userData/{uid}`; colmenas, núcleos, fecundadores, inspecciones, tareas...
-// viven en `apiarioData/{apiaryId}_{entidad}`. Ambos los cubre la sección 2.
+// viven en colecciones raíz separadas (colmenas, nucleos, etc.).
 // =====================================================================
 
 service cloud.firestore {
@@ -206,38 +204,12 @@ service cloud.firestore {
     }
 
     // ================================================================
-    // 2b. APIARIOS (+ subcolecciones de LEGADO)
+    // 2b. APIARIOS (metadatos del apiario)
     // ================================================================
-    // El documento del apiario es del dueño; un admin lo supervisa. Las
-    // subcolecciones (colmenas, tareas...) ya no se usan —la app escribe en
-    // `apiarioData`— pero se conservan por si quedan datos antiguos.
+    // El documento del apiario es del dueño; un admin lo supervisa.
     match /apiarios/{apiaryId} {
       allow read, update, delete: if isOwnerOrAdmin(resource.data);
       allow create: if writesAsSelf() || isAdmin();
-
-      match /colmenas/{hiveId} {
-        allow read, write: if isSignedIn() && (
-          request.auth.uid == get(/databases/$(database)/documents/apiarios/$(apiaryId)).data.userId
-          || isAdmin());
-
-        match /inspecciones/{inspectionId} {
-          allow read, write: if isSignedIn() && (
-            request.auth.uid == get(/databases/$(database)/documents/apiarios/$(apiaryId)).data.userId
-            || isAdmin());
-        }
-
-        match /cosechas/{harvestId} {
-          allow read, write: if isSignedIn() && (
-            request.auth.uid == get(/databases/$(database)/documents/apiarios/$(apiaryId)).data.userId
-            || isAdmin());
-        }
-      }
-
-      match /tareas/{taskId} {
-        allow read, write: if isSignedIn() && (
-          request.auth.uid == get(/databases/$(database)/documents/apiarios/$(apiaryId)).data.userId
-          || isAdmin());
-      }
     }
 
     // ================================================================
@@ -282,10 +254,18 @@ service cloud.firestore {
     // 4. TIENDA
     // ================================================================
 
-    // Catálogo: lectura pública; escritura solo de admins.
+    // Catálogo: lectura pública; escritura solo de admins con validación.
     match /products/{productId} {
       allow read: if true;
-      allow create, update, delete: if isSignedIn() && isAdmin();
+      allow create, update: if isSignedIn()
+        && isAdmin()
+        && request.resource.data.nombre is string
+        && request.resource.data.nombre.size() > 0
+        && request.resource.data.precio is number
+        && request.resource.data.precio >= 0
+        && request.resource.data.stock is number
+        && request.resource.data.stock >= 0;
+      allow delete: if isSignedIn() && isAdmin();
     }
 
     // Cotizaciones (POS exclusivo de administradores).
