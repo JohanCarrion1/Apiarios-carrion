@@ -20,6 +20,7 @@ export interface FecundadorFormData {
   fechaNacimiento?: string;
   fechaFecundacion?: string;
   fechaPuesta?: string;
+  fechaHuerfano?: string;
   notes?: string;
   hiveType?: string;
 }
@@ -72,11 +73,12 @@ export default function FecundadorForm({
   const [name, setName] = useState<string>(fecundador?.name || '');
   const [location, setLocation] = useState<string>(fecundador?.location || '');
   const [breedingLotId, setBreedingLotId] = useState<string>(fecundador?.breedingLotId || '');
-  const [queenState, setQueenState] = useState<FecundadorQueenState>(fecundador?.queenState || 'celda_real');
-  const [fechaCelda, setFechaCelda] = useState<string>(fecundador?.fechaCelda || toDateStr(new Date()));
+  const [queenState, setQueenState] = useState<FecundadorQueenState>(fecundador?.queenState || 'huerfano');
+  const [fechaCelda, setFechaCelda] = useState<string>(fecundador?.fechaCelda || '');
   const [fechaNacimiento, setFechaNacimiento] = useState<string>(fecundador?.fechaNacimiento || '');
   const [fechaFecundacion, setFechaFecundacion] = useState<string>(fecundador?.fechaFecundacion || '');
   const [fechaPuesta, setFechaPuesta] = useState<string>(fecundador?.fechaPuesta || '');
+  const [fechaHuerfano, setFechaHuerfano] = useState<string>(fecundador?.fechaHuerfano || toDateStr(new Date()));
   const [notes, setNotes] = useState<string>(fecundador?.notes || '');
   const [errors, setErrors] = useState<string[]>([]);
 
@@ -98,6 +100,7 @@ export default function FecundadorForm({
     if (state === 'virgen' && !fechaNacimiento && field === 'fechaNacimiento') setFechaNacimiento(toDateStr(new Date()));
     if (state === 'fecundada' && !fechaFecundacion && field === 'fechaFecundacion') setFechaFecundacion(toDateStr(new Date()));
     if (state === 'en_puesta' && !fechaPuesta && field === 'fechaPuesta') setFechaPuesta(toDateStr(new Date()));
+    if (state === 'huerfano' && !fechaHuerfano) setFechaHuerfano(toDateStr(new Date()));
   };
 
   const handleSubmit = () => {
@@ -124,6 +127,7 @@ export default function FecundadorForm({
       fechaNacimiento: fechaNacimiento || undefined,
       fechaFecundacion: fechaFecundacion || undefined,
       fechaPuesta: fechaPuesta || undefined,
+      fechaHuerfano: queenState === 'huerfano' ? (fechaHuerfano || toDateStr(new Date())) : undefined,
       notes: notes.trim() || undefined,
       hiveType: hiveType || undefined,
     });

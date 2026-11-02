@@ -259,6 +259,7 @@ export default function FecundadoresSection({
       fechaNacimiento: state === 'virgen' ? day : fec.fechaNacimiento,
       fechaFecundacion: state === 'fecundada' ? day : fec.fechaFecundacion,
       fechaPuesta: state === 'en_puesta' ? day : fec.fechaPuesta,
+      fechaHuerfano: state === 'huerfano' ? day : fec.fechaHuerfano,
       historial: [...fec.historial, { id: uid(), fecha: now, tipo: state }],
       updatedAt: now,
     };
@@ -365,6 +366,7 @@ export default function FecundadoresSection({
       fechaNacimiento: stateChanged && draft.queenState === 'virgen' ? draft.fecha.slice(0, 10) : fec.fechaNacimiento,
       fechaFecundacion: stateChanged && draft.queenState === 'fecundada' ? draft.fecha.slice(0, 10) : fec.fechaFecundacion,
       fechaPuesta: stateChanged && draft.queenState === 'en_puesta' ? draft.fecha.slice(0, 10) : fec.fechaPuesta,
+      fechaHuerfano: stateChanged && draft.queenState === 'huerfano' ? draft.fecha.slice(0, 10) : fec.fechaHuerfano,
       proximaRevision: draft.proximaRevision || undefined,
       historial: [...fec.historial, ...entries],
       updatedAt: now,

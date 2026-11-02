@@ -251,6 +251,7 @@ body {
 .hex-cell.st-virgen { --hex-glow: #2196F3; }
 .hex-cell.st-fecundada { --hex-glow: #9C27B0; }
 .hex-cell.st-en_puesta { --hex-glow: #4CAF50; }
+.hex-cell.st-huerfano { --hex-glow: #f4552b; }
 
 .hex-fill::after {
   content: "";
