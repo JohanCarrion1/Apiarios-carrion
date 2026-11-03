@@ -33,7 +33,7 @@ export interface DatosApp {
 }
 
 const DIA = 86_400_000;
-const MAX_CHARS = 16_000;
+const MAX_CHARS = 20_000;
 
 const dia = (iso?: string): string => {
   if (!iso) return 's/f';
@@ -299,18 +299,27 @@ export function construirContextoGlobal(d: DatosApp, ahora: Date = new Date()): 
 
   const inv = d.inventory ?? [];
   if (inv.length) {
-    const bajos = inv.filter((i) => num(i.cantidadTotal) - num(i.cantidadEnUso) <= num(i.umbralAlerta));
+    const libre = (i: InventoryItem) => num(i.cantidadTotal) - num(i.cantidadEnUso);
+    const bajos = inv.filter((i) => libre(i) <= num(i.umbralAlerta));
+    const filas = inv.slice(0, 60).map((i) => {
+      const extra = [
+        `en uso ${num(i.cantidadEnUso)}`,
+        `mínimo ${num(i.umbralAlerta)}`,
+        i.fechaVencimiento ? `vence ${dia(i.fechaVencimiento)}` : '',
+        i.proveedor ? `proveedor ${i.proveedor}` : '',
+      ].filter(Boolean).join(', ');
+      return `- ${i.nombre} [${i.categoria}]: total ${num(i.cantidadTotal)} ${i.unidad}, disponible ${libre(i)} ${i.unidad} (${extra})${libre(i) <= num(i.umbralAlerta) ? ' STOCK BAJO' : ''}`;
+    });
     out.push(
-      `INVENTARIO: ${inv.length} artículos.${
-        bajos.length
-          ? ` Stock bajo: ${bajos
-              .slice(0, 10)
-              .map((i) => `${i.nombre} (${num(i.cantidadTotal) - num(i.cantidadEnUso)} ${i.unidad})`)
-              .join(', ')}.`
-          : ' Sin alertas de stock.'
-      }`
+      `INVENTARIO (${inv.length} artículos, lista completa; ${bajos.length ? `${bajos.length} con stock bajo` : 'sin alertas de stock'}):\n${filas.join('\n')}${inv.length > 60 ? `\n(+${inv.length - 60} más no listados)` : ''}`
     );
+  } else {
+    out.push('INVENTARIO: el usuario no tiene artículos registrados.');
   }
+
+  out.push(
+    'FUERA DE ESTE CONTEXTO (no los ves): finanzas, cajas trampa, polinización, transferencias y pedidos de la tienda. Si preguntan por ellos, dilo claro y no inventes datos.'
+  );
 
   const notas = [...(d.cuadernoEntries ?? [])].sort((a, b) => ms(b.date) - ms(a.date)).slice(0, 6);
   if (notas.length) {
