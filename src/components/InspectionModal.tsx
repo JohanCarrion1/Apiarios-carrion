@@ -505,30 +505,6 @@ export default function InspectionModal({ open, hives, inspections = [], initial
                 </div>
 
                 <div>
-                  <span className="mb-2 block font-mono text-[10px] uppercase tracking-widest text-husk">Estructura</span>
-                  <span className="mb-2 block text-xs text-husk">¿Tiene sobre-nido / alza?</span>
-                  <div className="grid grid-cols-2 gap-2">
-                    {([
-                      { v: true, label: 'Sí' },
-                      { v: false, label: 'No' },
-                    ] as const).map((o) => (
-                      <motion.button
-                        key={o.label}
-                        type="button"
-                        onClick={() => setHasSupers(o.v)}
-                        className={`rounded-xl border py-2.5 text-xs font-semibold transition-all duration-200 ${
-                          hasSupers === o.v ? 'border-honey bg-honey/15 text-honey' : 'border-line text-husk hover:border-honey/50 hover:text-cream'
-                        }`}
-                        whileHover={{ scale: 1.05 }}
-                        whileTap={{ scale: 0.95 }}
-                      >
-                        {o.label}
-                      </motion.button>
-                    ))}
-                  </div>
-                </div>
-
-                <div>
                   <span className="mb-2 block font-mono text-[10px] uppercase tracking-widest text-husk">Observaciones</span>
                   <textarea
                     value={note}
