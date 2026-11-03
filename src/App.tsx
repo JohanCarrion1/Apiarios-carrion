@@ -2136,7 +2136,7 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
     <div className="relative min-h-screen pb-20 lg:pb-0">
 
       <SelectionBackdrop fixed />
-      <LivingHive bees={false} />
+      <LivingHive bees="desktop" />
 
       {!(activeSection === 'asistente-ia' && iaFullscreen) && (
         <ResponsiveHeader

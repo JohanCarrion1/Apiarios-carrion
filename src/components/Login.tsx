@@ -171,7 +171,7 @@ export default function Login() {
     <div className="relative min-h-[100dvh] overflow-hidden lg:grid lg:grid-cols-[1.1fr_1fr]">
 
       <SelectionBackdrop fixed />
-      <LivingHive bees={false} />
+      <LivingHive bees="desktop" />
 
       <aside className="relative z-10 hidden flex-col justify-center px-14 xl:px-24 lg:flex">
         <motion.div

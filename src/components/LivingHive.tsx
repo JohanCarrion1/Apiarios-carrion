@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { perfTier } from '../lib/perfTier';
 
 type Bee = {
   x: number; y: number; a: number; sp: number; ph: number; s: number;
@@ -8,7 +9,7 @@ type Bee = {
   dir: 1 | -1; 
 };
 
-export default function LivingHive({ bees: withBees = true }: { bees?: boolean }) {
+export default function LivingHive({ bees: beesProp = true }: { bees?: boolean | 'desktop' }) {
   const bgRef = useRef<HTMLCanvasElement>(null);
   const fxRef = useRef<HTMLCanvasElement>(null);
 
@@ -18,7 +19,13 @@ export default function LivingHive({ bees: withBees = true }: { bees?: boolean }
     const bctx = bg.getContext('2d'), fctx = fx.getContext('2d');
     if (!bctx || !fctx) return;
 
-    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0.5 : 1;
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const calm = reduceMotion ? 0.5 : 1;
+    const tier = perfTier();
+    const isDesktop = () => window.matchMedia('(min-width: 1024px) and (pointer: fine)').matches;
+    let withBees = beesProp === true;
+    let desktop = false;
+    let useShadow = false;
 
     const grid = document.createElement('canvas');
     const gctx = grid.getContext('2d');
@@ -47,9 +54,13 @@ export default function LivingHive({ bees: withBees = true }: { bees?: boolean }
     const size = () => {
       W = window.innerWidth; H = window.innerHeight;
 
-      DPR = Math.min(window.devicePixelRatio || 1, W < 520 ? 1.5 : 2);
+      DPR = Math.min(window.devicePixelRatio || 1, tier === 'low' ? 1 : W < 520 ? 1.5 : 2);
 
-      minFrameMs = withBees || W < 520 ? 33 : 0; 
+      desktop = isDesktop();
+      withBees = beesProp === true || (beesProp === 'desktop' && desktop && !reduceMotion);
+      useShadow = desktop && tier === 'high';
+      if (desktop) minFrameMs = tier === 'high' ? 0 : tier === 'mid' ? 22 : 33;
+      else minFrameMs = tier === 'low' ? 42 : 33;
       [bg, fx, grid].forEach((c) => { c.width = Math.round(W * DPR); c.height = Math.round(H * DPR); });
       bg.style.width = fx.style.width = W + 'px';
       bg.style.height = fx.style.height = H + 'px';
@@ -64,7 +75,7 @@ export default function LivingHive({ bees: withBees = true }: { bees?: boolean }
       gctx.stroke();
       glow.clear();
 
-      const n = withBees ? (W < 520 ? 7 : 9) : 0;
+      const n = !withBees ? 0 : desktop ? (tier === 'high' ? 10 : tier === 'mid' ? 8 : 6) : tier === 'low' ? 4 : tier === 'mid' ? 6 : 7;
       const holds = [18, 30, 44, 60];
       bees = Array.from({ length: n }, (_, i) => ({
         x: Math.random() * W, y: Math.random() * H * 0.8, a: Math.random() * 6.28, sp: 48 + Math.random() * 34,
@@ -106,6 +117,17 @@ export default function LivingHive({ bees: withBees = true }: { bees?: boolean }
     const stripes = ['M32 60 L45 58', 'M31 68 L43 66', 'M33 76 L40 74'].map((d) => new Path2D(d));
     const FACE = 0.705; 
 
+    let gradCtx: CanvasRenderingContext2D | null = null;
+    let gradObj: CanvasGradient | null = null;
+    const beeGradient = (ctx: CanvasRenderingContext2D) => {
+      if (gradCtx !== ctx || !gradObj) {
+        gradObj = ctx.createLinearGradient(10, 5, 90, 100);
+        gradObj.addColorStop(0, '#F3D78C'); gradObj.addColorStop(0.5, '#D9A94F'); gradObj.addColorStop(1, '#A97A25');
+        gradCtx = ctx;
+      }
+      return gradObj;
+    };
+
     const drawBee = (ctx: CanvasRenderingContext2D, b: Bee, t: number) => {
       const k = b.s * 0.36;
       ctx.save();
@@ -115,10 +137,8 @@ export default function LivingHive({ bees: withBees = true }: { bees?: boolean }
       ctx.rotate(FACE);
       ctx.translate(-50, -48);
 
-      const g = ctx.createLinearGradient(10, 5, 90, 100);
-      g.addColorStop(0, '#F3D78C'); g.addColorStop(0.5, '#D9A94F'); g.addColorStop(1, '#A97A25');
-      ctx.strokeStyle = g; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-      ctx.shadowColor = 'rgba(243,200,100,.55)'; ctx.shadowBlur = 10 / k * 0.36;
+      ctx.strokeStyle = beeGradient(ctx); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      if (useShadow) { ctx.shadowColor = 'rgba(243,200,100,.55)'; ctx.shadowBlur = 10 / k * 0.36; }
 
       const flap = (path: Path2D, px: number, py: number, off: number, lw: number) => {
         const ang = Math.sin(t * 42 + b.ph + off) * 0.3;
@@ -175,7 +195,7 @@ export default function LivingHive({ bees: withBees = true }: { bees?: boolean }
       cleanupMove = () => { window.removeEventListener('pointermove', mv); window.removeEventListener('pointerdown', mv); };
 
       let last = performance.now(), amb = 0;
-      let lastRender = 0;
+      let lastRender = 0, workEma = 0, slow = 0;
       const frame = (now: number) => {
         if (!running) return;
 
@@ -184,6 +204,7 @@ export default function LivingHive({ bees: withBees = true }: { bees?: boolean }
           return;
         }
         lastRender = now;
+        const t0 = performance.now();
         const dt = Math.min(0.05, (now - last) / 1000) * calm; last = now; const t = (now / 1000) * calm;
         if (withBees) { amb += dt; if (amb > 0.3) { amb = 0; lightAt(Math.random() * W, Math.random() * H, 0.45); } }
         else {
@@ -229,6 +250,15 @@ export default function LivingHive({ bees: withBees = true }: { bees?: boolean }
         });
         if (withBees) glow.forEach((o, k) => { o.v -= dt * 0.55; if (o.v <= 0.02) glow.delete(k); });
         drawGlow();
+        workEma = workEma * 0.9 + (performance.now() - t0) * 0.1;
+        if (workEma > (desktop ? 10 : 8)) {
+          if (++slow > 90) {
+            slow = 0;
+            if (useShadow) useShadow = false;
+            else if (bees.length > 3) bees.length = Math.max(3, Math.ceil(bees.length / 2));
+            else if (minFrameMs < 50) minFrameMs = 50;
+          }
+        } else slow = 0;
         raf = requestAnimationFrame(frame);
       };
       raf = requestAnimationFrame(frame);
@@ -246,7 +276,7 @@ export default function LivingHive({ bees: withBees = true }: { bees?: boolean }
       running = false; cancelAnimationFrame(raf); window.clearTimeout(rt);
       window.removeEventListener('resize', onResize); cleanupMove();
     };
-  }, [withBees]);
+  }, [beesProp]);
 
   return (
     <>

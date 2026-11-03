@@ -30,7 +30,7 @@ export default function LegalShell({
   return (
     <div className="relative min-h-screen bg-ink text-cream">
       <SelectionBackdrop fixed />
-      <LivingHive bees={false} />
+      <LivingHive bees="desktop" />
 
       <div className="relative z-10">
         <div className="flex w-full items-center justify-between gap-3 px-4 sm:px-6 lg:px-12 xl:px-16 pt-5">

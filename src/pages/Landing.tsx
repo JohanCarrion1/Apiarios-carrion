@@ -47,7 +47,7 @@ export default function Landing() {
   return (
     <div className="relative min-h-screen bg-ink text-cream">
       <SelectionBackdrop fixed />
-      <LivingHive bees={false} />
+      <LivingHive bees="desktop" />
 
       <div className="relative z-10">
         <header className="flex w-full items-center justify-between px-4 sm:px-6 lg:px-12 xl:px-16 pt-5">
