@@ -2491,7 +2491,7 @@ queenAlerts={{
                   fecundadores={fecundadores}
                   inspections={inspections}
                   harvests={harvests}
-                  datos={{ tasks, treatments, breedingLots, queens, events, floweringEntries, cuadernoEntries, inventory }}
+                  datos={{ tasks, treatments, breedingLots, queens, events, floweringEntries, cuadernoEntries, inventory, polinizacion: polinizacionContratos }}
                   onShowToast={pushToast}
                   fullscreen={iaFullscreen}
                   onToggleFullscreen={() => setIaFullscreen((v) => !v)}

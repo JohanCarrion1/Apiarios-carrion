@@ -19,6 +19,9 @@ import { loadPreferencias, savePreferencia } from '../utils/storage';
 import { onFirestoreHydrated } from '../services/firestoreSync';
 import { iaAvisoAceptadoEnNube, saveIaAvisoAceptado } from '../services/profileService';
 import { construirContextoGlobal, type DatosApp } from '../services/aiContext';
+import { loadFinanzas } from '../services/finanzas';
+import { loadTransferHistory } from '../services/transfers';
+import { useTrapBoxes } from '../lib/trapBoxService';
 import { loadAnnualGoal, loadBasePrice, loadWeatherCache } from '../utils/storage';
 import { uploadImage } from '../lib/cloudinary';
 import { isEmailAdmin } from '../lib/adminAccess';
@@ -69,7 +72,7 @@ interface Props {
   fecundadores?: Fecundador[];
   inspections?: Inspection[];
   harvests?: Array<{ hiveId?: string; date?: string; honeyKg?: number }>;
-  datos?: Omit<DatosApp, 'apiario' | 'hives' | 'nuclei' | 'fecundadores' | 'inspections' | 'harvests' | 'focoId' | 'weather' | 'basePrice' | 'annualGoal'>;
+  datos?: Omit<DatosApp, 'apiario' | 'hives' | 'nuclei' | 'fecundadores' | 'inspections' | 'harvests' | 'focoId' | 'weather' | 'basePrice' | 'annualGoal' | 'finanzas' | 'trapBoxes' | 'transfers'>;
   onShowToast?: (title: string, desc?: string, type?: 'success' | 'error') => void;
   fullscreen?: boolean;
   onToggleFullscreen?: () => void;
@@ -262,6 +265,7 @@ export default function AsistenteIA({
 }: Props) {
   const { user } = useAuth();
   const esAdmin = !!user && isEmailAdmin(user.email);
+  const { trapBoxes } = useTrapBoxes(userId || undefined);
 
   const [estado, setEstado] = useState<EstadoChat>(() => cargarEstado(userId));
   const [input, setInput] = useState('');
@@ -744,6 +748,9 @@ export default function AsistenteIA({
           inspections,
           harvests,
           ...datos,
+          finanzas: loadFinanzas(userId),
+          trapBoxes,
+          transfers: loadTransferHistory(userId),
           basePrice: loadBasePrice(),
           annualGoal: loadAnnualGoal(),
           weather: loadWeatherCache(userId),

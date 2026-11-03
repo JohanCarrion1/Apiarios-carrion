@@ -10,6 +10,10 @@ import type { Queen } from '../types/queen';
 import type { CalendarEvent } from '../types/calendar';
 import type { FloweringEntry } from '../types/reminders';
 import type { InventoryItem } from '../types/inventory';
+import type { Movimiento } from './finanzas';
+import type { TrapBox } from '../types/trapBox';
+import type { ContratoPolinizacion } from '../types/polinizacion';
+import type { TransferRecord } from '../types/transfer';
 
 export interface DatosApp {
   apiario: { nombre: string; ubicacion: string; temporada: string; tipos?: string[] };
@@ -26,6 +30,10 @@ export interface DatosApp {
   floweringEntries?: FloweringEntry[];
   cuadernoEntries?: CuadernoEntry[];
   inventory?: InventoryItem[];
+  finanzas?: Movimiento[];
+  trapBoxes?: TrapBox[];
+  polinizacion?: ContratoPolinizacion[];
+  transfers?: TransferRecord[];
   basePrice?: number;
   annualGoal?: number;
   weather?: unknown;
@@ -317,9 +325,60 @@ export function construirContextoGlobal(d: DatosApp, ahora: Date = new Date()): 
     out.push('INVENTARIO: el usuario no tiene artículos registrados.');
   }
 
-  out.push(
-    'FUERA DE ESTE CONTEXTO (no los ves): finanzas, cajas trampa, polinización, transferencias y pedidos de la tienda. Si preguntan por ellos, dilo claro y no inventes datos.'
-  );
+  const soles = (n: number) => `S/ ${Math.round(num(n) * 100) / 100}`;
+  const movs = d.finanzas ?? [];
+  if (movs.length) {
+    const anioF = ahora.getFullYear();
+    const delAnio = movs.filter((m) => new Date(m.fecha).getFullYear() === anioF);
+    const suma = (l: Movimiento[], t: 'ingreso' | 'egreso') => l.filter((m) => m.tipo === t).reduce((s, m) => s + num(m.monto), 0);
+    const porCat = new Map<string, number>();
+    for (const m of delAnio) if (m.tipo === 'egreso') porCat.set(m.categoria, (porCat.get(m.categoria) ?? 0) + num(m.monto));
+    const topCat = [...porCat].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([c, v]) => `${c} ${soles(v)}`).join(', ');
+    const ult = [...movs].sort((a, b) => ms(b.fecha) - ms(a.fecha)).slice(0, 10);
+    out.push(
+      `FINANZAS ${anioF}: ingresos ${soles(suma(delAnio, 'ingreso'))}, egresos ${soles(suma(delAnio, 'egreso'))}, balance ${soles(suma(delAnio, 'ingreso') - suma(delAnio, 'egreso'))} (${movs.length} movimientos en total).${topCat ? ` Egresos por categoría: ${topCat}.` : ''}\nÚltimos movimientos:\n${ult
+        .map((m) => `- ${dia(m.fecha)} ${m.tipo} ${soles(m.monto)} [${m.categoria}] ${m.descripcion.replace(/\s+/g, ' ').slice(0, 80)} (${m.metodoPago})`)
+        .join('\n')}`
+    );
+  } else out.push('FINANZAS: sin movimientos registrados.');
+
+  const cajas = d.trapBoxes ?? [];
+  if (cajas.length) {
+    const hoyISO = dia(new Date(hoy).toISOString());
+    out.push(
+      `CAJAS TRAMPA (${cajas.length}):\n${cajas
+        .slice(0, 20)
+        .map((b) => {
+          const caps = b.captures ?? [];
+          const vencida = b.nextBaitCheck && b.nextBaitCheck <= hoyISO;
+          return `- ${b.name} [${b.type}], estado ${b.status}${vencida ? ', CEBO POR RENOVAR' : ''}, instalada ${dia(b.installedDate)}, próx. cebo ${dia(b.nextBaitCheck)}, capturas ${caps.length}${caps.length ? ` (última ${dia(caps[caps.length - 1].date)})` : ''}`;
+        })
+        .join('\n')}`
+    );
+  } else out.push('CAJAS TRAMPA: ninguna registrada.');
+
+  const contratos = d.polinizacion ?? [];
+  if (contratos.length) {
+    out.push(
+      `POLINIZACIÓN (${contratos.length} contratos):\n${[...contratos]
+        .sort((a, b) => ms(b.fechaInicio) - ms(a.fechaInicio))
+        .slice(0, 12)
+        .map((c) => `- ${c.cliente?.nombre ?? 's/n'}: ${c.cultivo}, ${c.cantidadColmenas} colmenas${c.colmenasAsignadas?.length ? ` (${c.colmenasAsignadas.map(cod).join(', ')})` : ''}, ${dia(c.fechaInicio)} a ${dia(c.fechaFin)}, ${c.ubicacion || 's/ubicación'}, total ${soles(c.total)}, estado ${c.estado}`)
+        .join('\n')}`
+    );
+  } else out.push('POLINIZACIÓN: sin contratos registrados.');
+
+  const trans = d.transfers ?? [];
+  if (trans.length) {
+    out.push(
+      `TRANSFERENCIAS (últimas ${Math.min(trans.length, 8)} de ${trans.length}):\n${trans
+        .slice(0, 8)
+        .map((t) => `- ${dia(t.fecha)} ${t.tipo.replace(/_/g, ' ')}: ${t.entidadCodigo}${t.desdeApiarioNombre || t.hastaApiarioNombre ? ` (${t.desdeApiarioNombre ?? '—'} → ${t.hastaApiarioNombre ?? '—'})` : ''}${t.motivo ? `, ${t.motivo.slice(0, 60)}` : ''}`)
+        .join('\n')}`
+    );
+  }
+
+  out.push('FUERA DE ESTE CONTEXTO (no los ves): pedidos de la tienda y carrito. Si preguntan por ellos, dilo claro y no inventes datos.');
 
   const notas = [...(d.cuadernoEntries ?? [])].sort((a, b) => ms(b.date) - ms(a.date)).slice(0, 6);
   if (notas.length) {
