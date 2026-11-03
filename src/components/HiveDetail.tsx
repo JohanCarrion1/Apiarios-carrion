@@ -28,6 +28,7 @@ interface Props {
   onExport?: (hive: Hive) => void;
   onUpdateFotos?: (id: string, fotos: PhotoData[]) => void;
   onDeleteInspection?: (inspectionId: string) => void;
+  onAnalyzeInspection?: (inspectionId: string) => Promise<void> | void;
   onDeleteInspectionPhoto?: (inspectionId: string, photoId: string) => void;
   onUpdateEquipment?: (id: string, equipamiento: Equipamiento) => void;
   tags?: string[];
@@ -67,6 +68,7 @@ export default function HiveDetail({
   onExport,
   onUpdateFotos,
   onDeleteInspection,
+  onAnalyzeInspection,
   onDeleteInspectionPhoto,
   onUpdateEquipment,
   tags = [],
@@ -437,6 +439,7 @@ export default function HiveDetail({
                   (photo) => !inspections.some((i) => collectInspectionPhotos(i).some((p) => p.id === photo.id))
                 )}
                 onDeleteInspection={onDeleteInspection}
+                onAnalyzeInspection={onAnalyzeInspection}
                 onDeleteInspectionPhoto={onDeleteInspectionPhoto}
                 onDeleteLoosePhoto={(photoId) =>
                   onUpdateFotos(hive.id, (hive.fotos || []).filter((p) => p.id !== photoId))

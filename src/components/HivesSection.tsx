@@ -36,6 +36,7 @@ interface HivesSectionProps {
   onUpdateHivePhotos?: (id: string, fotos: PhotoData[]) => void;
   onUpdateNucleusPhotos?: (id: string, fotos: PhotoData[]) => void;
   onDeleteInspection?: (inspectionId: string) => void;
+  onAnalyzeInspection?: (inspectionId: string) => Promise<void> | void;
   onDeleteInspectionPhoto?: (inspectionId: string, photoId: string) => void;
   onUpdateEquipment?: (id: string, equipamiento: Equipamiento) => void;
   queens?: Queen[];
@@ -95,6 +96,7 @@ export default function HivesSection({
   onUpdateHivePhotos,
   onUpdateNucleusPhotos,
   onDeleteInspection,
+  onAnalyzeInspection,
   onDeleteInspectionPhoto,
   onUpdateEquipment,
   queens = [],
@@ -401,6 +403,7 @@ export default function HivesSection({
               onShowToast={onShowToast}
               onUpdateFotos={onUpdateHivePhotos}
               onDeleteInspection={onDeleteInspection}
+              onAnalyzeInspection={onAnalyzeInspection}
               onDeleteInspectionPhoto={onDeleteInspectionPhoto}
               onUpdateEquipment={onUpdateEquipment}
               queen={getQueenForHive(selectedHive)}
@@ -503,6 +506,7 @@ export default function HivesSection({
               onShowToast={onShowToast}
               onUpdateFotos={onUpdateNucleusPhotos}
               onDeleteInspection={onDeleteInspection}
+              onAnalyzeInspection={onAnalyzeInspection}
               onDeleteInspectionPhoto={onDeleteInspectionPhoto}
               onUpdateEquipment={onUpdateEquipment}
               queen={getQueenForHive(selectedNucleus)}

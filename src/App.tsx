@@ -1556,6 +1556,16 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
     crumbFin();
   };
 
+  const handleAnalizarInspeccion = async (inspectionId: string) => {
+    const inspection = inspections.find((i) => i.id === inspectionId);
+    if (!inspection) return;
+    if (!user || !isEmailAdmin(user.email)) {
+      pushToast('El análisis con IA solo está disponible para administradores');
+      return;
+    }
+    await analizarInspeccionConIA(inspection, inspection as unknown as InspectionDraft);
+  };
+
   const handleInspection = (d: InspectionDraft) => {
     crumbInicio();
     let status: HiveStatus;
@@ -2263,6 +2273,7 @@ queenAlerts={{
                   onUpdateNucleusPhotos={(id, fotos) => updateNucleus(id, { fotos })}
                   onUpdateEquipment={updateHiveEquipment}
                   onDeleteInspection={handleDeleteInspection}
+                  onAnalyzeInspection={handleAnalizarInspeccion}
                   onDeleteInspectionPhoto={handleDeleteInspectionPhoto}
                   inspections={inspections}
                   nextHiveCode={nextHiveCode}

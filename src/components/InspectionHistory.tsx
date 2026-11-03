@@ -35,6 +35,7 @@ interface InspectionHistoryProps {
   onDeleteInspectionPhoto?: (inspectionId: string, photoId: string) => void;
   onDeleteLoosePhoto?: (photoId: string) => void;
   onRegisterInspection?: () => void;
+  onAnalyzeInspection?: (inspectionId: string) => Promise<void> | void;
 }
 
 interface LightboxState {
@@ -78,6 +79,7 @@ export default function InspectionHistory({
   onDeleteInspectionPhoto,
   onDeleteLoosePhoto,
   onRegisterInspection,
+  onAnalyzeInspection,
 }: InspectionHistoryProps) {
   const [sectionOpen, setSectionOpen] = useState(() => inspections.length > 0);
   const [openId, setOpenId] = useState<string | null>(null);
@@ -85,6 +87,7 @@ export default function InspectionHistory({
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   const [inspectionToDelete, setInspectionToDelete] = useState<InspectionHistoryItem | null>(null);
+  const [analizandoId, setAnalizandoId] = useState<string | null>(null);
 
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
 
@@ -156,6 +159,20 @@ export default function InspectionHistory({
         {dataLine !== '' && <p className="text-sm font-medium leading-relaxed text-cream/90">{dataLine}</p>}
 
         <AnalisisIA analisis={i.aiAnalysis} />
+
+        {!i.aiAnalysis && photos.length > 0 && onAnalyzeInspection && (
+          <button
+            type="button"
+            disabled={analizandoId === i.id}
+            onClick={async () => {
+              setAnalizandoId(i.id);
+              try { await onAnalyzeInspection(i.id); } finally { setAnalizandoId(null); }
+            }}
+            className="rounded-xl border border-honey/40 bg-honey/10 px-3 py-2 text-xs font-semibold text-honey transition-colors hover:bg-honey/20 disabled:opacity-60"
+          >
+            {analizandoId === i.id ? 'Analizando fotos...' : 'Analizar fotos con IA'}
+          </button>
+        )}
 
         {photos.length > 0 && (
           <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-6">
