@@ -218,16 +218,17 @@ export default function InspectionModal({ open, hives, inspections = [], initial
 
   const topeConAbejas = framesMounted > 0 ? framesMounted : maxCuadros;
 
-  const cambiarCria = (v: number) => setBrood(Math.max(0, Math.min(v, topeConAbejas - honey)));
-  const cambiarMiel = (v: number) => setHoney(Math.max(0, Math.min(v, topeConAbejas - brood)));
+  const topeCriaMiel = framesWithBees > 0 ? framesWithBees : topeConAbejas;
+  const cambiarCria = (v: number) => setBrood(Math.max(0, Math.min(v, topeCriaMiel - honey)));
+  const cambiarMiel = (v: number) => setHoney(Math.max(0, Math.min(v, topeCriaMiel - brood)));
   const cambiarConAbejas = (v: number) => setFramesWithBees(v);
 
   useEffect(() => {
-    if (brood + honey <= topeConAbejas) return;
-    const b = Math.min(brood, topeConAbejas);
+    if (brood + honey <= topeCriaMiel) return;
+    const b = Math.min(brood, topeCriaMiel);
     setBrood(b);
-    setHoney(Math.max(0, topeConAbejas - b));
-  }, [topeConAbejas, brood, honey]);
+    setHoney(Math.max(0, topeCriaMiel - b));
+  }, [topeCriaMiel, brood, honey]);
   useEffect(() => {
     setFramesWithBees((v) => (v > topeConAbejas ? topeConAbejas : v));
 
@@ -448,9 +449,9 @@ export default function InspectionModal({ open, hives, inspections = [], initial
                 </div>
 
                 <div className="space-y-5 rounded-xl border border-line bg-ink/50 p-5">
-                  <Slider label="Cuadros de cría" value={brood} max={topeConAbejas - honey} unit=" cuadros" onChange={cambiarCria} />
-                  <Slider label="Cuadros de miel" value={honey} max={topeConAbejas - brood} unit=" cuadros" onChange={cambiarMiel} />
-                  <p className="text-[11px] text-husk">Cada uno se pone a mano; cría + miel no pueden pasar de los {topeConAbejas} bastidores.</p>
+                  <Slider label="Cuadros de cría" value={brood} max={topeCriaMiel - honey} unit=" cuadros" onChange={cambiarCria} />
+                  <Slider label="Cuadros de miel" value={honey} max={topeCriaMiel - brood} unit=" cuadros" onChange={cambiarMiel} />
+                  <p className="text-[11px] text-husk">Cada uno se pone a mano; cría + miel no pueden pasar de los {topeCriaMiel} cuadros con abejas.</p>
                   <label
                     className={`flex cursor-pointer select-none items-start gap-3 rounded-xl border px-3.5 py-2.5 text-sm transition-all ${
                       honeyArc ? 'border-honey/60 bg-honey/10 text-honey' : 'border-line bg-ink/50 text-husk hover:border-honey/40 hover:text-cream'
