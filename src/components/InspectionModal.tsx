@@ -224,11 +224,9 @@ export default function InspectionModal({ open, hives, inspections = [], initial
   const cambiarConAbejas = (v: number) => setFramesWithBees(v);
 
   useEffect(() => {
-    if (brood + honey <= topeCriaMiel) return;
-    const b = Math.min(brood, topeCriaMiel);
-    setBrood(b);
-    setHoney(Math.max(0, topeCriaMiel - b));
-  }, [topeCriaMiel, brood, honey]);
+    setBrood((v) => (v > topeCriaMiel ? topeCriaMiel : v));
+    setHoney((v) => (v > topeCriaMiel ? topeCriaMiel : v));
+  }, [topeCriaMiel]);
   useEffect(() => {
     setFramesWithBees((v) => (v > topeConAbejas ? topeConAbejas : v));
 
@@ -449,8 +447,8 @@ export default function InspectionModal({ open, hives, inspections = [], initial
                 </div>
 
                 <div className="space-y-5 rounded-xl border border-line bg-ink/50 p-5">
-                  <Slider label="Cuadros de cría" value={brood} max={topeCriaMiel - honey} unit=" cuadros" onChange={cambiarCria} />
-                  <Slider label="Cuadros de miel" value={honey} max={topeCriaMiel - brood} unit=" cuadros" onChange={cambiarMiel} />
+                  <Slider label="Cuadros de cría" value={brood} max={topeCriaMiel} unit=" cuadros" onChange={cambiarCria} />
+                  <Slider label="Cuadros de miel" value={honey} max={topeCriaMiel} unit=" cuadros" onChange={cambiarMiel} />
                   <p className="text-[11px] text-husk">Cada uno se pone a mano; cría + miel no pueden pasar de los {topeCriaMiel} cuadros con abejas.</p>
                   <label
                     className={`flex cursor-pointer select-none items-start gap-3 rounded-xl border px-3.5 py-2.5 text-sm transition-all ${
