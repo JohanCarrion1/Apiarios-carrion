@@ -196,7 +196,7 @@ export default function InspectionHistory({
                   alt="Foto de inspección"
                   loading="lazy"
                   decoding="async"
-                  className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-110"
+                  className="h-full w-full object-contain bg-black/40 transition-transform duration-300 group-hover:scale-110"
                 />
                 <div className="absolute inset-0 bg-black/0 transition-colors group-hover:bg-black/30" />
                 <p className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/70 to-transparent p-1 text-center font-mono text-[11px] text-white">
@@ -360,7 +360,7 @@ export default function InspectionHistory({
                           alt="Foto sin inspección"
                           loading="lazy"
                           decoding="async"
-                          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-110"
+                          className="h-full w-full object-contain bg-black/40 transition-transform duration-300 group-hover:scale-110"
                         />
                         <div className="absolute inset-0 bg-black/0 transition-colors group-hover:bg-black/30" />
                         <p className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/70 to-transparent p-1 text-center font-mono text-[11px] text-white">

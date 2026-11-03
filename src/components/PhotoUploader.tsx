@@ -167,7 +167,7 @@ export default function PhotoUploader({
                   alt="Foto de inspección"
                   loading="lazy"
                   decoding="async"
-                  className="w-full h-full object-cover cursor-pointer hover:scale-105 transition-transform"
+                  className="w-full h-full object-contain bg-black/40 cursor-pointer hover:scale-105 transition-transform"
                   onClick={() => setLightboxPhoto(photo)}
                 />
                 <motion.button

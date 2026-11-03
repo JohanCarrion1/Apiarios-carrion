@@ -170,9 +170,9 @@ export function getOptimizedImageUrl(url: string): string {
   return prefix + segments.join('/');
 }
 
-const MAX_LADO_PX = 1600;
+const MAX_LADO_PX = 2560;
 
-export async function compressImage(file: File, quality: number = 0.8): Promise<Blob> {
+export async function compressImage(file: File, quality: number = 0.9): Promise<Blob> {
   let bitmap = await createImageBitmap(file);
   try {
     const mayor = Math.max(bitmap.width, bitmap.height);
