@@ -218,35 +218,16 @@ export default function InspectionModal({ open, hives, inspections = [], initial
 
   const topeConAbejas = framesMounted > 0 ? framesMounted : maxCuadros;
 
-  const acoplado = framesWithBees > 0;
-  const topeCriaMiel = acoplado ? framesWithBees : maxCuadros;
-  const cambiarCria = (v: number) => {
-    if (!acoplado) return setBrood(v);
-    const b = Math.min(v, framesWithBees);
-    setBrood(b);
-    setHoney(framesWithBees - b);
-  };
-  const cambiarMiel = (v: number) => {
-    if (!acoplado) return setHoney(v);
-    const m = Math.min(v, framesWithBees);
-    setHoney(m);
-    setBrood(framesWithBees - m);
-  };
-  const cambiarConAbejas = (v: number) => {
-    setFramesWithBees(v);
-    if (v > 0) {
-      const b = Math.min(brood, v);
-      setBrood(b);
-      setHoney(v - b);
-    }
-  };
+  const cambiarCria = (v: number) => setBrood(Math.max(0, Math.min(v, topeConAbejas - honey)));
+  const cambiarMiel = (v: number) => setHoney(Math.max(0, Math.min(v, topeConAbejas - brood)));
+  const cambiarConAbejas = (v: number) => setFramesWithBees(v);
 
   useEffect(() => {
-    if (framesWithBees <= 0) return;
-    const b = Math.min(brood, framesWithBees);
-    if (b !== brood) setBrood(b);
-    if (b + honey !== framesWithBees) setHoney(framesWithBees - b);
-  }, [framesWithBees, brood, honey]);
+    if (brood + honey <= topeConAbejas) return;
+    const b = Math.min(brood, topeConAbejas);
+    setBrood(b);
+    setHoney(Math.max(0, topeConAbejas - b));
+  }, [topeConAbejas, brood, honey]);
   useEffect(() => {
     setFramesWithBees((v) => (v > topeConAbejas ? topeConAbejas : v));
 
@@ -467,11 +448,9 @@ export default function InspectionModal({ open, hives, inspections = [], initial
                 </div>
 
                 <div className="space-y-5 rounded-xl border border-line bg-ink/50 p-5">
-                  <Slider label="Cuadros de cría" value={brood} max={topeCriaMiel} unit=" cuadros" onChange={cambiarCria} />
-                  <Slider label="Cuadros de miel" value={honey} max={topeCriaMiel} unit=" cuadros" onChange={cambiarMiel} />
-                  {acoplado && (
-                    <p className="text-[11px] text-husk">Cría + miel suman los {framesWithBees} cuadros con abejas: al subir uno, el otro baja solo.</p>
-                  )}
+                  <Slider label="Cuadros de cría" value={brood} max={topeConAbejas - honey} unit=" cuadros" onChange={cambiarCria} />
+                  <Slider label="Cuadros de miel" value={honey} max={topeConAbejas - brood} unit=" cuadros" onChange={cambiarMiel} />
+                  <p className="text-[11px] text-husk">Cada uno se pone a mano; cría + miel no pueden pasar de los {topeConAbejas} bastidores.</p>
                   <label
                     className={`flex cursor-pointer select-none items-start gap-3 rounded-xl border px-3.5 py-2.5 text-sm transition-all ${
                       honeyArc ? 'border-honey/60 bg-honey/10 text-honey' : 'border-line bg-ink/50 text-husk hover:border-honey/40 hover:text-cream'
