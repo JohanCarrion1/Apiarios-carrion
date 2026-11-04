@@ -112,7 +112,9 @@ export async function migrarASupabase(
   }
 
   avance('Leyendo tus datos de Firebase…');
-  const { userData, apiarioData, docs, rellenados } = await leerDatosFirebase(uidFirebase, esAdmin);
+  const { data: adminSb } = await supabase.rpc('es_admin');
+  const incluirCompartidos = esAdmin && adminSb === true;
+  const { userData, apiarioData, docs, rellenados } = await leerDatosFirebase(uidFirebase, incluirCompartidos);
   if (rellenados > 0) avance(`Encontré ${rellenados} listas que solo estaban en este teléfono y las incluyo…`);
 
   avance(`Copiando ${Object.keys(userData).length} ajustes y listas…`);
