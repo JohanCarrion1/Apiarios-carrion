@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { useAuth } from '../context/AuthContext';
 import { isEmailAdmin } from '../lib/adminAccess';
-import { supabase, supabaseConfigurado, loginSupabaseGoogle } from '../lib/supabaseCliente';
+import { supabase, supabaseConfigurado, loginSupabaseGoogle, loginSupabaseCorreo, registrarSupabaseCorreo } from '../lib/supabaseCliente';
 import { descargarRespaldoFirebase, migrarASupabase, type ResumenMigracion } from '../services/migrarASupabase';
 
 export default function MigracionSupabase() {
@@ -13,6 +13,7 @@ export default function MigracionSupabase() {
   const [error, setError] = useState('');
   const [ocupado, setOcupado] = useState(false);
   const [resumen, setResumen] = useState<ResumenMigracion | null>(null);
+  const [clave, setClave] = useState('');
 
   useEffect(() => {
     if (!supabase) return;
@@ -54,10 +55,35 @@ export default function MigracionSupabase() {
       {correoSupabase ? (
         <p className="text-xs text-sage">2. Conectado a Supabase como {correoSupabase}</p>
       ) : (
-        <motion.button whileTap={{ scale: 0.98 }} disabled={ocupado} className={`${botonBase} border-line text-cream hover:bg-ink/70`}
-          onClick={() => ejecutar(loginSupabaseGoogle)}>
-          2. Conectar con Supabase (Google)
-        </motion.button>
+        <div className="space-y-2">
+          <motion.button whileTap={{ scale: 0.98 }} disabled={ocupado} className={`${botonBase} border-line text-cream hover:bg-ink/70`}
+            onClick={() => ejecutar(loginSupabaseGoogle)}>
+            2. Conectar con Supabase (Google)
+          </motion.button>
+          {user.email && (
+            <div className="space-y-2 rounded-lg border border-line p-3">
+              <p className="text-xs text-cream/60">O con correo y contraseña ({user.email}). Usa una contraseña nueva para Supabase.</p>
+              <input
+                type="password"
+                value={clave}
+                onChange={(e) => setClave(e.target.value)}
+                placeholder="Contraseña (mínimo 6 caracteres)"
+                autoComplete="new-password"
+                className="w-full rounded-lg border border-line bg-ink px-3 py-2 text-sm text-cream"
+              />
+              <div className="grid grid-cols-2 gap-2">
+                <button type="button" disabled={ocupado || clave.length < 6} className="rounded-lg border border-line py-2 text-xs text-cream disabled:opacity-50"
+                  onClick={() => ejecutar(async () => { await loginSupabaseCorreo(user.email as string, clave); setMensaje('Conectado.'); })}>
+                  Entrar
+                </button>
+                <button type="button" disabled={ocupado || clave.length < 6} className="rounded-lg border border-line py-2 text-xs text-cream disabled:opacity-50"
+                  onClick={() => ejecutar(async () => { await registrarSupabaseCorreo(user.email as string, clave); setMensaje('Cuenta creada. Si no te conecta sola, pídele a Claude que la confirme y toca Entrar.'); })}>
+                  Crear cuenta
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
       )}
 
       <motion.button whileTap={{ scale: 0.98 }} disabled={ocupado || !correoSupabase} className={`${botonBase} border-sage bg-sage/20 text-sage hover:bg-sage/30`}
