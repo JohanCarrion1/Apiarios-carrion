@@ -6,6 +6,7 @@ import { useSettings } from '../context/SettingsContext';
 import { clearUserData, exportUserData, importUserData, loadHives, recuperarDesdeRespaldos } from '../utils/storage';
 import { requestPushPermission, isPushSupported } from '../utils/pushNotify';
 import { useScrollLock } from '../hooks/useScrollLock';
+import MigracionSupabase from './MigracionSupabase';
 
 interface SettingsPageProps {
   onClose: () => void;
@@ -700,6 +701,8 @@ export default function SettingsPage({ onClose }: SettingsPageProps) {
               <div className="text-sm text-cream/60 mb-1">{t('settings.data.storageUsed')}</div>
               <div className="text-2xl font-bold text-cream">{storageUsed} KB</div>
             </div>
+
+            <MigracionSupabase />
 
             <motion.button
               whileHover={{ scale: 1.02 }}

@@ -9,6 +9,7 @@ import { setAiTokenProvider } from "./services/aiAssistant";
 import { setAiAdminCheck } from "./services/aiUsage";
 import { isEmailAdmin } from "./lib/adminAccess";
 import { perfTier } from "./lib/perfTier";
+import "./lib/supabaseCliente";
 
 runMigrations();
 
