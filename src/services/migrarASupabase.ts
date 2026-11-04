@@ -1,6 +1,7 @@
 import { collection, doc, getDoc, getDocs, query, where, type DocumentData } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { supabase } from '../lib/supabaseCliente';
+import { leerLocalParaMigrar } from './firestoreSync';
 
 export interface ResumenMigracion {
   userData: number;
@@ -66,7 +67,33 @@ export async function leerDatosFirebase(uid: string, incluirProductos: boolean) 
       s.forEach((d) => docs.push({ collection: nombre, id: d.id, data: aJson(d.data()) }));
     }
   }
-  return { userData, apiarioData, docs };
+
+  const idsApiarios = new Set<string>();
+  apiarioData.forEach((r) => idsApiarios.add(r.apiary_id));
+  docs.filter((d) => d.collection === 'apiarios').forEach((d) => idsApiarios.add(d.id));
+  const local = leerLocalParaMigrar(uid, [...idsApiarios]);
+  const vacio = (v: unknown): boolean =>
+    v === null || v === undefined || (Array.isArray(v) && v.length === 0) || (typeof v === 'object' && !Array.isArray(v) && Object.keys(v as object).length === 0);
+  let rellenados = 0;
+  for (const [k, v] of Object.entries(local.user)) {
+    if (vacio(v)) continue;
+    if (vacio(userData[k])) {
+      userData[k] = aJson(v);
+      rellenados += 1;
+    }
+  }
+  for (const r of local.apiarios) {
+    if (r.items.length === 0) continue;
+    const existente = apiarioData.find((x) => x.apiary_id === r.apiary_id && x.entity === r.entity);
+    if (!existente) {
+      apiarioData.push({ apiary_id: r.apiary_id, entity: r.entity, items: aJson(r.items) as unknown[] });
+      rellenados += 1;
+    } else if (existente.items.length === 0) {
+      existente.items = aJson(r.items) as unknown[];
+      rellenados += 1;
+    }
+  }
+  return { userData, apiarioData, docs, rellenados };
 }
 
 export async function migrarASupabase(
@@ -80,7 +107,8 @@ export async function migrarASupabase(
   if (!uidSupabase) throw new Error('Primero conecta tu cuenta con Supabase.');
 
   avance('Leyendo tus datos de Firebase…');
-  const { userData, apiarioData, docs } = await leerDatosFirebase(uidFirebase, esAdmin);
+  const { userData, apiarioData, docs, rellenados } = await leerDatosFirebase(uidFirebase, esAdmin);
+  if (rellenados > 0) avance(`Encontré ${rellenados} listas que solo estaban en este teléfono y las incluyo…`);
 
   avance(`Copiando ${Object.keys(userData).length} ajustes y listas…`);
   const filasUser = Object.entries(userData)

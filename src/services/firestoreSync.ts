@@ -976,6 +976,31 @@ export const enableFirestoreSync = (): void => {
 
 enableFirestoreSync();
 
+export const leerLocalParaMigrar = (
+  userId: string,
+  apiaryIds: string[]
+): { user: Record<string, unknown>; apiarios: Array<{ apiary_id: string; entity: string; items: unknown[] }> } => {
+  const user: Record<string, unknown> = {};
+  for (const key of [...USER_ARRAY_ENTITIES, ...USER_DOC_ENTITIES]) {
+    try {
+      const v = loadData<unknown>(key, null, { userId });
+      if (v !== null && v !== undefined) user[key] = v;
+    } catch {
+    }
+  }
+  const apiarios: Array<{ apiary_id: string; entity: string; items: unknown[] }> = [];
+  for (const apiaryId of apiaryIds) {
+    for (const entity of APIARY_ENTITIES) {
+      try {
+        const items = loadFromLocal(entity, userId, apiaryId);
+        if (Array.isArray(items)) apiarios.push({ apiary_id: apiaryId, entity, items });
+      } catch {
+      }
+    }
+  }
+  return { user, apiarios };
+};
+
 export {
   TRAPBOXES_COLLECTION,
   addTrapBox,
