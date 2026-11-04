@@ -11,6 +11,28 @@ import {
 } from 'firebase/firestore';
 import { db, isFirebaseAvailable } from '../lib/firebase';
 import { isEmailAdmin } from '../lib/adminAccess';
+import { USA_SUPABASE } from '../lib/backend';
+import { supabase } from '../lib/supabaseCliente';
+
+const perfilCambios = new Set<() => void>();
+const avisarPerfil = () => perfilCambios.forEach((f) => f());
+
+const sbLeerPerfil = async (uid: string): Promise<any | null> => {
+  if (!supabase) return null;
+  const { data, error } = await supabase.from('app_docs').select('data').eq('collection', 'users').eq('id', uid).maybeSingle();
+  if (error) throw new Error(error.message);
+  return data ? data.data : null;
+};
+
+const sbParchePerfil = async (uid: string, parche: Record<string, unknown>): Promise<void> => {
+  if (!supabase) return;
+  const actual = (await sbLeerPerfil(uid)) ?? {};
+  const { error } = await supabase
+    .from('app_docs')
+    .upsert({ collection: 'users', id: uid, user_id: uid, data: { ...actual, ...parche } }, { onConflict: 'collection,id' });
+  if (error) throw new Error(error.message);
+  avisarPerfil();
+};
 
 export interface UserApiaryMeta {
   nombre: string;
@@ -64,6 +86,28 @@ function profileFrom(data: any, uid: string): UserProfile | null {
 }
 
 export const ensureUserProfile = async (user: User): Promise<UserProfile | null> => {
+  if (USA_SUPABASE) {
+    if (!user) return null;
+    try {
+      const actual = await sbLeerPerfil(user.uid);
+      const ahora = new Date().toISOString();
+      const role: UserProfile['role'] = isEmailAdmin(user.email) ? 'admin' : 'user';
+      const nuevo = {
+        ...(actual ?? { apiario: null, createdAt: ahora }),
+        uid: user.uid,
+        email: user.email || '',
+        displayName: user.displayName || '',
+        photoURL: user.photoURL || '',
+        role,
+        lastLogin: ahora,
+      };
+      await sbParchePerfil(user.uid, nuevo);
+      return profileFrom(nuevo, user.uid);
+    } catch (error) {
+      console.warn('[PROFILE] No se pudo inicializar el perfil:', error);
+      return null;
+    }
+  }
   if (!isFirebaseAvailable() || !db || !user) return null;
   const uid = user.uid;
   try {
@@ -109,6 +153,13 @@ export const ensureUserProfile = async (user: User): Promise<UserProfile | null>
 };
 
 export const getUserProfile = async (uid: string): Promise<UserProfile | null> => {
+  if (USA_SUPABASE) {
+    try {
+      return profileFrom(await sbLeerPerfil(uid), uid);
+    } catch {
+      return null;
+    }
+  }
   if (!isFirebaseAvailable() || !db) return null;
   try {
     const snap = await getDoc(docFor(uid));
@@ -123,6 +174,10 @@ export const saveUserApiario = async (
   uid: string,
   apiario: UserApiaryMeta
 ): Promise<void> => {
+  if (USA_SUPABASE) {
+    await sbParchePerfil(uid, { apiario });
+    return;
+  }
   if (!isFirebaseAvailable() || !db) return;
   await setDoc(docFor(uid), { apiario }, { merge: true });
 };
@@ -132,6 +187,32 @@ export function useProfile(uid?: string | null) {
   const [status, setStatus] = useState<'loading' | 'ready' | 'offline'>('loading');
 
   useEffect(() => {
+    if (USA_SUPABASE) {
+      if (!uid) {
+        setProfile(null);
+        setStatus('offline');
+        return;
+      }
+      let vivo = true;
+      const cargar = () => {
+        sbLeerPerfil(uid)
+          .then((d) => {
+            if (!vivo) return;
+            setProfile(profileFrom(d, uid));
+            setStatus('ready');
+          })
+          .catch(() => {
+            if (vivo) setStatus('offline');
+          });
+      };
+      setStatus('loading');
+      cargar();
+      perfilCambios.add(cargar);
+      return () => {
+        vivo = false;
+        perfilCambios.delete(cargar);
+      };
+    }
     if (!uid || !db || !isFirebaseAvailable()) {
       setProfile(null);
       setStatus('offline');
@@ -194,6 +275,18 @@ export const saveTermsAccepted = async (
   email?: string
 ): Promise<boolean> => {
   writeCache(uid);
+  if (USA_SUPABASE) {
+    try {
+      await sbParchePerfil(uid, {
+        termsAcceptedAt: new Date().toISOString(),
+        termsVersion: TERMS_VERSION,
+        ...(email ? { email } : {}),
+      });
+      return true;
+    } catch {
+      return false;
+    }
+  }
   if (!isFirebaseAvailable() || !db) return false;
   try {
     await setDoc(
@@ -215,6 +308,17 @@ export const saveTermsAccepted = async (
 export const syncTermsFromFirestore = async (
   uid: string
 ): Promise<{ accepted: boolean; version: number | null }> => {
+  if (USA_SUPABASE) {
+    try {
+      const d = await sbLeerPerfil(uid);
+      const accepted = Boolean(d?.termsAcceptedAt);
+      const version = typeof d?.termsVersion === 'number' ? d.termsVersion : null;
+      if (accepted && version === TERMS_VERSION) writeCache(uid);
+      return { accepted, version };
+    } catch {
+      return { accepted: readCache(uid), version: null };
+    }
+  }
   if (!isFirebaseAvailable() || !db) return { accepted: readCache(uid), version: null };
   try {
     const snap = await getDoc(docFor(uid));
@@ -229,6 +333,10 @@ export const syncTermsFromFirestore = async (
 };
 
 export const saveIaAvisoAceptado = async (uid: string): Promise<void> => {
+  if (USA_SUPABASE) {
+    if (uid) await sbParchePerfil(uid, { iaAvisoAceptadoAt: new Date().toISOString() }).catch(() => undefined);
+    return;
+  }
   if (!isFirebaseAvailable() || !db || !uid) return;
   try {
     await setDoc(docFor(uid), { iaAvisoAceptadoAt: serverTimestamp() }, { merge: true });

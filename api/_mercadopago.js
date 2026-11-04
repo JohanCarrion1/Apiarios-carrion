@@ -46,7 +46,32 @@ const proyecto = () => env('VITE_FIREBASE_PROJECT_ID') || env('FIREBASE_PROJECT_
 const docUrl = (ruta) =>
   `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(proyecto())}/databases/(default)/documents/${ruta}`;
 
+function emisorDelToken(t) {
+  try {
+    const p = String(t).split('.')[1];
+    return String(JSON.parse(Buffer.from(p, 'base64url').toString('utf8')).iss || '');
+  } catch {
+    return '';
+  }
+}
+
+async function datosDelTokenSupabase(token, fetchFn) {
+  const url = (env('VITE_SUPABASE_URL') || env('SUPABASE_URL')).replace(/\/+$/, '');
+  const key = env('VITE_SUPABASE_PUBLISHABLE_KEY') || env('SUPABASE_PUBLISHABLE_KEY');
+  if (!url || !key) return null;
+  try {
+    const r = await fetchFn(`${url}/auth/v1/user`, { headers: { apikey: key, Authorization: `Bearer ${token}` } });
+    if (!r.ok) return null;
+    const u = await r.json();
+    if (!u?.id) return null;
+    return { uid: u.id, email: String(u.email || '').toLowerCase(), verificado: !!(u.email_confirmed_at || u.confirmed_at) };
+  } catch {
+    return null;
+  }
+}
+
 export async function datosDelToken(idToken, fetchFn = fetch) {
+  if (emisorDelToken(idToken).includes('/auth/v1')) return datosDelTokenSupabase(idToken, fetchFn);
   const key = env('VITE_FIREBASE_API_KEY') || env('FIREBASE_API_KEY');
   if (!idToken || !key) return null;
   try {

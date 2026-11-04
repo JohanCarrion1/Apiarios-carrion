@@ -2,6 +2,7 @@
 
 import { collection, deleteDoc, doc, getDocs, serverTimestamp, setDoc, writeBatch } from 'firebase/firestore';
 import { auth, db, isFirebaseAvailable } from '../lib/firebase';
+import { USA_SUPABASE } from '../lib/backend';
 import type { StoreProduct } from '../types/store';
 
 export const PRODUCTS_COLLECTION = 'products';
@@ -10,7 +11,7 @@ const BATCH_LIMIT = 400;
 
 const canRead = (): boolean => isFirebaseAvailable() && !!db;
 
-const canWrite = (): boolean => canRead() && !!auth?.currentUser;
+const canWrite = (): boolean => !USA_SUPABASE && canRead() && !!auth?.currentUser;
 
 export async function pullProductsFromFirestore(): Promise<StoreProduct[] | null> {
   if (!canRead()) return null;

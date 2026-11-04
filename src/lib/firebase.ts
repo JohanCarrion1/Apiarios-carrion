@@ -8,6 +8,8 @@ import {
   Firestore,
 } from 'firebase/firestore';
 import { getStorage, FirebaseStorage } from 'firebase/storage';
+import { USA_SUPABASE } from './backend';
+import { authCompat } from './authSupabaseShim';
 
 const checkFirebaseConfig = () => {
   const requiredVars = [
@@ -71,10 +73,12 @@ if (checkFirebaseConfig()) {
   if (import.meta.env.DEV) console.warn('⚠️ [FIREBASE] La aplicación funcionará en modo limitado sin autenticación');
 }
 
-export { app, auth, db, storage, googleProvider, twitterProvider };
+const authActivo: Auth | null = USA_SUPABASE ? (authCompat as unknown as Auth) : auth;
+
+export { app, authActivo as auth, db, storage, googleProvider, twitterProvider };
 
 export const isFirebaseAvailable = (): boolean => {
-  return auth !== null;
+  return authActivo !== null;
 };
 
 export const translateFirebaseError = (errorCode: string): string => {

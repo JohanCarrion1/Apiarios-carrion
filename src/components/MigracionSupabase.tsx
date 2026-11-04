@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { useAuth } from '../context/AuthContext';
 import { isEmailAdmin } from '../lib/adminAccess';
 import { supabase, supabaseConfigurado, loginSupabaseGoogle, loginSupabaseCorreo, registrarSupabaseCorreo, cerrarSesionSupabase } from '../lib/supabaseCliente';
+import { USA_SUPABASE, cambiarBackend } from '../lib/backend';
 import { descargarRespaldoFirebase, migrarASupabase, type ResumenMigracion } from '../services/migrarASupabase';
 
 export default function MigracionSupabase() {
@@ -35,6 +36,20 @@ export default function MigracionSupabase() {
       setOcupado(false);
     }
   };
+
+  if (USA_SUPABASE) {
+    return (
+      <div className="space-y-3 rounded-lg border border-line bg-ink/50 p-4">
+        <div className="text-sm font-semibold text-cream">Base de datos: Supabase</div>
+        <p className="text-xs text-cream/60">
+          Este dispositivo usa Supabase. Cajas trampa, pedidos, polinización, cotizaciones y tienda siguen en Firebase y aún no funcionan aquí.
+        </p>
+        <button type="button" className="w-full rounded-lg border border-line p-3 text-sm text-cream" onClick={() => cambiarBackend('firebase')}>
+          Volver a Firebase en este dispositivo
+        </button>
+      </div>
+    );
+  }
 
   const botonBase = 'w-full rounded-lg border p-4 font-medium transition-colors disabled:opacity-60';
 
@@ -95,6 +110,10 @@ export default function MigracionSupabase() {
         onClick={() => ejecutar(async () => { const r = await migrarASupabase(user.uid, esAdmin, setMensaje, user.email); setResumen(r); setMensaje('Listo: datos copiados y verificados.'); })}>
         3. Copiar mis datos a Supabase
       </motion.button>
+
+      <button type="button" disabled={!correoSupabase} className="w-full rounded-lg border border-line p-3 text-sm text-cream disabled:opacity-50" onClick={() => cambiarBackend('supabase')}>
+        4. Usar Supabase en este dispositivo
+      </button>
 
       {mensaje && <p className="text-xs text-cream/80">{mensaje}</p>}
       {error && <p className="text-xs text-coral">{error}</p>}

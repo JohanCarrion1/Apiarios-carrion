@@ -5,7 +5,6 @@ import {
   createUserWithEmailAndPassword,
   signInWithPopup,
   signOut,
-  onAuthStateChanged
 } from 'firebase/auth';
 import { auth, googleProvider, twitterProvider, translateFirebaseError, translateTwitterError, isFirebaseAvailable } from '../lib/firebase';
 import { getCurrentUserId, migrateOldData } from '../utils/storage';
@@ -14,6 +13,19 @@ import { isAllowedAdmin } from '../lib/adminSession';
 import { setupAdminAccess } from '../lib/adminAccess';
 import { ensureUserProfile } from '../services/profileService';
 import { enableFirestoreSync, getHydrationPromise } from '../services/firestoreSync';
+import { USA_SUPABASE } from '../lib/backend';
+import { loginSupabaseGoogle, loginSupabaseCorreo, registrarSupabaseCorreo, cerrarSesionSupabase } from '../lib/supabaseCliente';
+
+const errorSupabase = (e: unknown): string => {
+  const m = e instanceof Error ? e.message : '';
+  if (/invalid login credentials/i.test(m)) return 'Correo o contraseña incorrectos';
+  if (/already registered|already been registered/i.test(m)) return 'Este email ya está registrado';
+  if (/password should be at least/i.test(m)) return 'La contraseña debe tener al menos 6 caracteres';
+  if (/email not confirmed/i.test(m)) return 'Falta confirmar tu correo';
+  if (/invalid/i.test(m) && /email/i.test(m)) return 'Email no válido';
+  if (/network|fetch/i.test(m)) return 'Error de conexión. Verifica tu internet';
+  return m || 'Error de autenticación. Intenta de nuevo';
+};
 
 interface AuthContextType {
   user: User | null;
@@ -45,7 +57,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return;
     }
 
-    const unsubscribe = onAuthStateChanged(auth, (user) => {
+    const unsubscribe = (auth as unknown as { onAuthStateChanged: (cb: (u: User | null) => void) => () => void }).onAuthStateChanged((user) => {
       if (import.meta.env.DEV) console.log('🔐 [AUTH] onAuthStateChanged disparado:', user ? user.uid : 'null');
       if (import.meta.env.DEV) console.log('🔐 [AUTH] Actualizando estado user...');
       setUser(user);
@@ -88,6 +100,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = async (email: string, password: string) => {
     if (import.meta.env.DEV) console.log('🟡 [AUTH] login() iniciado');
+    if (USA_SUPABASE) {
+      try {
+        setError(null);
+        await loginSupabaseCorreo(email, password);
+        return;
+      } catch (e) {
+        const m = errorSupabase(e);
+        setError(m);
+        throw new Error(m);
+      }
+    }
     if (!auth) {
       const errorMsg = 'Firebase no está configurado. Por favor configura las variables de entorno.';
       setError(errorMsg);
@@ -107,6 +130,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const register = async (email: string, password: string) => {
+    if (USA_SUPABASE) {
+      try {
+        setError(null);
+        await registrarSupabaseCorreo(email, password);
+        return;
+      } catch (e) {
+        const m = errorSupabase(e);
+        setError(m);
+        throw new Error(m);
+      }
+    }
     if (!auth) {
       const errorMsg = 'Firebase no está configurado. Por favor configura las variables de entorno.';
       setError(errorMsg);
@@ -123,6 +157,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const loginWithGoogle = async () => {
+    if (USA_SUPABASE) {
+      try {
+        setError(null);
+        await loginSupabaseGoogle();
+        return;
+      } catch (e) {
+        const m = errorSupabase(e);
+        setError(m);
+        throw new Error(m);
+      }
+    }
     if (!auth || !googleProvider) {
       const errorMsg = 'Firebase no está configurado. Por favor configura las variables de entorno.';
       setError(errorMsg);
@@ -145,6 +190,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const loginWithTwitter = async () => {
+    if (USA_SUPABASE) {
+      const m = 'El inicio con X no está disponible en este modo';
+      setError(m);
+      throw new Error(m);
+    }
     if (!auth || !twitterProvider) {
       const errorMsg = 'Firebase no está configurado. Por favor configura las variables de entorno.';
       setError(errorMsg);
@@ -164,6 +214,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const logout = async () => {
+    if (USA_SUPABASE) {
+      const uid = user?.uid;
+      await cerrarSesionSupabase();
+      if (uid) clearAllLastViews(uid);
+      return;
+    }
     if (!auth) {
       const errorMsg = 'Firebase no está configurado.';
       setError(errorMsg);

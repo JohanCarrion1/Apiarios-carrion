@@ -15,6 +15,8 @@ import {
   serverTimestamp,
 } from 'firebase/firestore';
 import { db, auth, isFirebaseAvailable } from '../lib/firebase';
+import { USA_SUPABASE } from '../lib/backend';
+import * as sb from './supabaseRemote';
 import {
   setSyncHandler,
   SYNC_ENTITIES,
@@ -86,6 +88,7 @@ const USER_DOC_ENTITIES = new Set(['settings', 'harvestUnit', 'annualGoal', 'bas
 const suffixFor = (userId: string, apiaryId: string): string => `_${userId}_${apiaryId}`;
 
 const canSync = (userId?: string): boolean => {
+  if (USA_SUPABASE) return !!(auth?.currentUser && userId && userId !== 'anonymous');
   if (!isFirebaseAvailable() || !db) return false;
   if (!auth?.currentUser) return false;
   return !!(userId && userId !== 'anonymous');
@@ -153,6 +156,11 @@ const upsertApiaryEntity = async (
 ): Promise<void> => {
   if (!canSync(userId)) return;
   try {
+    if (USA_SUPABASE) {
+      await sb.sbGuardarEntidad(userId, apiaryId, entity, sinUndefined(items) as unknown[]);
+      limpiarPendiente(userId, apiaryId, entity);
+      return;
+    }
     await setDoc(entityDoc(apiaryId, entity), {
       userId,
       apiaryId,
@@ -168,6 +176,11 @@ const upsertApiaryEntity = async (
 };
 
 const deleteApiaryEntities = async (apiaryId: string): Promise<void> => {
+  if (USA_SUPABASE) {
+    const uid = auth?.currentUser?.uid;
+    if (uid) await sb.sbBorrarEntidadesApiario(uid, apiaryId).catch(() => undefined);
+    return;
+  }
   if (!db) return;
 
   const batch = writeBatch(db);
@@ -189,6 +202,14 @@ export const updateColonyStatus = async (
   hasQueen?: boolean,
   field: string = 'status'
 ): Promise<void> => {
+  if (USA_SUPABASE) {
+    if (!canSync(userId)) return;
+    const parche: Record<string, unknown> = { [field]: status };
+    if (hasQueen !== undefined) parche.hasQueen = hasQueen;
+    const ok = await sb.sbParchearItem(userId, apiaryId, entity, hiveId, parche);
+    if (!ok) console.warn(`[SUPABASE] ${hiveId} no está en ${entity} de ${apiaryId}; el estado viajará en el próximo volcado.`);
+    return;
+  }
   if (!canSync(userId) || !db) return;
   const ref = entityDoc(apiaryId, entity);
   const snap = await getDoc(ref);
@@ -213,6 +234,21 @@ export const updateColonyStatus = async (
 const reconcileUserApiaries = async (userId: string, list: any[]): Promise<void> => {
   if (!canSync(userId)) return;
   const items = Array.isArray(list) ? list : [];
+  if (USA_SUPABASE) {
+    await sb.sbGuardarApiarios(userId, items);
+    const remotos = await sb.sbListarApiarios(userId);
+    const ids = items.map((a) => a && a.id).filter(Boolean);
+    await Promise.all(
+      remotos
+        .map((a) => String(a.id))
+        .filter((id) => !ids.includes(id))
+        .map(async (id) => {
+          await sb.sbBorrarApiario(userId, id).catch(() => undefined);
+          await sb.sbBorrarEntidadesApiario(userId, id).catch(() => undefined);
+        })
+    );
+    return;
+  }
 
   const batch = writeBatch(db!);
   let pending = 0;
@@ -248,6 +284,10 @@ const updateUserDataDoc = async (
   partial: Record<string, unknown>
 ): Promise<void> => {
   if (!canSync(userId)) return;
+  if (USA_SUPABASE) {
+    await sb.sbGuardarUserData(userId, sinUndefined(partial) as Record<string, unknown>);
+    return;
+  }
   await setDoc(
     doc(db!, USER_DATA_COLLECTION, userId),
     { userId, ...sinUndefined(partial), updatedAt: serverTimestamp() },
@@ -286,7 +326,8 @@ export const handleSyncEvent = async (evt: StoreSyncEvent): Promise<void> => {
   if ((APIARY_ENTITIES as readonly string[]).includes(ent)) {
     if (removed) {
       try {
-        await deleteDoc(entityDoc(apiaryId, ent));
+        if (USA_SUPABASE) await sb.sbBorrarEntidad(userId, apiaryId, ent);
+        else await deleteDoc(entityDoc(apiaryId, ent));
       } catch {
       }
     } else {
@@ -300,8 +341,9 @@ export const hydrateEntity = async (
   apiaryId: string,
   entity: ApiaryEntity
 ): Promise<void> => {
-  const snap = await getDoc(entityDoc(apiaryId, entity));
-  const remote = snap.data();
+  const remote = USA_SUPABASE
+    ? { items: await sb.sbLeerEntidad(userId, apiaryId, entity) }
+    : (await getDoc(entityDoc(apiaryId, entity))).data();
 
   if (hayPendiente(userId, apiaryId, entity)) {
     const local = loadFromLocal(entity, userId, apiaryId);
@@ -496,11 +538,15 @@ const applyUserFields = (userId: string): Promise<void> => {
     const etiquetaPerf = `[PERF] userData (${userId})`;
     console.time(etiquetaPerf);
     try {
-      const snap = await getDoc(doc(db!, USER_DATA_COLLECTION, userId));
-      await hydrateUserFields(
-        userId,
-        snap.exists() ? (snap.data() as Record<string, unknown>) : undefined
-      );
+      if (USA_SUPABASE) {
+        await hydrateUserFields(userId, await sb.sbLeerUserData(userId));
+      } else {
+        const snap = await getDoc(doc(db!, USER_DATA_COLLECTION, userId));
+        await hydrateUserFields(
+          userId,
+          snap.exists() ? (snap.data() as Record<string, unknown>) : undefined
+        );
+      }
     } finally {
       console.timeEnd(etiquetaPerf);
     }
@@ -541,18 +587,20 @@ const hydrateUserData = async (userId: string, opts: { force?: boolean } = {}): 
     const localApiaries = (loadApiaries(userId) as any[]).filter((a) => a && a.id);
     const localIds = Array.from(new Set(localApiaries.map((a) => String(a.id))));
 
-    const [, , remoteSnap] = await Promise.all([
+    const [, , remoteApiariosLista] = await Promise.all([
 
       getUserFieldsPromise(userId),
 
       hydrateProducts().catch(() => undefined),
-      getDocs(query(collection(db!, APIARIOS_COLLECTION), where('userId', '==', userId))),
+      USA_SUPABASE
+        ? sb.sbListarApiarios(userId)
+        : getDocs(query(collection(db!, APIARIOS_COLLECTION), where('userId', '==', userId))).then((snap) =>
+            snap.docs.map((d) => d.data() as any)
+          ),
       Promise.all(localIds.map((apiaryId) => hydrateApiaryEntities(userId, apiaryId))),
     ]);
 
-    const remoteApiaries = remoteSnap.docs
-      .map((d) => d.data() as any)
-      .filter((a) => a && a.id);
+    const remoteApiaries = (remoteApiariosLista as any[]).filter((a) => a && a.id);
     const remoteIds = new Set(remoteApiaries.map((a: any) => a.id));
     const onlyLocal = localApiaries.filter((a: any) => !remoteIds.has(a.id));
 
@@ -680,6 +728,7 @@ export interface AdminUserSummary {
 }
 
 export const fetchAllColoniesSummary = async (): Promise<AdminUserSummary[]> => {
+  if (USA_SUPABASE) return [];
   if (!canSync(auth?.currentUser?.uid)) return [];
   const apiariesSnap = await getDocs(collection(db!, APIARIOS_COLLECTION));
   const apiaries = apiariesSnap.docs.map((d) => d.data() as any).filter((a) => a && a.id);
@@ -895,10 +944,26 @@ const desactivarTiempoReal = (): void => {
 };
 
 const activarTiempoReal = (userId: string): void => {
-  if (!canSync(userId) || !db) return;
+  if (!canSync(userId)) return;
+  if (!USA_SUPABASE && !db) return;
   if (realtimeUserId === userId) return;
   desactivarTiempoReal();
   realtimeUserId = userId;
+  if (USA_SUPABASE) {
+    realtimeUnsubs.push(
+      sb.sbEscuchar(userId, {
+        onEntidad: (apiaryId, entity, items) => {
+          if ((APIARY_ENTITIES as readonly string[]).includes(entity)) {
+            aplicarEntidadRemota(userId, apiaryId, entity as ApiaryEntity, items);
+          }
+        },
+        onApiarios: () => {
+          void hydrateUserData(userId).catch(() => undefined);
+        },
+      })
+    );
+    return;
+  }
   realtimeUnsubs.push(
     onSnapshot(
       query(collection(db!, APIARIOS_COLLECTION), where('userId', '==', userId)),

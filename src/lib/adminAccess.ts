@@ -11,6 +11,7 @@ import {
   type FirestoreError,
 } from 'firebase/firestore';
 import { db } from './firebase';
+import { USA_SUPABASE } from './backend';
 import { ADMIN_EMAILS, OWNER_EMAIL, DEFAULT_OWNER_EMAIL } from '../config';
 
 export const ADMINS_COLLECTION = 'config';
@@ -144,6 +145,18 @@ export function setupAdminAccess(user: AdminUserRef | null): void {
   const userKey = user ? `${user.uid}|${(user.email || '').toLowerCase()}` : '';
   if (boundUserId === userKey) return;
   boundUserId = userKey;
+
+  if (USA_SUPABASE && user && user.email) {
+    const correo = user.email.toLowerCase();
+    emails = [...envSeed];
+    if (correo === DEFAULT_OWNER_EMAIL && !emails.includes(correo)) emails = normalizeEmails([...emails, correo]);
+    ownerEmail = envOwner || DEFAULT_OWNER_EMAIL;
+    status = 'ready';
+    firestoreConfirmed = false;
+    errorMessage = null;
+    emit();
+    return;
+  }
 
   if (!db || !user || !user.email) {
     status = 'loading';
