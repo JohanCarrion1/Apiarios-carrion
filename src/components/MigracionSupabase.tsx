@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { useAuth } from '../context/AuthContext';
 import { isEmailAdmin } from '../lib/adminAccess';
-import { supabase, supabaseConfigurado, loginSupabaseGoogle, loginSupabaseCorreo, registrarSupabaseCorreo } from '../lib/supabaseCliente';
+import { supabase, supabaseConfigurado, loginSupabaseGoogle, loginSupabaseCorreo, registrarSupabaseCorreo, cerrarSesionSupabase } from '../lib/supabaseCliente';
 import { descargarRespaldoFirebase, migrarASupabase, type ResumenMigracion } from '../services/migrarASupabase';
 
 export default function MigracionSupabase() {
@@ -53,7 +53,12 @@ export default function MigracionSupabase() {
       </motion.button>
 
       {correoSupabase ? (
-        <p className="text-xs text-sage">2. Conectado a Supabase como {correoSupabase}</p>
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-xs text-sage">2. Conectado a Supabase como {correoSupabase}</p>
+          <button type="button" className="rounded-lg border border-line px-2 py-1 text-xs text-cream" onClick={() => void cerrarSesionSupabase()}>
+            Desconectar
+          </button>
+        </div>
       ) : (
         <div className="space-y-2">
           <motion.button whileTap={{ scale: 0.98 }} disabled={ocupado} className={`${botonBase} border-line text-cream hover:bg-ink/70`}
@@ -87,7 +92,7 @@ export default function MigracionSupabase() {
       )}
 
       <motion.button whileTap={{ scale: 0.98 }} disabled={ocupado || !correoSupabase} className={`${botonBase} border-sage bg-sage/20 text-sage hover:bg-sage/30`}
-        onClick={() => ejecutar(async () => { const r = await migrarASupabase(user.uid, esAdmin, setMensaje); setResumen(r); setMensaje('Listo: datos copiados y verificados.'); })}>
+        onClick={() => ejecutar(async () => { const r = await migrarASupabase(user.uid, esAdmin, setMensaje, user.email); setResumen(r); setMensaje('Listo: datos copiados y verificados.'); })}>
         3. Copiar mis datos a Supabase
       </motion.button>
 

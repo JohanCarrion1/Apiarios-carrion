@@ -99,12 +99,17 @@ export async function leerDatosFirebase(uid: string, incluirProductos: boolean) 
 export async function migrarASupabase(
   uidFirebase: string,
   esAdmin: boolean,
-  avance: AvanceMigracion
+  avance: AvanceMigracion,
+  correoFirebase?: string | null
 ): Promise<ResumenMigracion> {
   if (!supabase) throw new Error('Supabase no está configurado.');
   const { data: sesion } = await supabase.auth.getSession();
   const uidSupabase = sesion.session?.user.id;
   if (!uidSupabase) throw new Error('Primero conecta tu cuenta con Supabase.');
+  const correoSupabase = sesion.session?.user.email;
+  if (correoFirebase && correoSupabase && correoFirebase.toLowerCase() !== correoSupabase.toLowerCase()) {
+    throw new Error(`Cuentas distintas: en la app estás con ${correoFirebase} pero Supabase está conectado como ${correoSupabase}. Desconecta Supabase y conéctalo con ${correoFirebase}.`);
+  }
 
   avance('Leyendo tus datos de Firebase…');
   const { userData, apiarioData, docs, rellenados } = await leerDatosFirebase(uidFirebase, esAdmin);
