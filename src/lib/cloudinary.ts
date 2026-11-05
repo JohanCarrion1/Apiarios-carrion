@@ -113,7 +113,7 @@ export async function uploadImage(
     if (!uid) throw new Error('Inicia sesión para subir fotos.');
     const u = opciones.unidad ? limpiarSegmento(opciones.unidad) : '';
     const carpeta = [limpiarSegmento(folder), u, fechaLocal()].filter(Boolean).join('/');
-    return subirFotoSupabase(payload, carpeta, uid);
+    return subirFotoSupabase(file, carpeta, uid);
   }
 
   assertConfigured(folder);
