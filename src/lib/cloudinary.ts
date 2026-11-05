@@ -1,4 +1,6 @@
 import { auth } from './firebase';
+import { USA_SUPABASE } from './backend';
+import { subirFotoSupabase, miniaturaSupabase, esUrlFotoSupabase } from './fotosSupabase';
 
 const env = import.meta.env;
 
@@ -106,6 +108,14 @@ export async function uploadImage(
     console.warn('[FOTOS] Compresión omitida, se sube el original:', err);
   }
 
+  if (USA_SUPABASE && folder !== CLOUDINARY_PRODUCTS_FOLDER) {
+    const uid = auth?.currentUser?.uid;
+    if (!uid) throw new Error('Inicia sesión para subir fotos.');
+    const u = opciones.unidad ? limpiarSegmento(opciones.unidad) : '';
+    const carpeta = [limpiarSegmento(folder), u, fechaLocal()].filter(Boolean).join('/');
+    return subirFotoSupabase(payload, carpeta, uid);
+  }
+
   assertConfigured(folder);
 
   const form = new FormData();
@@ -202,6 +212,7 @@ export async function compressImage(file: File, quality: number = 0.9): Promise<
 }
 
 export function getThumbnailUrl(url: string): string {
+  if (esUrlFotoSupabase(url)) return miniaturaSupabase(url);
   if (!url || !/^https?:\/\//.test(url)) return url;
   const optimizada = getOptimizedImageUrl(url);
   const match = optimizada.match(CLOUDINARY_UPLOAD_URL_RE);
