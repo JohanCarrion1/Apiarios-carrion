@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { isEmailAdmin } from '../lib/adminAccess';
 import { supabase, supabaseConfigurado, loginSupabaseGoogle, loginSupabaseCorreo, registrarSupabaseCorreo, cerrarSesionSupabase } from '../lib/supabaseCliente';
 import { USA_SUPABASE, cambiarBackend } from '../lib/backend';
-import { descargarRespaldoFirebase, migrarASupabase, type ResumenMigracion } from '../services/migrarASupabase';
+import { descargarRespaldoFirebase, migrarASupabase, migrarTodosASupabase, type ResumenMigracion } from '../services/migrarASupabase';
 
 export default function MigracionSupabase() {
   const { user } = useAuth();
@@ -111,6 +111,15 @@ export default function MigracionSupabase() {
         3. Copiar mis datos a Supabase
       </motion.button>
 
+      {esAdmin && (
+        <motion.button whileTap={{ scale: 0.98 }} disabled={ocupado || !correoSupabase} className={`${botonBase} border-sage bg-sage/20 text-sage hover:bg-sage/30`}
+          onClick={() => ejecutar(async () => {
+            const r = await migrarTodosASupabase(user.uid, user.email as string, setMensaje);
+            setMensaje(`Listo: ${r.copiados.map((c) => `${c.correo} (${c.userData} ajustes, ${c.apiarioData} listas, ${c.docs} docs)`).join(' · ')}${r.sinCuenta.length ? `. Sin cuenta en Supabase todavía: ${r.sinCuenta.join(', ')}` : ''}`);
+          })}>
+          Migrar TODO (todas las cuentas, incluida la demo)
+        </motion.button>
+      )}
       <button type="button" disabled={!correoSupabase} className="w-full rounded-lg border border-line p-3 text-sm text-cream disabled:opacity-50" onClick={() => cambiarBackend('supabase')}>
         4. Usar Supabase en este dispositivo
       </button>
