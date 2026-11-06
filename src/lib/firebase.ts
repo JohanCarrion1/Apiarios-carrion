@@ -1,77 +1,16 @@
-import { initializeApp, FirebaseApp } from 'firebase/app';
-import { getAuth, GoogleAuthProvider, TwitterAuthProvider, Auth } from 'firebase/auth';
-import {
-  getFirestore,
-  initializeFirestore,
-  persistentLocalCache,
-  persistentMultipleTabManager,
-  Firestore,
-} from 'firebase/firestore';
-import { getStorage, FirebaseStorage } from 'firebase/storage';
+import type { FirebaseApp } from 'firebase/app';
+import type { Auth, GoogleAuthProvider, TwitterAuthProvider } from 'firebase/auth';
+import type { Firestore } from 'firebase/firestore';
+import type { FirebaseStorage } from 'firebase/storage';
 import { USA_SUPABASE } from './backend';
 import { authCompat } from './authSupabaseShim';
 
-const checkFirebaseConfig = () => {
-  const requiredVars = [
-    'VITE_FIREBASE_API_KEY',
-    'VITE_FIREBASE_AUTH_DOMAIN',
-    'VITE_FIREBASE_PROJECT_ID',
-    'VITE_FIREBASE_APP_ID'
-  ];
-
-  const missingVars = requiredVars.filter(varName => !import.meta.env[varName]);
-
-  if (missingVars.length > 0) {
-    console.error('❌ [FIREBASE] Variables de entorno faltantes:', missingVars);
-    console.error('❌ [FIREBASE] Por favor configura las variables de Firebase en el archivo .env');
-    console.error('❌ [FIREBASE] Consulta la sección «Variables de entorno» del README para ver las variables requeridas');
-    return false;
-  }
-
-  return true;
-};
-
-const firebaseConfig = {
-  apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
-  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
-  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
-  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
-  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
-  appId: import.meta.env.VITE_FIREBASE_APP_ID,
-};
-
-let app: FirebaseApp | null = null;
-let auth: Auth | null = null;
-let db: Firestore | null = null;
-let storage: FirebaseStorage | null = null;
-let googleProvider: GoogleAuthProvider | null = null;
-let twitterProvider: TwitterAuthProvider | null = null;
-
-if (checkFirebaseConfig()) {
-  try {
-    if (import.meta.env.DEV) console.log('✅ [FIREBASE] Inicializando Firebase...');
-    app = initializeApp(firebaseConfig);
-    auth = getAuth(app);
-
-    try {
-      db = initializeFirestore(app, {
-        localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
-      });
-    } catch (error) {
-      console.warn('⚠️ [FIRESTORE] Caché persistente no disponible; se usa caché en memoria', error);
-      db = getFirestore(app);
-    }
-    storage = getStorage(app);
-    googleProvider = new GoogleAuthProvider();
-    twitterProvider = new TwitterAuthProvider();
-    if (import.meta.env.DEV) console.log('✅ [FIREBASE] Firebase inicializado correctamente');
-  } catch (error) {
-    console.error('❌ [FIREBASE] Error al inicializar Firebase:', error);
-  }
-} else {
-  if (import.meta.env.DEV) console.warn('⚠️ [FIREBASE] Firebase no se inicializó debido a configuración faltante');
-  if (import.meta.env.DEV) console.warn('⚠️ [FIREBASE] La aplicación funcionará en modo limitado sin autenticación');
-}
+const app: FirebaseApp | null = null;
+const auth: Auth | null = null;
+const db: Firestore | null = null;
+const storage: FirebaseStorage | null = null;
+const googleProvider: GoogleAuthProvider | null = null;
+const twitterProvider: TwitterAuthProvider | null = null;
 
 const authActivo: Auth | null = USA_SUPABASE ? (authCompat as unknown as Auth) : auth;
 

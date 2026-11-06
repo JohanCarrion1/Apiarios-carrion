@@ -1,4 +1,4 @@
-import { datosDelToken, firestoreAdmin, env } from './_mercadopago.js';
+import { datosDelToken, rpcServidor, env } from './_mercadopago.js';
 
 const MODELOS = ['gemini-3.6-flash', 'gemini-3.8-flash', 'gemini-3.5-flash-lite'];
 
@@ -134,11 +134,8 @@ async function esAdministrador(email) {
   if (email === DUENO_POR_DEFECTO) return true;
   if (['ADMIN_EMAILS', 'VITE_ADMIN_EMAILS', 'VITE_OWNER_EMAILS'].some((k) => listaEnv(k).includes(email))) return true;
   try {
-    const admin = await firestoreAdmin();
-    if (!admin) return false;
-    const snap = await admin.db.collection('config').doc('admins').get();
-    const emails = snap.exists ? snap.data().emails : [];
-    return Array.isArray(emails) && emails.map((e) => String(e).toLowerCase()).includes(email);
+    const r = await rpcServidor('srv_es_admin', { p_email: email });
+    return r.configurado && r.valor === true;
   } catch {
     return false;
   }
@@ -150,26 +147,13 @@ const MAX_TURNOS = 60;
 const MAX_BYTES = 8 * 1024 * 1024;
 
 async function consumirCupo(uid) {
-  const admin = await firestoreAdmin();
-  if (!admin) return true;
-
-  const ref = admin.db.collection('aiUsage').doc(uid);
-  const ahora = Date.now();
-
-  return admin.db.runTransaction(async (tx) => {
-    const snap = await tx.get(ref);
-    const d = snap.exists ? snap.data() : {};
-    const minuto = d.minuto && ahora - d.minuto.inicio.toMillis() < 60000
-      ? { inicio: d.minuto.inicio, n: (d.minuto.n || 0) + 1 }
-      : { inicio: admin.FieldValue.serverTimestamp(), n: 1 };
-    const dia = d.dia && ahora - d.dia.inicio.toMillis() < 86400000
-      ? { inicio: d.dia.inicio, n: (d.dia.n || 0) + 1 }
-      : { inicio: admin.FieldValue.serverTimestamp(), n: 1 };
-
-    if (minuto.n > MAX_POR_MINUTO || dia.n > MAX_POR_DIA) return false;
-    tx.set(ref, { minuto, dia }, { merge: true });
+  try {
+    const r = await rpcServidor('srv_consumir_cupo', { p_uid: uid, p_max_min: MAX_POR_MINUTO, p_max_dia: MAX_POR_DIA });
+    return r.configurado ? r.valor === true : true;
+  } catch (e) {
+    console.error('[IA] No se pudo comprobar el cupo:', e?.message);
     return true;
-  });
+  }
 }
 
 const convieneRotar = (status, data) => {

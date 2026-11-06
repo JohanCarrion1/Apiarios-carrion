@@ -48,6 +48,7 @@ export function normalizeProductImageUrl(url: string | null | undefined): string
   if (raw.startsWith('data:')) return raw;
   if (raw.startsWith('/')) return raw;
   if (isFirebaseStorageUrl(raw)) return raw;
+  if (esUrlFotoSupabase(raw)) return raw;
   if (isCloudinaryDeliveryUrl(raw)) return getOptimizedImageUrl(raw);
   if (!/^https?:\/\//i.test(raw)) return '';
   console.warn(
@@ -108,7 +109,7 @@ export async function uploadImage(
     console.warn('[FOTOS] Compresión omitida, se sube el original:', err);
   }
 
-  if (USA_SUPABASE && folder !== CLOUDINARY_PRODUCTS_FOLDER) {
+  if (USA_SUPABASE) {
     const uid = auth?.currentUser?.uid;
     if (!uid) throw new Error('Inicia sesión para subir fotos.');
     const u = opciones.unidad ? limpiarSegmento(opciones.unidad) : '';

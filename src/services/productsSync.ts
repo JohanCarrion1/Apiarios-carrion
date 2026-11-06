@@ -1,96 +1,69 @@
-
-
-import { collection, deleteDoc, doc, getDocs, serverTimestamp, setDoc, writeBatch } from 'firebase/firestore';
-import { auth, db, isFirebaseAvailable } from '../lib/firebase';
-import { USA_SUPABASE } from '../lib/backend';
+import { docsIds, docsListar, docBorrar, ErrorDocs } from '../lib/docsSupabase';
+import { supabase, supabaseConfigurado } from '../lib/supabaseCliente';
+import { esUrlFotoSupabase } from '../lib/fotosSupabase';
 import type { StoreProduct } from '../types/store';
 
 export const PRODUCTS_COLLECTION = 'products';
 
-const BATCH_LIMIT = 400;
+const BATCH_LIMIT = 200;
 
-const canRead = (): boolean => isFirebaseAvailable() && !!db;
+const canRead = (): boolean => supabaseConfigurado;
 
-const canWrite = (): boolean => !USA_SUPABASE && canRead() && !!auth?.currentUser;
+const canWrite = async (): Promise<boolean> => {
+  if (!supabase) return false;
+  const { data } = await supabase.auth.getSession();
+  return !!data.session;
+};
 
 export async function pullProductsFromFirestore(): Promise<StoreProduct[] | null> {
   if (!canRead()) return null;
-  const snap = await getDocs(collection(db!, PRODUCTS_COLLECTION));
-  const list = snap.docs
-    .map((d) => d.data() as StoreProduct)
-    .filter((p): p is StoreProduct => Boolean(p) && typeof p.id === 'string' && p.id.length > 0);
-  return list.length > 0 ? list : null;
+  const lista = (await docsListar<StoreProduct>(PRODUCTS_COLLECTION))
+    .filter((p): p is StoreProduct & { id: string } => Boolean(p) && typeof p.id === 'string' && p.id.length > 0);
+  return lista.length > 0 ? lista : null;
 }
 
 export async function pushProductsToFirestore(products: StoreProduct[]): Promise<number> {
-  if (!canWrite()) {
-    console.warn(
-      '[PRODUCTS SYNC] Sin sesión, no se sube el catálogo a Firestore (se queda solo en la caché local).'
-    );
+  if (!(await canWrite())) {
+    console.warn('[PRODUCTS SYNC] Sin sesión, no se sube el catálogo (se queda solo en la caché local).');
     return 0;
   }
-
   const validos = products
     .filter((p) => p && typeof p.id === 'string' && p.id.length > 0)
     .map((p) => JSON.parse(JSON.stringify(p)) as StoreProduct);
   if (validos.length === 0) return 0;
 
   for (let i = 0; i < validos.length; i += BATCH_LIMIT) {
-    const trozo = validos.slice(i, i + BATCH_LIMIT);
-    try {
-      const batch = writeBatch(db!);
-      for (const p of trozo) {
-        batch.set(doc(db!, PRODUCTS_COLLECTION, p.id), { ...p, updatedAt: serverTimestamp() }, { merge: true });
-      }
-      await batch.commit();
-    } catch (error) {
-      const code = (error as { code?: string })?.code;
-      if (code === 'permission-denied' || code === 'unauthenticated' || code === 'unavailable') throw error;
-      console.error('[PRODUCTS SYNC] Batch rechazado, reintentando producto por producto:', error);
-      let primerError: unknown = null;
-      let subidos = 0;
-      for (const p of trozo) {
-        try {
-          await setDoc(doc(db!, PRODUCTS_COLLECTION, p.id), { ...p, updatedAt: serverTimestamp() }, { merge: true });
-          subidos++;
-        } catch (e) {
-          console.error('[PRODUCTS SYNC] Producto rechazado:', p.id, p.nombre, e);
-          if (!primerError) primerError = Object.assign(e as object, { productoRechazado: p.nombre });
-        }
-      }
-      if (primerError) throw primerError;
-      if (subidos === 0) throw error;
+    const filas = validos.slice(i, i + BATCH_LIMIT).map((p) => ({
+      collection: PRODUCTS_COLLECTION,
+      id: p.id,
+      user_id: null,
+      data: { ...p, updatedAt: new Date().toISOString() },
+    }));
+    const { error } = await supabase!.from('app_docs').upsert(filas, { onConflict: 'collection,id' });
+    if (error) {
+      throw new ErrorDocs(error.message, error.code === '42501' || /row-level security/i.test(error.message) ? 'permission-denied' : error.code || 'error');
     }
   }
   return validos.length;
 }
 
 export async function deleteProductFromFirestore(id: string): Promise<void> {
-  if (!canWrite() || !id) return;
-  await deleteDoc(doc(db!, PRODUCTS_COLLECTION, id));
+  if (!(await canWrite()) || !id) return;
+  await docBorrar(PRODUCTS_COLLECTION, id);
 }
 
 export async function listarHuerfanosFirestore(currentIds: string[]): Promise<{ id: string; nombre: string }[]> {
-  if (!canWrite()) return [];
-  const snap = await getDocs(collection(db!, PRODUCTS_COLLECTION));
+  if (!(await canWrite())) return [];
   const keep = new Set(currentIds);
-  return snap.docs
-    .filter((d) => !keep.has(d.id))
-    .map((d) => ({ id: d.id, nombre: String((d.data() as { nombre?: string }).nombre || d.id) }));
+  const todos = await docsListar<{ nombre?: string }>(PRODUCTS_COLLECTION);
+  return todos.filter((d) => !keep.has(d.id)).map((d) => ({ id: d.id, nombre: String(d.nombre || d.id) }));
 }
 
 export async function pruneProductsFromFirestore(currentIds: string[]): Promise<number> {
-  if (!canWrite()) return 0;
-  const snap = await getDocs(collection(db!, PRODUCTS_COLLECTION));
+  if (!(await canWrite())) return 0;
   const keep = new Set(currentIds);
-  const sobrantes = snap.docs.map((d) => d.id).filter((id) => !keep.has(id));
-  for (let i = 0; i < sobrantes.length; i += BATCH_LIMIT) {
-    const batch = writeBatch(db!);
-    for (const id of sobrantes.slice(i, i + BATCH_LIMIT)) {
-      batch.delete(doc(db!, PRODUCTS_COLLECTION, id));
-    }
-    await batch.commit();
-  }
+  const sobrantes = (await docsIds(PRODUCTS_COLLECTION)).filter((id) => !keep.has(id));
+  for (const id of sobrantes) await docBorrar(PRODUCTS_COLLECTION, id);
   return sobrantes.length;
 }
 
@@ -98,5 +71,5 @@ export function esImagenProductoValida(url: unknown): url is string {
   if (typeof url !== 'string') return false;
   const u = url.trim();
   if (u === '' || u.startsWith('data:')) return true;
-  return /^https?:\/\/res\.cloudinary\.com\//i.test(u);
+  return /^https?:\/\/res\.cloudinary\.com\//i.test(u) || esUrlFotoSupabase(u);
 }

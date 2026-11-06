@@ -1,20 +1,9 @@
 
 
-import { sinUndefined } from './firestoreSafe';
 import { useEffect, useState } from 'react';
-import {
-  collection,
-  doc,
-  setDoc,
-  getDocs,
-  updateDoc,
-  deleteDoc,
-  onSnapshot,
-  serverTimestamp,
-  query,
-  where,
-} from 'firebase/firestore';
-import { db } from './firebase';
+import { sinUndefined } from './firestoreSafe';
+import { ahoraISO, docBorrar, docCrear, docParchear, docsListar, docsSuscribir } from './docsSupabase';
+import { supabaseConfigurado } from './supabaseCliente';
 import type {
   ContratoPolinizacion,
   PolinizacionEstado,
@@ -68,15 +57,13 @@ function buildData(input: PolinizacionInput, userId: string): Omit<ContratoPolin
 }
 
 export async function nextPolinizacionId(userId: string): Promise<string> {
-  if (!db) return 'POL-001';
-  const snap = await getDocs(
-    query(collection(db, POLINIZACION_COLLECTION), where('userId', '==', userId))
-  );
+  if (!supabaseConfigurado) return 'POL-001';
+  const lista = await docsListar(POLINIZACION_COLLECTION, userId);
   let max = 0;
-  snap.forEach((s) => {
+  for (const s of lista) {
     const m = /^POL-(\d+)$/.exec(s.id);
     if (m) max = Math.max(max, Number(m[1]));
-  });
+  }
   return `POL-${String(max + 1).padStart(3, '0')}`;
 }
 
@@ -85,30 +72,28 @@ export async function savePolinizacion(
   input: PolinizacionInput,
   id?: string
 ): Promise<ContratoPolinizacion> {
-  if (!db) throw new Error('Firestore no está disponible.');
-  const finalId = id || (await nextPolinizacionId(userId));
   const data = buildData(input, userId);
-  const ref = doc(db, POLINIZACION_COLLECTION, finalId);
-  console.log('[POLINIZACION] Guardando contrato:', JSON.stringify({ id: finalId, ...data }, null, 2));
   if (id) {
-    await updateDoc(ref, { ...sinUndefined(data), id: finalId, updatedAt: serverTimestamp() });
-  } else {
-    await setDoc(ref, { id: finalId, ...sinUndefined(data), createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+    await docParchear(POLINIZACION_COLLECTION, id, { ...sinUndefined(data), id } as Record<string, unknown>);
+    return { id, ...data, saved: true };
   }
-  return { id: finalId, ...data, saved: true };
+  let finalId = await nextPolinizacionId(userId);
+  for (let i = 0; i < 6; i += 1) {
+    const ahora = ahoraISO();
+    if (await docCrear(POLINIZACION_COLLECTION, finalId, userId, { id: finalId, ...sinUndefined(data), createdAt: ahora, updatedAt: ahora })) {
+      return { id: finalId, ...data, saved: true };
+    }
+    finalId = `POL-${String(Number(finalId.slice(4)) + 1).padStart(3, '0')}`;
+  }
+  throw new Error('No se pudo asignar un número libre al contrato. Intenta de nuevo.');
 }
 
 export async function updatePolinizacionEstado(id: string, estado: PolinizacionEstado): Promise<void> {
-  if (!db) return;
-  await updateDoc(doc(db, POLINIZACION_COLLECTION, id), {
-    estado,
-    updatedAt: serverTimestamp(),
-  });
+  await docParchear(POLINIZACION_COLLECTION, id, { estado });
 }
 
 export async function deletePolinizacion(id: string): Promise<void> {
-  if (!db) return;
-  await deleteDoc(doc(db, POLINIZACION_COLLECTION, id));
+  await docBorrar(POLINIZACION_COLLECTION, id);
 }
 
 export function usePolinizacion(
@@ -119,9 +104,9 @@ export function usePolinizacion(
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!db) {
+    if (!supabaseConfigurado) {
       setLoading(false);
-      setError('Firestore no está disponible.');
+      setError('Supabase no está disponible.');
       return;
     }
     if (!userId) {
@@ -130,29 +115,26 @@ export function usePolinizacion(
       setError(null);
       return;
     }
-    const unsub = onSnapshot(
-      query(collection(db, POLINIZACION_COLLECTION), where('userId', '==', userId)),
-      (snap) => {
-        const list: ContratoPolinizacion[] = [];
-        snap.forEach((d) => {
-          const data = d.data() as Partial<ContratoPolinizacion>;
-
-          const id = d.id || data.id;
-          if (!id || !data.cliente || typeof data.cliente.nombre !== 'string') return;
-          list.push({ ...(data as ContratoPolinizacion), id, saved: true });
-        });
-        list.sort((a, b) => (a.id < b.id ? -1 : 1));
-        setContratos(list);
+    return docsSuscribir<Partial<ContratoPolinizacion>>(
+      POLINIZACION_COLLECTION,
+      userId,
+      (lista) => {
+        const out: ContratoPolinizacion[] = [];
+        for (const data of lista) {
+          if (!data.cliente || typeof data.cliente.nombre !== 'string') continue;
+          out.push({ ...(data as ContratoPolinizacion), id: data.id, saved: true });
+        }
+        out.sort((a, b) => (a.id < b.id ? -1 : 1));
+        setContratos(out);
         setLoading(false);
         setError(null);
       },
       (err) => {
         console.error('[POLINIZACION] Error escuchando:', err);
         setLoading(false);
-        setError((err as Error)?.message || String(err));
+        setError(err.message);
       }
     );
-    return unsub;
   }, [userId]);
 
   return { contratos, loading, error };

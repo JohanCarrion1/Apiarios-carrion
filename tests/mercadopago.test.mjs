@@ -5,22 +5,13 @@ import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 
 process.env.MP_ACCESS_TOKEN = 'TEST-123';
-process.env.VITE_FIREBASE_API_KEY = 'k';
-process.env.VITE_FIREBASE_PROJECT_ID = 'proj';
+process.env.VITE_SUPABASE_URL = 'https://sb.test';
+process.env.VITE_SUPABASE_PUBLISHABLE_KEY = 'pk';
 process.env.SITE_URL = 'https://tienda.test';
 
 const M = await import('../api/_mercadopago.js');
 const crear = (await import('../api/mp-crear-preferencia.js')).default;
 const webhook = (await import('../api/mp-webhook.js')).default;
-
-const fs = (o) => ({
-  fields: Object.fromEntries(
-    Object.entries(o).map(([k, v]) => [
-      k,
-      typeof v === 'string' ? { stringValue: v } : typeof v === 'boolean' ? { booleanValue: v } : Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v },
-    ])
-  ),
-});
 
 function resFalsa() {
   const r = { code: 0, body: undefined, headers: {} };
@@ -36,20 +27,17 @@ function instalarFetch({ pedido, productos, mpOk = true, pago } = {}) {
   globalThis.fetch = async (url, init = {}) => {
     llamadas.push({ url: String(url), init });
     const u = String(url);
-    if (u.includes('accounts:lookup')) return new Response(JSON.stringify({ users: [{ localId: 'uid-a' }] }), { status: 200 });
-    if (u.includes('/documents/pedidos/')) {
-      if (!pedido) return new Response('{}', { status: 404 });
-      return new Response(JSON.stringify({ fields: {
-        ...fs({ clienteUid: pedido.clienteUid, metodoPago: pedido.metodoPago, estado: pedido.estado, total: pedido.total, clienteEmail: 'a@a.com' }).fields,
-        cliente: { mapValue: fs({ nombre: 'Ana', telefono: '+51 999 888 777' }) },
-        productos: { arrayValue: { values: pedido.productos.map((p) => ({ mapValue: fs(p) })) } },
-      } }), { status: 200 });
+    if (u.includes('/auth/v1/user')) return new Response(JSON.stringify({ id: 'uid-a', email: 'a@a.com', email_confirmed_at: 'x' }), { status: 200 });
+    if (u.includes('collection=eq.pedidos')) {
+      if (!pedido) return new Response('[]', { status: 200 });
+      return new Response(JSON.stringify([{ data: { ...pedido, clienteEmail: 'a@a.com', cliente: { nombre: 'Ana', telefono: '+51 999 888 777' } } }]), { status: 200 });
     }
-    if (u.includes('/documents/products/')) {
-      const id = decodeURIComponent(u.split('/products/')[1]);
+    if (u.includes('collection=eq.products')) {
+      const id = decodeURIComponent(u.split('&id=eq.')[1].split('&')[0]);
       const p = productos?.[id];
-      return p ? new Response(JSON.stringify(fs(p)), { status: 200 }) : new Response('{}', { status: 404 });
+      return new Response(JSON.stringify(p ? [{ data: p }] : []), { status: 200 });
     }
+    if (u.includes('/rpc/srv_confirmar_pago')) return new Response(JSON.stringify('pagado'), { status: 200 });
     if (u.includes('/checkout/preferences')) {
       return mpOk
         ? new Response(JSON.stringify({ id: 'pref1', init_point: 'https://mp/real', sandbox_init_point: 'https://mp/sandbox' }), { status: 201 })
@@ -67,13 +55,6 @@ const pedidoBase = (over = {}) => ({
 });
 const catalogo = { miel: { nombre: 'Miel', precio: 25, unidad: 'kg', activo: true } };
 const req = (over = {}) => ({ method: 'POST', headers: { authorization: 'Bearer tok' }, body: { pedido: 'PED-001' }, query: {}, ...over });
-
-test('valorFirestore convierte los tipos de la API REST', () => {
-  assert.equal(M.valorFirestore({ integerValue: '7' }), 7);
-  assert.equal(M.valorFirestore({ doubleValue: 2.5 }), 2.5);
-  assert.deepEqual(M.valorFirestore({ arrayValue: { values: [{ stringValue: 'x' }] } }), ['x']);
-  assert.deepEqual(M.documentoFirestore({ fields: { a: { mapValue: { fields: { b: { booleanValue: true } } } } } }), { a: { b: true } });
-});
 
 test('firmaValida acepta la firma correcta y rechaza la manipulada', () => {
   const secret = 's3cret';
@@ -139,13 +120,13 @@ test('no deja pagar el pedido de otra persona ni uno ya pagado', async () => {
 });
 
 test('rechaza productos por consultar, inactivos o con cantidad inválida', async () => {
-  await assert.rejects(M.itemsDesdeCatalogo([{ id: 'x', cantidad: 1 }], async () => new Response(JSON.stringify(fs({ nombre: 'X', precio: 0, consultarPrecio: true })), { status: 200 })), /consultar/);
-  await assert.rejects(M.itemsDesdeCatalogo([{ id: 'x', cantidad: 1 }], async () => new Response(JSON.stringify(fs({ nombre: 'X', precio: 5, activo: false })), { status: 200 })), /disponible/);
+  await assert.rejects(M.itemsDesdeCatalogo([{ id: 'x', cantidad: 1 }], async () => new Response(JSON.stringify([{ data: { nombre: 'X', precio: 0, consultarPrecio: true } }]), { status: 200 })), /consultar/);
+  await assert.rejects(M.itemsDesdeCatalogo([{ id: 'x', cantidad: 1 }], async () => new Response(JSON.stringify([{ data: { nombre: 'X', precio: 5, activo: false } }]), { status: 200 })), /disponible/);
   await assert.rejects(M.itemsDesdeCatalogo([{ id: 'x', cantidad: 0 }]), /Cantidad/);
 });
 
-test('webhook: sin cuenta de servicio no rompe y responde 200', async () => {
-  delete process.env.FIREBASE_SERVICE_ACCOUNT;
+test('webhook: sin secreto del servidor no rompe y responde 200', async () => {
+  delete process.env.SUPABASE_SERVER_SECRET;
   instalarFetch({ pago: { id: 99, status: 'approved', external_reference: 'PED-001', transaction_amount: 50 } });
   const res = resFalsa();
   await webhook({ method: 'POST', headers: {}, query: { 'data.id': '99', type: 'payment' }, body: {} }, res);
@@ -163,4 +144,20 @@ test('webhook: ignora notificaciones que no son de pago y firmas falsas', async 
   await webhook({ method: 'POST', headers: { 'x-signature': 'ts=1,v1=00' }, query: { type: 'payment', 'data.id': '5' }, body: {} }, res);
   assert.equal(res.code, 401);
   delete process.env.MP_WEBHOOK_SECRET;
+});
+
+test('webhook: con secreto confirma el pago por la función de Supabase', async () => {
+  process.env.SUPABASE_SERVER_SECRET = 's3';
+  const llamadas = instalarFetch({ pago: { id: 99, status: 'approved', external_reference: 'PED-001', transaction_amount: 50 } });
+  const res = resFalsa();
+  await webhook({ method: 'POST', headers: {}, query: { 'data.id': '99', type: 'payment' }, body: {} }, res);
+  assert.equal(res.code, 200);
+  assert.equal(res.body.resultado, 'pagado');
+  const rpc = llamadas.find((l) => l.url.includes('/rpc/srv_confirmar_pago'));
+  assert.ok(rpc);
+  const cuerpo = JSON.parse(rpc.init.body);
+  assert.equal(cuerpo.p_numero, 'PED-001');
+  assert.equal(cuerpo.p_monto, 50);
+  assert.equal(cuerpo.p_secret, 's3');
+  delete process.env.SUPABASE_SERVER_SECRET;
 });

@@ -23,42 +23,14 @@ export function leerJson(req) {
   return body && typeof body === 'object' ? body : null;
 }
 
-export function valorFirestore(v) {
-  if (!v || typeof v !== 'object') return undefined;
-  if ('stringValue' in v) return v.stringValue;
-  if ('integerValue' in v) return Number(v.integerValue);
-  if ('doubleValue' in v) return Number(v.doubleValue);
-  if ('booleanValue' in v) return v.booleanValue;
-  if ('nullValue' in v) return null;
-  if ('timestampValue' in v) return v.timestampValue;
-  if ('arrayValue' in v) return (v.arrayValue.values || []).map(valorFirestore);
-  if ('mapValue' in v) return documentoFirestore(v.mapValue);
-  return undefined;
-}
+const supa = () => ({
+  url: (env('VITE_SUPABASE_URL') || env('SUPABASE_URL')).replace(/\/+$/, ''),
+  key: env('VITE_SUPABASE_PUBLISHABLE_KEY') || env('SUPABASE_PUBLISHABLE_KEY'),
+});
 
-export function documentoFirestore(doc) {
-  const out = {};
-  for (const [k, v] of Object.entries(doc?.fields || {})) out[k] = valorFirestore(v);
-  return out;
-}
-
-const proyecto = () => env('VITE_FIREBASE_PROJECT_ID') || env('FIREBASE_PROJECT_ID');
-const docUrl = (ruta) =>
-  `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(proyecto())}/databases/(default)/documents/${ruta}`;
-
-function emisorDelToken(t) {
-  try {
-    const p = String(t).split('.')[1];
-    return String(JSON.parse(Buffer.from(p, 'base64url').toString('utf8')).iss || '');
-  } catch {
-    return '';
-  }
-}
-
-async function datosDelTokenSupabase(token, fetchFn) {
-  const url = (env('VITE_SUPABASE_URL') || env('SUPABASE_URL')).replace(/\/+$/, '');
-  const key = env('VITE_SUPABASE_PUBLISHABLE_KEY') || env('SUPABASE_PUBLISHABLE_KEY');
-  if (!url || !key) return null;
+export async function datosDelToken(token, fetchFn = fetch) {
+  const { url, key } = supa();
+  if (!token || !url || !key) return null;
   try {
     const r = await fetchFn(`${url}/auth/v1/user`, { headers: { apikey: key, Authorization: `Bearer ${token}` } });
     if (!r.ok) return null;
@@ -70,42 +42,39 @@ async function datosDelTokenSupabase(token, fetchFn) {
   }
 }
 
-export async function datosDelToken(idToken, fetchFn = fetch) {
-  if (emisorDelToken(idToken).includes('/auth/v1')) return datosDelTokenSupabase(idToken, fetchFn);
-  const key = env('VITE_FIREBASE_API_KEY') || env('FIREBASE_API_KEY');
-  if (!idToken || !key) return null;
-  try {
-    const r = await fetchFn(`https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(key)}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ idToken }),
-    });
-    if (!r.ok) return null;
-    const u = (await r.json())?.users?.[0];
-    if (!u?.localId) return null;
-    return { uid: u.localId, email: String(u.email || '').toLowerCase(), verificado: u.emailVerified === true };
-  } catch {
-    return null;
-  }
-}
-
 export async function uidDelToken(idToken, fetchFn = fetch) {
   return (await datosDelToken(idToken, fetchFn))?.uid || null;
 }
 
-export async function leerPedido(numero, idToken, fetchFn = fetch) {
-  const r = await fetchFn(docUrl(`pedidos/${encodeURIComponent(numero)}`), {
-    headers: { Authorization: `Bearer ${idToken}` },
+export async function rpcServidor(nombre, args, fetchFn = fetch) {
+  const { url, key } = supa();
+  const secreto = env('SUPABASE_SERVER_SECRET');
+  if (!url || !key || !secreto) return { configurado: false };
+  const r = await fetchFn(`${url}/rest/v1/rpc/${nombre}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', apikey: key },
+    body: JSON.stringify({ p_secret: secreto, ...args }),
   });
-  if (!r.ok) return null;
-  return documentoFirestore(await r.json());
+  if (!r.ok) throw new Error(`rpc ${nombre}: HTTP ${r.status}`);
+  return { configurado: true, valor: await r.json() };
 }
 
-export async function leerProducto(id, fetchFn = fetch) {
-  const r = await fetchFn(docUrl(`products/${encodeURIComponent(id)}`));
+async function leerDoc(coleccion, id, token, fetchFn) {
+  const { url, key } = supa();
+  const headers = { apikey: key };
+  if (token) headers.Authorization = `Bearer ${token}`;
+  const r = await fetchFn(
+    `${url}/rest/v1/app_docs?collection=eq.${encodeURIComponent(coleccion)}&id=eq.${encodeURIComponent(id)}&select=data&limit=1`,
+    { headers }
+  );
   if (!r.ok) return null;
-  return documentoFirestore(await r.json());
+  const filas = await r.json();
+  return Array.isArray(filas) && filas[0] ? filas[0].data : null;
 }
+
+export const leerPedido = (numero, token, fetchFn = fetch) => leerDoc('pedidos', numero, token, fetchFn);
+
+export const leerProducto = (id, fetchFn = fetch) => leerDoc('products', id, null, fetchFn);
 
 export async function itemsDesdeCatalogo(lineas, fetchFn = fetch) {
   if (!Array.isArray(lineas) || lineas.length === 0) throw new Error('El pedido no tiene productos.');
@@ -188,20 +157,4 @@ export async function leerPago(paymentId, fetchFn = fetch) {
   });
   if (!r.ok) return null;
   return r.json();
-}
-
-export async function firestoreAdmin() {
-  const crudo = env('FIREBASE_SERVICE_ACCOUNT');
-  if (!crudo) return null;
-  let cred;
-  try {
-    cred = JSON.parse(crudo.startsWith('{') ? crudo : Buffer.from(crudo, 'base64').toString('utf8'));
-  } catch {
-    console.error('[MP] FIREBASE_SERVICE_ACCOUNT no es un JSON válido.');
-    return null;
-  }
-  const { initializeApp, getApps, cert } = await import('firebase-admin/app');
-  const { getFirestore, FieldValue } = await import('firebase-admin/firestore');
-  const app = getApps()[0] || initializeApp({ credential: cert(cred) });
-  return { db: getFirestore(app), FieldValue };
 }

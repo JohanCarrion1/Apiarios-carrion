@@ -1,20 +1,9 @@
 
 
-import { sinUndefined } from './firestoreSafe';
 import { useEffect, useMemo, useState } from 'react';
-import {
-  collection,
-  deleteDoc,
-  doc,
-  getDocs,
-  onSnapshot,
-  query,
-  serverTimestamp,
-  setDoc,
-  updateDoc,
-  where,
-} from 'firebase/firestore';
-import { db } from './firebase';
+import { sinUndefined } from './firestoreSafe';
+import { ahoraISO, docBorrar, docCrear, docParchear, docsListar, docsSuscribir } from './docsSupabase';
+import { supabaseConfigurado } from './supabaseCliente';
 import {
   TRAP_BOX_TYPES,
   addDaysISO,
@@ -45,83 +34,75 @@ function validarDatos(input: TrapBoxInput, userId: string): void {
 }
 
 export async function nextTrapBoxId(userId: string): Promise<string> {
-  if (!db) return 'TRP-001';
-  const snap = await getDocs(
-    query(collection(db, TRAPBOXES_COLLECTION), where('userId', '==', userId))
-  );
+  if (!supabaseConfigurado) return 'TRP-001';
+  const lista = await docsListar<{ id?: string }>(TRAPBOXES_COLLECTION, userId);
   let max = 0;
-  snap.forEach((s) => {
+  for (const s of lista) {
     const m = /^TRP-(\d+)$/.exec(s.id);
     if (m) max = Math.max(max, Number(m[1]));
-  });
+  }
   return `TRP-${String(max + 1).padStart(3, '0')}`;
 }
 
 export async function addTrapBox(userId: string, input: TrapBoxInput): Promise<TrapBox> {
-  if (!db) throw new Error('Firestore no está disponible.');
   validarDatos(input, userId);
-  const id = await nextTrapBoxId(userId);
   const now = todayISO();
-  const data = {
-    id,
-    userId,
-    apiaryId: input.apiaryId,
-    name: input.name.trim(),
-    type: input.type,
-    location: {
-      lat: input.location.lat,
-      lng: input.location.lng,
-      ...(input.location.dms ? { dms: input.location.dms } : {}),
-    },
-    status: 'available' as const,
-    installedDate: input.installedDate,
-    lastBaitCheck: input.installedDate || now,
-    nextBaitCheck: input.nextBaitCheck,
-    captures: [],
-    notes: input.notes?.trim() || '',
-    createdAt: serverTimestamp(),
-    updatedAt: serverTimestamp(),
-  };
-  await setDoc(doc(db, TRAPBOXES_COLLECTION, id), sinUndefined(data));
-  return { ...data, saved: true } as TrapBox;
+  let id = await nextTrapBoxId(userId);
+  for (let i = 0; i < 6; i += 1) {
+    const data = {
+      id,
+      userId,
+      apiaryId: input.apiaryId,
+      name: input.name.trim(),
+      type: input.type,
+      location: {
+        lat: input.location.lat,
+        lng: input.location.lng,
+        ...(input.location.dms ? { dms: input.location.dms } : {}),
+      },
+      status: 'available' as const,
+      installedDate: input.installedDate,
+      lastBaitCheck: input.installedDate || now,
+      nextBaitCheck: input.nextBaitCheck,
+      captures: [],
+      notes: input.notes?.trim() || '',
+      createdAt: ahoraISO(),
+      updatedAt: ahoraISO(),
+    };
+    if (await docCrear(TRAPBOXES_COLLECTION, id, userId, sinUndefined(data))) {
+      return { ...data, saved: true } as unknown as TrapBox;
+    }
+    id = `TRP-${String(Number(id.slice(4)) + 1).padStart(3, '0')}`;
+  }
+  throw new Error('No se pudo asignar un número libre a la caja trampa. Intenta de nuevo.');
 }
 
 export async function updateTrapBox(id: string, updates: Partial<TrapBox>): Promise<void> {
-  if (!db) throw new Error('Firestore no está disponible.');
   const { id: _ignoreId, userId: _ignoreUser, createdAt: _ignoreCreated, ...rest } = updates;
-  await updateDoc(doc(db, TRAPBOXES_COLLECTION, id), {
-    ...rest,
-    updatedAt: serverTimestamp(),
-  });
+  await docParchear(TRAPBOXES_COLLECTION, id, sinUndefined(rest) as Record<string, unknown>);
 }
 
 export async function deleteTrapBox(id: string): Promise<void> {
-  if (!db) return;
-  await deleteDoc(doc(db, TRAPBOXES_COLLECTION, id));
+  await docBorrar(TRAPBOXES_COLLECTION, id);
 }
 
 export async function renewTrapBait(id: string): Promise<void> {
-  if (!db) throw new Error('Firestore no está disponible.');
-  await updateDoc(doc(db, TRAPBOXES_COLLECTION, id), {
-    lastBaitCheck: todayISO(),
-    nextBaitCheck: addDaysISO(30),
-    updatedAt: serverTimestamp(),
-  });
+  await docParchear(TRAPBOXES_COLLECTION, id, { lastBaitCheck: todayISO(), nextBaitCheck: addDaysISO(30) });
 }
 
+const aCajas = (lista: Array<Partial<TrapBox> & { id: string }>): TrapBox[] => {
+  const out: TrapBox[] = [];
+  for (const data of lista) {
+    if (!data || typeof data.name !== 'string' || !data.location) continue;
+    out.push({ ...(data as TrapBox), id: data.id, captures: Array.isArray(data.captures) ? data.captures : [], saved: true });
+  }
+  return out;
+};
+
 export async function getTrapBoxesByApiary(userId: string, apiaryId?: string): Promise<TrapBox[]> {
-  if (!db) return [];
-  const snap = await getDocs(
-    query(collection(db, TRAPBOXES_COLLECTION), where('userId', '==', userId))
-  );
-  const list: TrapBox[] = [];
-  snap.forEach((d) => {
-    const data = d.data() as Partial<TrapBox>;
-    if (!data || typeof data.name !== 'string' || !data.location) return;
-    if (apiaryId && data.apiaryId !== apiaryId) return;
-    list.push({ ...(data as TrapBox), id: d.id || data.id || '', saved: true });
-  });
-  return list;
+  if (!supabaseConfigurado) return [];
+  const lista = aCajas(await docsListar<Partial<TrapBox>>(TRAPBOXES_COLLECTION, userId));
+  return apiaryId ? lista.filter((b) => b.apiaryId === apiaryId) : lista;
 }
 
 export function useTrapBoxes(
@@ -133,9 +114,9 @@ export function useTrapBoxes(
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!db) {
+    if (!supabaseConfigurado) {
       setLoading(false);
-      setError('Firestore no está disponible.');
+      setError('Supabase no está disponible.');
       return;
     }
     if (!userId) {
@@ -144,32 +125,22 @@ export function useTrapBoxes(
       setError(null);
       return;
     }
-    const unsub = onSnapshot(
-      query(collection(db, TRAPBOXES_COLLECTION), where('userId', '==', userId)),
-      (snap) => {
-        const list: TrapBox[] = [];
-        snap.forEach((d) => {
-          const data = d.data() as Partial<TrapBox>;
-          if (!data || typeof data.name !== 'string' || !data.location) return;
-          list.push({
-            ...(data as TrapBox),
-            id: d.id || (data.id as string),
-            captures: Array.isArray(data.captures) ? data.captures : [],
-            saved: true,
-          });
-        });
-        list.sort((a, b) => (a.id < b.id ? -1 : 1));
-        setAll(list);
+    return docsSuscribir<Partial<TrapBox>>(
+      TRAPBOXES_COLLECTION,
+      userId,
+      (lista) => {
+        const cajas = aCajas(lista);
+        cajas.sort((a, b) => (a.id < b.id ? -1 : 1));
+        setAll(cajas);
         setLoading(false);
         setError(null);
       },
       (err) => {
         console.error('[TRAPBOXES] Error escuchando:', err);
         setLoading(false);
-        setError((err as Error)?.message || String(err));
+        setError(err.message);
       }
     );
-    return unsub;
   }, [userId]);
 
   const trapBoxes = useMemo(

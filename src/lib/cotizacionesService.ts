@@ -1,17 +1,8 @@
 
 
 import { useEffect, useState } from 'react';
-import {
-  collection,
-  doc,
-  getDocs,
-  setDoc,
-  runTransaction,
-  deleteDoc,
-  onSnapshot,
-  serverTimestamp,
-} from 'firebase/firestore';
-import { db } from './firebase';
+import { ahoraISO, docBorrar, docCrear, docLeer, docParchear, docsIds, docsSuscribir } from './docsSupabase';
+import { supabase, supabaseConfigurado } from './supabaseCliente';
 import type {
   Cotizacion,
   CotizacionEstado,
@@ -30,18 +21,14 @@ export interface AdminActor {
 }
 
 export async function nextCotizacionNumero(): Promise<string> {
-  if (!db) return 'COT-001';
-  const snap = await getDocsAll();
+  if (!supabaseConfigurado) return 'COT-001';
+  const ids = await docsIds(COTIZACIONES_COLLECTION);
   let max = 0;
-  snap.forEach((q) => {
-    const m = /^COT-(\d+)$/.exec(q.id);
+  for (const id of ids) {
+    const m = /^COT-(\d+)$/.exec(id);
     if (m) max = Math.max(max, Number(m[1]));
-  });
+  }
   return `COT-${String(max + 1).padStart(3, '0')}`;
-}
-
-async function getDocsAll() {
-  return getDocs(collection(db!, COTIZACIONES_COLLECTION));
 }
 
 export interface CotizacionInput {
@@ -79,7 +66,9 @@ function validarDatos(data: Cotizacion, numero: string): void {
 }
 
 export async function saveCotizacion(input: CotizacionInput): Promise<Cotizacion> {
-  if (!db) throw new Error('Firestore no está disponible.');
+  if (!supabase) throw new Error('Supabase no está disponible.');
+  const { data: sesion } = await supabase.auth.getSession();
+  const uid = sesion.session?.user.id ?? null;
 
   const numeroInicial = String(input.numero || '').trim() || 'COT-001';
   const m = /^COT-(\d+)$/.exec(numeroInicial);
@@ -104,14 +93,8 @@ export async function saveCotizacion(input: CotizacionInput): Promise<Cotizacion
     const data: Cotizacion = { ...base, numero };
     validarDatos(data, numero);
 
-    const ref = doc(db, COTIZACIONES_COLLECTION, numero);
-    let ocupado = true;
-    await runTransaction(db, async (tx) => {
-      const snap = await tx.get(ref);
-      ocupado = snap.exists();
-      if (ocupado) return;
-      tx.set(ref, { ...data, historial: [], updatedAt: serverTimestamp() });
-    });
+    const creada = await docCrear(COTIZACIONES_COLLECTION, numero, uid, { ...data, historial: [], updatedAt: ahoraISO() });
+    const ocupado = !creada;
 
     if (!ocupado) {
       if (import.meta.env.DEV) {
@@ -128,8 +111,7 @@ export async function saveCotizacion(input: CotizacionInput): Promise<Cotizacion
 }
 
 export async function deleteCotizacion(numero: string): Promise<void> {
-  if (!db) return;
-  await deleteDoc(doc(db, COTIZACIONES_COLLECTION, numero));
+  await docBorrar(COTIZACIONES_COLLECTION, numero);
 }
 
 export async function updateCotizacionEstado(
@@ -137,29 +119,23 @@ export async function updateCotizacionEstado(
   estado: CotizacionEstado,
   adminEmail: string = ''
 ): Promise<CotizacionHistorialEntry> {
-  if (!db) return { estado, adminEmail, ts: new Date().toISOString() };
   if (!COTIZACION_ESTADOS.includes(estado)) {
     throw new Error(`Estado inválido: ${JSON.stringify(estado)}`);
   }
-  const ref = doc(db, COTIZACIONES_COLLECTION, numero);
   const entrada: CotizacionHistorialEntry = {
     estado,
     adminEmail: (adminEmail || '').trim(),
     ts: new Date().toISOString(),
   };
-  await runTransaction(db, async (tx) => {
-    const snap = await tx.get(ref);
-    if (!snap.exists()) throw new Error(`La cotización ${numero} ya no existe.`);
-    const data = snap.data() as Partial<Cotizacion>;
-    const previo = Array.isArray(data.historial) ? data.historial : [];
-
-    const historial: CotizacionHistorialEntry[] =
-      previo.length === 0 && data.estado
-        ? [{ estado: data.estado, adminEmail: data.adminEmail || '', ts: data.fecha || entrada.ts }]
-        : [...previo];
-    historial.push(entrada);
-    tx.update(ref, { estado, historial, updatedAt: serverTimestamp() });
-  });
+  const data = await docLeer<Partial<Cotizacion>>(COTIZACIONES_COLLECTION, numero);
+  if (!data) throw new Error(`La cotización ${numero} ya no existe.`);
+  const previo = Array.isArray(data.historial) ? data.historial : [];
+  const historial: CotizacionHistorialEntry[] =
+    previo.length === 0 && data.estado
+      ? [{ estado: data.estado, adminEmail: data.adminEmail || '', ts: data.fecha || entrada.ts }]
+      : [...previo];
+  historial.push(entrada);
+  await docParchear(COTIZACIONES_COLLECTION, numero, { estado, historial });
   return entrada;
 }
 
@@ -169,33 +145,30 @@ export function useCotizaciones(): { cotizaciones: Cotizacion[]; loading: boolea
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!db) {
+    if (!supabaseConfigurado) {
       setLoading(false);
-      setError('Firestore no está disponible.');
+      setError('Supabase no está disponible.');
       return;
     }
-    const unsub = onSnapshot(
-      collection(db, COTIZACIONES_COLLECTION),
-      (snap) => {
-        const list: Cotizacion[] = [];
-        snap.forEach((d) => {
-          const data = d.data() as Partial<Cotizacion>;
-          if (data && data.numero && Array.isArray(data.productos)) {
-            list.push({ ...(data as Cotizacion), saved: true });
-          }
-        });
-        list.sort((a, b) => (a.numero < b.numero ? -1 : 1));
-        setCotizaciones(list);
+    return docsSuscribir<Partial<Cotizacion>>(
+      COTIZACIONES_COLLECTION,
+      undefined,
+      (lista) => {
+        const out: Cotizacion[] = [];
+        for (const data of lista) {
+          if (data && data.numero && Array.isArray(data.productos)) out.push({ ...(data as Cotizacion), saved: true });
+        }
+        out.sort((a, b) => (a.numero < b.numero ? -1 : 1));
+        setCotizaciones(out);
         setLoading(false);
         setError(null);
       },
       (err) => {
         console.error('[COTIZACIONES] Error escuchando:', err);
         setLoading(false);
-        setError((err as Error)?.message || String(err));
+        setError(err.message);
       }
     );
-    return unsub;
   }, []);
 
   return { cotizaciones, loading, error };

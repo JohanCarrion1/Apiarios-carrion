@@ -1,18 +1,8 @@
 
 
 import { useEffect, useState } from 'react';
-import {
-  collection,
-  doc,
-  getDocs,
-  runTransaction,
-  onSnapshot,
-  query,
-  where,
-  serverTimestamp,
-  type QuerySnapshot,
-} from 'firebase/firestore';
-import { db } from './firebase';
+import { docsSuscribir, ErrorDocs } from './docsSupabase';
+import { supabase, supabaseConfigurado } from './supabaseCliente';
 import { uploadImage } from './cloudinary';
 import { sanitizeText } from '../utils/sanitize';
 import { isEmailAdmin } from './adminAccess';
@@ -46,35 +36,15 @@ export function comprobanteValido(file: File): string | null {
   return null;
 }
 
-async function getDocsAll(): Promise<QuerySnapshot> {
-  return getDocs(collection(db!, PEDIDOS_COLLECTION));
-}
-
-async function maxPedidoNumero(): Promise<number | null> {
-  try {
-    const snap = await getDocsAll();
-    let max = 0;
-    snap.forEach((q) => {
-      const m = /^PED-(\d+)$/.exec(q.id);
-      if (m) max = Math.max(max, Number(m[1]));
-    });
-    return max;
-  } catch (error) {
-    console.warn('[PEDIDOS] No se pudo leer la colección para numerar:', error);
-    return null;
-  }
-}
-
 function numeroPorTiempo(): string {
   return `PED-${String(Date.now()).slice(-9)}`;
 }
 
 export async function nextPedidoNumero(): Promise<string> {
-  if (!db) return numeroPorTiempo();
-
-  const max = await maxPedidoNumero();
-  if (max === null) return numeroPorTiempo();
-  return `PED-${String(max + 1).padStart(3, '0')}`;
+  if (!supabase) return numeroPorTiempo();
+  const { data, error } = await supabase.rpc('pedido_siguiente_numero');
+  if (error || typeof data !== 'string') return numeroPorTiempo();
+  return data;
 }
 
 export async function subirComprobante(file: File, pedidoNumero: string): Promise<ComprobantePago> {
@@ -141,7 +111,7 @@ function limpiarPedido(input: NuevoPedidoInput): NuevoPedidoInput {
 }
 
 export async function crearPedido(input: NuevoPedidoInput, numeroFijo?: string): Promise<Pedido> {
-  if (!db) throw new Error('Firestore no está disponible.');
+  if (!supabase) throw new Error('Supabase no está disponible.');
   const limpio = limpiarPedido(input);
   const numero = numeroFijo || (await nextPedidoNumero());
   const ahora = new Date().toISOString();
@@ -161,35 +131,14 @@ export async function crearPedido(input: NuevoPedidoInput, numeroFijo?: string):
 
   validarDatos(data);
 
-  const pedidoRef = doc(db, PEDIDOS_COLLECTION, numero);
-
-  const intentos = [numero];
-  for (let i = 0; i < 3; i++) intentos.push(numeroPorTiempo());
-
-  for (const candidato of intentos) {
-    const candidatoRef = doc(db, PEDIDOS_COLLECTION, candidato);
-    try {
-      await runTransaction(db, async (tx) => {
-        const snap = await tx.get(candidatoRef);
-        if (snap.exists()) throw new Error('__PEDIDO_EXISTE__');
-        tx.set(candidatoRef, {
-          ...(candidato === numero ? data : { ...data, numero: candidato }),
-          updatedAt: serverTimestamp(),
-        });
-      });
-      console.log(`[PEDIDOS] Pedido creado: ${candidato}`);
-      return candidato === numero ? { ...data, saved: true } : { ...data, numero: candidato, saved: true };
-    } catch (error) {
-      const esChoque = error instanceof Error && error.message === '__PEDIDO_EXISTE__';
-      const yaExiste = (error as { code?: string })?.code === 'already-exists';
-      if (!esChoque && !yaExiste) throw error;
-      if (candidato === intentos[intentos.length - 1]) {
-        throw new Error('No se pudo asignar un número de pedido libre. Intenta de nuevo.');
-      }
-    }
-  }
-
-  throw new Error('No se pudo registrar el pedido. Intenta de nuevo.');
+  const { data: creado, error } = await supabase.rpc('pedido_crear', {
+    p: JSON.parse(JSON.stringify(data)),
+    p_numero: numero,
+  });
+  if (error) throw new ErrorDocs(error.message, error.code === '42501' ? 'permission-denied' : error.code || 'error');
+  const final = creado as Pedido;
+  console.log(`[PEDIDOS] Pedido creado: ${final.numero}`);
+  return { ...final, saved: true };
 }
 
 interface StockMovimiento {
@@ -204,71 +153,16 @@ export interface ActualizarPedidoOpts {
 }
 
 export async function actualizarEstadoPedido(numero: string, opts: ActualizarPedidoOpts): Promise<void> {
-  if (!db) throw new Error('Firestore no está disponible.');
-  const ref = doc(db, PEDIDOS_COLLECTION, numero);
-  const ahora = new Date().toISOString();
-  const firestore = db;
-  const stockFinal: Record<string, number> = {};
-
-  await runTransaction(firestore, async (tx) => {
-    const snap = await tx.get(ref);
-    const cur = snap.data() as (Partial<Pedido> & { stockMovimientos?: StockMovimiento[] }) | undefined;
-    const historial: { estado: PedidoEstado; descripcion?: string; at: string; actor: string }[] =
-      Array.isArray(cur?.historial) ? cur!.historial! : [];
-
-    const movPrevios: StockMovimiento[] = Array.isArray(cur?.stockMovimientos) ? cur!.stockMovimientos! : [];
-    const descontar = (opts.estado === 'pagado' || opts.estado === 'completado') && movPrevios.length === 0;
-    const devolver = (opts.estado === 'rechazado' || opts.estado === 'pendiente_pago') && movPrevios.length > 0;
-    let movNuevos: StockMovimiento[] | null = null;
-    const escrituras: { id: string; stock: number }[] = [];
-
-    if (descontar) {
-      const lineas = Array.isArray(cur?.productos) ? cur!.productos! : [];
-      const porId = new Map<string, number>();
-      for (const l of lineas) porId.set(l.id, (porId.get(l.id) ?? 0) + (Number(l.cantidad) || 0));
-      const lecturas = await Promise.all(
-        [...porId.keys()].map(async (id) => ({ id, snap: await tx.get(doc(firestore, 'products', id)) }))
-      );
-      movNuevos = [];
-      for (const { id, snap: ps } of lecturas) {
-        if (!ps.exists()) continue;
-        const prod = ps.data() as { stock?: number; categoria?: string };
-        if (prod.categoria === POR_ENCARGO_MACRO) continue;
-        const actual = Number(prod.stock) || 0;
-        const quitar = Math.min(actual, porId.get(id) ?? 0);
-        if (quitar <= 0) continue;
-        movNuevos.push({ id, cantidad: quitar });
-        escrituras.push({ id, stock: actual - quitar });
-      }
-    } else if (devolver) {
-      const lecturas = await Promise.all(
-        movPrevios.map(async (m) => ({ m, snap: await tx.get(doc(firestore, 'products', m.id)) }))
-      );
-      for (const { m, snap: ps } of lecturas) {
-        if (!ps.exists()) continue;
-        escrituras.push({ id: m.id, stock: (Number((ps.data() as { stock?: number }).stock) || 0) + m.cantidad });
-      }
-    }
-
-    for (const e of escrituras) {
-      tx.update(doc(firestore, 'products', e.id), { stock: e.stock, updatedAt: serverTimestamp() });
-      stockFinal[e.id] = e.stock;
-    }
-
-    tx.update(ref, {
-      estado: opts.estado,
-      motivoRechazo:
-        opts.estado === 'rechazado' ? opts.descripcion?.trim() || 'Sin motivo especificado' : null,
-      historial: [
-        ...historial,
-        { estado: opts.estado, descripcion: opts.descripcion?.trim() || undefined, at: ahora, actor: opts.actor },
-      ],
-      ...(movNuevos ? { stockMovimientos: movNuevos } : {}),
-      ...(devolver ? { stockMovimientos: [] } : {}),
-      updatedAt: serverTimestamp(),
-    } as Partial<Pedido>);
+  if (!supabase) throw new Error('Supabase no está disponible.');
+  const { data, error } = await supabase.rpc('pedido_estado', {
+    p_numero: numero,
+    p_estado: opts.estado,
+    p_desc: opts.descripcion?.trim() || null,
+    p_actor: opts.actor,
   });
+  if (error) throw new ErrorDocs(error.message, error.code === '42501' ? 'permission-denied' : error.code || 'error');
 
+  const stockFinal = (data ?? {}) as Record<string, number>;
   const ids = Object.keys(stockFinal);
   if (ids.length > 0) {
     try {
@@ -303,7 +197,7 @@ export function usePedidos(opts: UsePedidosOpts = {}): {
       setLoading(false);
       return;
     }
-    if (!db || !user) {
+    if (!supabaseConfigurado || !user) {
       setPedidos([]);
       setLoading(false);
       return;
@@ -313,19 +207,15 @@ export function usePedidos(opts: UsePedidosOpts = {}): {
     setError(null);
     setLoading(true);
 
-    const base = collection(db, PEDIDOS_COLLECTION);
-    const q = isAdmin ? base : query(base, where('clienteUid', '==', user.uid));
-
-    const unsub = onSnapshot(
-      q,
-      (snap) => {
-        const list: Pedido[] = [];
-        snap.forEach((d) => {
-          const data = d.data() as Partial<Pedido>;
+    return docsSuscribir<Partial<Pedido>>(
+      PEDIDOS_COLLECTION,
+      isAdmin ? undefined : user.uid,
+      (lista) => {
+        const out: Pedido[] = [];
+        for (const data of lista) {
           if (data && data.numero && Array.isArray(data.productos) && data.clienteUid) {
-            if (!PEDIDO_ESTADOS.includes(data.estado as PedidoEstado)) return;
-
-            list.push({
+            if (!PEDIDO_ESTADOS.includes(data.estado as PedidoEstado)) continue;
+            out.push({
               ...(data as Pedido),
               historial: Array.isArray(data.historial) ? data.historial : [],
               motivoRechazo: typeof data.motivoRechazo === 'string' ? data.motivoRechazo : undefined,
@@ -335,9 +225,9 @@ export function usePedidos(opts: UsePedidosOpts = {}): {
               saved: true,
             });
           }
-        });
-        list.sort((a, b) => numeroPedido(b.numero) - numeroPedido(a.numero));
-        setPedidos(list);
+        }
+        out.sort((a, b) => numeroPedido(b.numero) - numeroPedido(a.numero));
+        setPedidos(out);
         setLoading(false);
         setError(null);
       },
@@ -345,10 +235,9 @@ export function usePedidos(opts: UsePedidosOpts = {}): {
         console.error('[PEDIDOS] Error escuchando:', err);
         setPedidos([]);
         setLoading(false);
-        setError((err as Error)?.message || String(err));
+        setError(err.message);
       }
     );
-    return unsub;
   }, [user?.uid, isAdmin, enabled]);
 
   return { pedidos, loading, error };

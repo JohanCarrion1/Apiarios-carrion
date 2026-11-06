@@ -27,18 +27,18 @@ const pushToCloud = (products: StoreProduct[]): void => {
       }
     })
     .catch((error) => {
-      console.error('[PRODUCTS] No se pudo subir el catálogo a Firestore:', error);
+      console.error('[PRODUCTS] No se pudo subir el catálogo:', error);
       const code = (error as { code?: string })?.code || '';
       emitSync({
         ok: false,
         message:
           code === 'permission-denied' && !hasAdminDocument()
-            ? 'Falta crear el documento config/admins en Firestore (colección config → documento admins, con emails y ownerEmail). Sin él las reglas rechazan todo guardado de admin.'
+            ? 'Tu correo no está en la lista de administradores de Supabase, por eso se rechaza el guardado.'
             : code === 'permission-denied'
-            ? 'Firestore rechazó el guardado (permisos). Verifica que tu correo esté en la lista de administradores.'
+            ? 'Supabase rechazó el guardado (permisos). Verifica que tu correo esté en la lista de administradores.'
             : code === 'unavailable'
-              ? 'Sin conexión con Firestore: el cambio quedó solo en este dispositivo y se reintentará.'
-              : `Firestore rechazó el guardado (${code || 'error'})${
+              ? 'Sin conexión: el cambio quedó solo en este dispositivo y se reintentará.'
+              : `Supabase rechazó el guardado (${code || 'error'})${
                   (error as { productoRechazado?: string })?.productoRechazado
                     ? ` en «${(error as { productoRechazado?: string }).productoRechazado}»`
                     : ''
@@ -365,7 +365,7 @@ export const deleteProductSync = (id: string): { catalogo: StoreProduct[]; nube:
     .then((m) => m.deleteProductFromFirestore(id))
     .then(() => true)
     .catch((error) => {
-      console.error('[PRODUCTS] No se pudo borrar en Firestore:', error);
+      console.error('[PRODUCTS] No se pudo borrar en la nube:', error);
       return false;
     });
   return { catalogo: saved, nube };
