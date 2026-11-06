@@ -619,7 +619,7 @@ function AdminsManager({ onToast }: { onToast: (title: string, desc?: string) =>
         <p className="text-xs text-husk">⚠️ {error}</p>
       )}
       <p className="text-xs text-husk/70">
-        La lista se guarda en Firestore y se sincroniza en tiempo real con otros paneles abiertos.
+        La lista se guarda en Supabase.
       </p>
     </div>
   );

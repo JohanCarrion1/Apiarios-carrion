@@ -12,6 +12,7 @@ import {
 } from 'firebase/firestore';
 import { db } from './firebase';
 import { USA_SUPABASE } from './backend';
+import { supabase } from './supabaseCliente';
 import { ADMIN_EMAILS, OWNER_EMAIL, DEFAULT_OWNER_EMAIL } from '../config';
 
 export const ADMINS_COLLECTION = 'config';
@@ -136,6 +137,19 @@ const adminsRef = () => doc(db!, ADMINS_COLLECTION, ADMINS_DOCUMENT_ID);
 const isPermissionDenied = (err: unknown): boolean =>
   !!(err && (err as FirestoreError).code === 'permission-denied');
 
+async function refrescarAdminsSupabase(): Promise<void> {
+  if (!supabase) return;
+  const { data, error } = await supabase.rpc('admin_listar');
+  if (error || !data) return;
+  const lista = data as { emails?: string[]; owner?: string };
+  emails = normalizeEmails([...(lista.emails || []), ...envSeed]);
+  ownerEmail = (lista.owner || '').trim().toLowerCase() || envOwner || DEFAULT_OWNER_EMAIL;
+  docExists = true;
+  firestoreConfirmed = true;
+  status = 'ready';
+  emit();
+}
+
 export function setupAdminAccess(user: AdminUserRef | null): void {
   if (unsubscribe) {
     unsubscribe();
@@ -155,6 +169,7 @@ export function setupAdminAccess(user: AdminUserRef | null): void {
     firestoreConfirmed = false;
     errorMessage = null;
     emit();
+    void refrescarAdminsSupabase();
     return;
   }
 
@@ -243,8 +258,15 @@ export const validateAdminEmail = (raw: string): string | null => {
 const OWNER_ONLY_MESSAGE = 'Solo la cuenta predeterminada puede agregar o quitar administradores.';
 
 export async function addAdminEmail(email: string, actor: AdminUserRef): Promise<void> {
-  if (!db) throw new Error('Firestore no está disponible.');
   if (!EMAIL_REGEX.test(email)) throw new Error('Formato de correo inválido.');
+  if (supabase) {
+    if (!isAdminOwner(actor.email)) throw new Error(OWNER_ONLY_MESSAGE);
+    const { error } = await supabase.rpc('admin_agregar', { p_email: email });
+    if (error) throw new Error(error.message);
+    await refrescarAdminsSupabase();
+    return;
+  }
+  if (!db) throw new Error('Supabase no está disponible.');
 
   if (!isAdminOwner(actor.email)) throw new Error(OWNER_ONLY_MESSAGE);
 
@@ -278,8 +300,18 @@ export async function addAdminEmail(email: string, actor: AdminUserRef): Promise
 }
 
 export async function removeAdminEmail(email: string, actor: AdminUserRef): Promise<void> {
-  if (!db) throw new Error('Firestore no está disponible.');
   const target = email.trim().toLowerCase();
+  if (supabase) {
+    if (!isAdminOwner(actor.email)) throw new Error(OWNER_ONLY_MESSAGE);
+    if (target === ownerEmail || target === envOwner) throw new Error('La cuenta predeterminada no se puede eliminar.');
+    const { error } = await supabase.rpc('admin_quitar', { p_email: target });
+    if (error) throw new Error(error.message);
+    emails = emails.filter((e) => e !== target);
+    emit();
+    await refrescarAdminsSupabase();
+    return;
+  }
+  if (!db) throw new Error('Supabase no está disponible.');
   const selfEmail = (actor.email || '').trim().toLowerCase();
 
   if (!isAdminOwner(actor.email)) throw new Error(OWNER_ONLY_MESSAGE);
