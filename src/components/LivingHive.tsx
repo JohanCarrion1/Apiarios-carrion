@@ -70,7 +70,7 @@ export default function LivingHive({ bees: beesProp = true }: { bees?: boolean |
       rh = 1.5 * R;
       cols = Math.ceil(W / cw) + 3; rows = Math.ceil(H / rh) + 3;
       gctx.setTransform(DPR, 0, 0, DPR, 0, 0); gctx.clearRect(0, 0, W, H);
-      gctx.strokeStyle = 'rgba(242,167,27,.10)'; gctx.lineWidth = 1; gctx.beginPath();
+      gctx.strokeStyle = 'rgba(242,167,27,.20)'; gctx.lineWidth = 1; gctx.beginPath();
       for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) hexPath(gctx, cxOf(c, r), cyOf(r), R - 1);
       gctx.stroke();
       glow.clear();
@@ -174,8 +174,8 @@ export default function LivingHive({ bees: beesProp = true }: { bees?: boolean |
       bctx.setTransform(DPR, 0, 0, DPR, 0, 0); bctx.clearRect(0, 0, W, H); bctx.drawImage(grid, 0, 0, W, H);
       glow.forEach((o) => {
         bctx.beginPath(); hexPath(bctx, cxOf(o.c, o.r), cyOf(o.r), R - 1.5);
-        bctx.fillStyle = `rgba(242,167,27,${(o.v * 0.2).toFixed(3)})`; bctx.fill();
-        bctx.strokeStyle = `rgba(255,196,70,${(o.v * 0.75).toFixed(3)})`; bctx.lineWidth = 1.2; bctx.stroke();
+        bctx.fillStyle = `rgba(242,167,27,${(o.v * 0.3).toFixed(3)})`; bctx.fill();
+        bctx.strokeStyle = `rgba(255,196,70,${(o.v * 0.95).toFixed(3)})`; bctx.lineWidth = 1.2; bctx.stroke();
       });
     };
 

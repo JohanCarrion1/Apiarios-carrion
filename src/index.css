@@ -40,7 +40,7 @@ html {
 }
 
 body {
-  background: var(--color-ink);
+  background: #1b140a;
   color: var(--color-cream);
   font-family: var(--font-body);
   overflow-x: hidden;
