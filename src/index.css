@@ -298,9 +298,19 @@ body {
 }
 
 .card {
-  background: linear-gradient(158deg, var(--color-pane2), var(--color-pane) 72%);
-  border: 1px solid var(--color-line);
+  background: linear-gradient(158deg, rgba(64, 46, 24, 0.6), rgba(48, 35, 18, 0.5) 72%);
+  border: 1px solid rgba(104, 79, 44, 0.55);
   border-radius: 14px;
+}
+
+.bg-pane:not(.fixed):not(.absolute):not(.sticky):not(input):not(select):not(textarea) {
+  background-color: rgba(50, 36, 19, 0.55);
+}
+.bg-pane2:not(.fixed):not(.absolute):not(.sticky):not(input):not(select):not(textarea) {
+  background-color: rgba(62, 45, 23, 0.58);
+}
+.bg-pane3:not(.fixed):not(.absolute):not(.sticky):not(input):not(select):not(textarea) {
+  background-color: rgba(78, 58, 31, 0.65);
 }
 
 .reveal {
