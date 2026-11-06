@@ -138,16 +138,17 @@ export default function Dashboard({
   const currentYear = now.getFullYear();
 
   const monthlyProduction = useMemo(() => {
-    const monthHarvests = harvests.filter(h => {
-      const harvestDate = new Date(h.date);
-      return harvestDate.getMonth() === currentMonth &&
-             harvestDate.getFullYear() === currentYear;
-    });
-
-    const total = monthHarvests.reduce((sum, h) => sum + (h.honeyKg || 0), 0);
-
-    return Math.round(total * 10) / 10;
-  }, [harvests, currentMonth, currentYear]);
+    const dia = 24 * 60 * 60 * 1000;
+    const hoy = new Date();
+    const desde = hoy.getTime() - 30 * dia;
+    const hasta = hoy.getTime() + dia;
+    const total = harvests.reduce((sum, h) => {
+      const f = typeof h.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(h.date) ? new Date(`${h.date}T12:00:00`) : new Date(h.date);
+      const t = f.getTime();
+      return t >= desde && t <= hasta ? sum + (Number(h.honeyKg) || 0) : sum;
+    }, 0);
+    return Math.round(total * 2) / 2;
+  }, [harvests]);
 
   const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
   const inspectionsThisWeek = inspections.filter(i => new Date(i.date) >= weekAgo).length;
@@ -576,7 +577,7 @@ export default function Dashboard({
         <Card delay={0.1} className="col-span-1">
           <div className="flex items-start justify-between">
             <div>
-              <p className="text-xs font-mono uppercase tracking-wider text-husk mb-2">Producción del Mes</p>
+              <p className="text-xs font-mono uppercase tracking-wider text-husk mb-2">Producción · últimos 30 días</p>
               <p className="font-display text-4xl font-black text-honey">{kgFmt(monthlyProduction)}</p>
               <p className="text-xs text-husk mt-1">kg de miel</p>
             </div>
