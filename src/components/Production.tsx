@@ -2,7 +2,7 @@ import { useState, useMemo, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { format, subMonths, isAfter, isBefore, differenceInDays } from "date-fns";
 import { es } from "date-fns/locale";
-import type { Hive } from "../types/hive";
+import type { Hive, Task } from "../types/hive";
 import { loadHarvests, saveHarvests, loadHarvestUnit, saveHarvestUnit, loadAnnualGoal, saveAnnualGoal, loadBasePrice, saveBasePrice } from '../utils/storage';
 import { useScrollLock } from '../hooks/useScrollLock';
 import { backdropVariants, modalVariants } from '../lib/motion';
@@ -40,14 +40,19 @@ interface Props {
   harvests?: Harvest[];
 
   onHarvestsChange?: (next: Harvest[]) => void;
+
+  tasks?: Task[];
+  onTasksChange?: (next: Task[]) => void;
 }
+
+export const TITULO_COSECHA_PROGRAMADA = 'Cosecha programada';
 
 const kgFmt = (kg: number) => {
   const k = Math.round((Number(kg) || 0) * 10) / 10;
   return Number.isInteger(k) ? String(k) : k.toFixed(1);
 };
 
-export default function Production({ hives, suffix = '', harvests: harvestsProp, onHarvestsChange }: Props) {
+export default function Production({ hives, suffix = '', harvests: harvestsProp, onHarvestsChange, tasks = [], onTasksChange }: Props) {
   const [harvests, setHarvests] = useState<Harvest[]>(() => harvestsProp ?? loadHarvests(suffix));
 
   useEffect(() => {
@@ -216,6 +221,41 @@ export default function Production({ hives, suffix = '', harvests: harvestsProp,
     return alertList;
   }, [harvests, hives]);
 
+  const [fechaProgramada, setFechaProgramada] = useState('');
+  const [notaProgramada, setNotaProgramada] = useState('');
+  const hoyStr = format(new Date(), 'yyyy-MM-dd');
+  const programadas = useMemo(
+    () =>
+      tasks
+        .filter((t) => !t.completed && t.title === TITULO_COSECHA_PROGRAMADA)
+        .sort((a, b) => a.dueDate.localeCompare(b.dueDate)),
+    [tasks]
+  );
+  const proxima = programadas[0];
+  const diasParaProxima = proxima ? differenceInDays(new Date(`${proxima.dueDate}T12:00:00`), new Date(`${hoyStr}T12:00:00`)) : null;
+
+  const programarCosecha = () => {
+    if (!fechaProgramada || !onTasksChange) return;
+    const ahora = new Date().toISOString();
+    const nueva: Task = {
+      id: `task_${Date.now()}`,
+      title: TITULO_COSECHA_PROGRAMADA,
+      description: notaProgramada.trim() || undefined,
+      dueDate: fechaProgramada,
+      priority: 'alta',
+      estado: 'pendiente',
+      completed: false,
+      createdAt: ahora,
+    };
+    onTasksChange([...tasks, nueva]);
+    setFechaProgramada('');
+    setNotaProgramada('');
+  };
+
+  const quitarProgramada = (id: string) => {
+    onTasksChange?.(tasks.filter((t) => t.id !== id));
+  };
+
   const handleAddHarvest = () => {
     setEditingHarvest(null);
     setShowForm(true);
@@ -239,6 +279,14 @@ export default function Production({ hives, suffix = '', harvests: harvestsProp,
       const base = Date.now();
       const nuevas: Harvest[] = items.map((data, i) => ({ ...data, id: `${base + i}` }));
       handleSaveHarvests([...nuevas, ...harvests]);
+      if (programadas[0] && onTasksChange) {
+        const idCumplida = programadas[0].id;
+        onTasksChange(
+          tasks.map((t) =>
+            t.id === idCumplida ? { ...t, completed: true, estado: 'completada', completedAt: new Date().toISOString() } : t
+          )
+        );
+      }
     }
     setShowForm(false);
     setEditingHarvest(null);
@@ -288,6 +336,61 @@ export default function Production({ hives, suffix = '', harvests: harvestsProp,
 
   return (
     <div className="space-y-6">
+
+      <div className="card p-4 space-y-3">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <p className="text-xs font-mono uppercase tracking-wider text-husk mb-1">Próxima cosecha</p>
+            {proxima ? (
+              <>
+                <p className="font-display text-3xl font-black text-honey">
+                  {format(new Date(`${proxima.dueDate}T12:00:00`), "d 'de' MMMM", { locale: es })}
+                </p>
+                <p className="text-xs text-husk mt-1">
+                  {diasParaProxima === 0 ? 'Es hoy' : diasParaProxima !== null && diasParaProxima < 0 ? `Pasó hace ${-diasParaProxima} día(s): regístrala` : `Faltan ${diasParaProxima} día(s)`}
+                  {proxima.description ? ` · ${proxima.description}` : ''}
+                </p>
+              </>
+            ) : (
+              <p className="text-sm text-husk">Aún no programas una cosecha. Elige la fecha y, cuando llegue el día, la registras con «Nueva cosecha».</p>
+            )}
+          </div>
+          {proxima && (
+            <button type="button" className="rounded-lg border border-line px-3 py-1.5 text-xs text-husk hover:text-cream" onClick={() => quitarProgramada(proxima.id)}>
+              Quitar
+            </button>
+          )}
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-[auto_1fr_auto] gap-2">
+          <input
+            type="date"
+            min={hoyStr}
+            value={fechaProgramada}
+            onChange={(e) => setFechaProgramada(e.target.value)}
+            className="rounded-lg border border-line bg-ink px-3 py-2 text-sm text-cream"
+          />
+          <input
+            type="text"
+            value={notaProgramada}
+            onChange={(e) => setNotaProgramada(e.target.value)}
+            placeholder="Nota (opcional): colmenas, apiario..."
+            className="rounded-lg border border-line bg-ink px-3 py-2 text-sm text-cream"
+          />
+          <button
+            type="button"
+            disabled={!fechaProgramada}
+            onClick={programarCosecha}
+            className="rounded-lg bg-honey px-4 py-2 text-sm font-semibold text-ink disabled:opacity-50"
+          >
+            Programar
+          </button>
+        </div>
+        {programadas.length > 1 && (
+          <p className="text-xs text-husk">
+            También programadas: {programadas.slice(1).map((t) => format(new Date(`${t.dueDate}T12:00:00`), 'd MMM', { locale: es })).join(', ')}
+          </p>
+        )}
+      </div>
 
       <motion.div
         className="grid grid-cols-2 lg:grid-cols-4 gap-4"

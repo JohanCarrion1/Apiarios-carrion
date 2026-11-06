@@ -2392,6 +2392,8 @@ queenAlerts={{
                   suffix={user && apiaryId ? `_${user.uid}_${apiaryId}` : ''}
                   harvests={harvests}
                   onHarvestsChange={setHarvests}
+                  tasks={tasks}
+                  onTasksChange={setTasks}
                 />
               </section>
             )}

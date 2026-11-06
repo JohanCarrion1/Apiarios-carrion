@@ -154,19 +154,18 @@ export default function Dashboard({
   const inspectionsThisWeek = inspections.filter(i => new Date(i.date) >= weekAgo).length;
 
   const nextHarvestDate = useMemo(() => {
-    const now2 = new Date();
+    const hoy = (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; })();
+    const aFecha = (d: string) => (/^\d{4}-\d{2}-\d{2}/.test(d) ? new Date(`${d.slice(0, 10)}T12:00:00`) : new Date(d));
 
-    const futureHarvests = harvests
-      .filter(h => new Date(h.date) > now2)
-      .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
-    if (futureHarvests.length > 0) return new Date(futureHarvests[0].date);
+    const programada = tasks
+      .filter((t) => !t.completed && t.dueDate && t.dueDate.slice(0, 10) >= hoy && /cosecha|recolect|extraer|produccion/i.test(t.title || ''))
+      .sort((a, b) => a.dueDate.localeCompare(b.dueDate))[0];
+    if (programada) return aFecha(programada.dueDate);
 
-    const harvestTask = tasks
-      .filter(t => !t.completed && t.dueDate && new Date(t.dueDate) >= now2 && /cosecha|recolect|extraer|produccion/i.test(t.title || ''))
-      .sort((a, b) => new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime())[0];
-    if (harvestTask) return new Date(harvestTask.dueDate);
-
-    return null;
+    const futuras = harvests
+      .filter((h) => h.date && h.date.slice(0, 10) > hoy)
+      .sort((a, b) => a.date.localeCompare(b.date));
+    return futuras.length > 0 ? aFecha(futuras[0].date) : null;
   }, [harvests, tasks]);
 
   const alerts = hives
@@ -597,7 +596,7 @@ export default function Dashboard({
         </Card>
 
         <Card delay={0.3} className="col-span-1">
-          <div className="flex items-start justify-between">
+          <div className="flex items-start justify-between cursor-pointer" onClick={() => onNavigate('produccion')}>
             <div>
               <p className="text-xs font-mono uppercase tracking-wider text-husk mb-2">Próxima Cosecha</p>
               {nextHarvestDate ? (
@@ -610,7 +609,7 @@ export default function Dashboard({
               ) : (
                 <>
                   <p className="font-display text-4xl font-black text-cream leading-10">—</p>
-                  <p className="text-xs text-husk mt-1">Sin programar</p>
+                  <p className="text-xs text-husk mt-1">Sin programar · toca para programar</p>
                 </>
               )}
             </div>
