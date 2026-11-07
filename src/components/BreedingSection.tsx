@@ -649,7 +649,7 @@ export default function BreedingSection({
             {historyLots.map((lot) => {
               const daysElapsed = differenceInDays(today, parseISO(lot.fechaInicio));
               return (
-                <div key={lot.id} className="card p-4 opacity-70 hover:opacity-100 transition-opacity cursor-pointer" onClick={() => openDetail(lot.id)}>
+                <div key={lot.id} className="card p-4 opacity-85 hover:opacity-100 transition-opacity cursor-pointer" onClick={() => openDetail(lot.id)}>
                   <div className="flex items-center gap-3">
                     <span
                       className="h-2.5 w-2.5 rounded-full shrink-0"
