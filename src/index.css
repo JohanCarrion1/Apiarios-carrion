@@ -303,6 +303,14 @@ body {
   border-radius: 14px;
 }
 
+.fixed .card,
+.fixed .bg-pane:not(input):not(select):not(textarea),
+.fixed .bg-pane2:not(input):not(select):not(textarea),
+.fixed .bg-pane3:not(input):not(select):not(textarea) {
+  background: linear-gradient(158deg, rgba(40, 30, 17, 0.97), rgba(30, 22, 12, 0.97) 72%);
+  border-color: rgba(104, 79, 44, 0.7);
+}
+
 .bg-pane:not(.fixed):not(.absolute):not(.sticky):not(input):not(select):not(textarea) {
   background-color: rgba(50, 36, 19, 0.55);
 }

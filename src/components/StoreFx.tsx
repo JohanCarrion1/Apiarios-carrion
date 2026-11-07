@@ -80,9 +80,9 @@ export function HoneyDrips() {
 
 export function SelectionBackdrop({ fixed = false }: { fixed?: boolean }) {
   const orbs = [
-    { l: '-10%', t: '-12%', s: 520, c: 'rgba(255,169,10,.16)', dx: 40, dy: 30, d: 16 },
-    { l: '62%', t: '8%', s: 460, c: 'rgba(185,125,21,.14)', dx: -50, dy: 40, d: 19 },
-    { l: '20%', t: '60%', s: 560, c: 'rgba(255,201,97,.08)', dx: 30, dy: -40, d: 22 },
+    { l: '-10%', t: '-12%', s: 520, c: 'rgba(255,169,10,.26)', dx: 40, dy: 30, d: 16 },
+    { l: '62%', t: '8%', s: 460, c: 'rgba(185,125,21,.24)', dx: -50, dy: 40, d: 19 },
+    { l: '20%', t: '60%', s: 560, c: 'rgba(255,201,97,.15)', dx: 30, dy: -40, d: 22 },
   ];
   return (
     <div className={`pointer-events-none ${fixed ? 'fixed' : 'absolute'} inset-0 z-0 overflow-hidden`} aria-hidden="true"
@@ -96,7 +96,7 @@ export function SelectionBackdrop({ fixed = false }: { fixed?: boolean }) {
           transition={{ duration: o.d, repeat: Infinity, ease: 'easeInOut' }}
         />
       ))}
-      <div className="absolute inset-0" style={{ background: 'radial-gradient(ellipse at center, transparent 55%, rgba(10,7,3,.55) 100%)' }} />
+      <div className="absolute inset-0" style={{ background: 'radial-gradient(ellipse at center, transparent 55%, rgba(10,7,3,.3) 100%)' }} />
     </div>
   );
 }
