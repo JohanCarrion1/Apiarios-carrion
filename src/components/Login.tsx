@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
@@ -8,7 +8,6 @@ import LivingHive from './LivingHive';
 import { clearAdminSession } from '../lib/adminSession';
 import { clearUltimaVista } from '../utils/lastView';
 import { useAdminList, isEmailAdmin } from '../lib/adminAccess';
-import { montarBotonGoogle } from '../lib/supabaseCliente';
 
 export default function Login() {
   const navigate = useNavigate();
@@ -24,23 +23,6 @@ export default function Login() {
   const [loadingProvider, setLoadingProvider] = useState<string | null>(null);
 
   const { status: adminStatus } = useAdminList();
-
-  const capaGoogle = useRef<HTMLDivElement>(null);
-  const [capaLista, setCapaLista] = useState(false);
-
-  useEffect(() => {
-    const el = capaGoogle.current;
-    if (!el || !authAvailable) return;
-    let vivo = true;
-    void montarBotonGoogle(el, (e) => {
-      if (e) console.error('❌ [LOGIN] Error en login con Google:', e);
-    }).then((ok) => {
-      if (vivo) setCapaLista(ok);
-    });
-    return () => {
-      vivo = false;
-    };
-  }, [authAvailable]);
 
   const onAdminRoute = location.pathname.startsWith('/tienda/admin');
   useEffect(() => {
@@ -270,7 +252,6 @@ export default function Login() {
 
           <div className="space-y-3 mb-6">
 
-            <div className="relative">
             <motion.button
               onClick={handleGoogleLogin}
               disabled={loading || loadingProvider !== null}
@@ -294,13 +275,6 @@ export default function Login() {
               )}
               Continuar con Google
             </motion.button>
-            <div
-              ref={capaGoogle}
-              aria-hidden={!capaLista}
-              className="absolute inset-0 overflow-hidden rounded-xl opacity-0"
-              style={{ pointerEvents: capaLista ? 'auto' : 'none' }}
-            />
-            </div>
           </div>
 
           <div className="relative my-6">
