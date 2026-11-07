@@ -15,14 +15,14 @@ const canWrite = async (): Promise<boolean> => {
   return !!data.session;
 };
 
-export async function pullProductsFromFirestore(): Promise<StoreProduct[] | null> {
+export async function pullProductsFromCloud(): Promise<StoreProduct[] | null> {
   if (!canRead()) return null;
   const lista = (await docsListar<StoreProduct>(PRODUCTS_COLLECTION))
     .filter((p): p is StoreProduct & { id: string } => Boolean(p) && typeof p.id === 'string' && p.id.length > 0);
   return lista.length > 0 ? lista : null;
 }
 
-export async function pushProductsToFirestore(products: StoreProduct[]): Promise<number> {
+export async function pushProductsToCloud(products: StoreProduct[]): Promise<number> {
   if (!(await canWrite())) {
     console.warn('[PRODUCTS SYNC] Sin sesión, no se sube el catálogo (se queda solo en la caché local).');
     return 0;
@@ -47,19 +47,19 @@ export async function pushProductsToFirestore(products: StoreProduct[]): Promise
   return validos.length;
 }
 
-export async function deleteProductFromFirestore(id: string): Promise<void> {
+export async function deleteProductFromCloud(id: string): Promise<void> {
   if (!(await canWrite()) || !id) return;
   await docBorrar(PRODUCTS_COLLECTION, id);
 }
 
-export async function listarHuerfanosFirestore(currentIds: string[]): Promise<{ id: string; nombre: string }[]> {
+export async function listarHuerfanosNube(currentIds: string[]): Promise<{ id: string; nombre: string }[]> {
   if (!(await canWrite())) return [];
   const keep = new Set(currentIds);
   const todos = await docsListar<{ nombre?: string }>(PRODUCTS_COLLECTION);
   return todos.filter((d) => !keep.has(d.id)).map((d) => ({ id: d.id, nombre: String(d.nombre || d.id) }));
 }
 
-export async function pruneProductsFromFirestore(currentIds: string[]): Promise<number> {
+export async function pruneProductsNube(currentIds: string[]): Promise<number> {
   if (!(await canWrite())) return 0;
   const keep = new Set(currentIds);
   const sobrantes = (await docsIds(PRODUCTS_COLLECTION)).filter((id) => !keep.has(id));

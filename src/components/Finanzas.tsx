@@ -11,7 +11,7 @@ import { useDebouncedValue } from '../hooks/useDebouncedValue';
 import { saveUltimaVista } from '../utils/lastView';
 import { formatSoles } from '../types/store';
 import { modalVariants, backdropVariants } from '../lib/motion';
-import { onFirestoreHydrated } from '../services/firestoreSync';
+import { onCloudHydrated } from '../services/cloudSync';
 import { SelectionBackdrop } from './StoreFx';
 import LivingHive from './LivingHive';
 import Portal from './Portal';
@@ -451,7 +451,7 @@ export default function Finanzas() {
   useEffect(() => {
     if (!uid) return;
     setMovs(loadFinanzas(uid));
-    return onFirestoreHydrated((u) => {
+    return onCloudHydrated((u) => {
       if (u === uid) setMovs(loadFinanzas(uid));
     });
   }, [uid]);

@@ -17,7 +17,7 @@ import { useClock, useReveal, useWeather } from "./hooks";
 import { getWeatherDescription } from "./services/weather";
 import { formatCoordinates } from "./services/geolocation";
 import { loadHives, saveHives, loadNuclei, saveNuclei, loadInspections, saveInspections, loadTasks, saveTasks, loadHarvests, saveHarvests, loadEvents, saveEvents, loadBreedingLots, saveBreedingLots, loadCuadernoEntries, saveCuadernoEntries, loadQueens, saveQueens, loadQueenHistory, saveQueenHistory, loadInventory, saveInventory, loadApiaries, saveLastActiveApiaryId, loadLastActiveApiaryId, onDataRestored, loadFecundadores, saveFecundadores, loadLastView, saveLastView } from './utils/storage';
-import { updateColonyStatus, onFirestoreHydrated } from './services/firestoreSync';
+import { updateColonyStatus, onCloudHydrated } from './services/cloudSync';
 import { formatHour } from './utils/formatTime';
 import { crumb, crumbFin, crumbInicio, congelamientoPendiente } from './utils/breadcrumbs';
 import { saveDashboardUltimaVista, loadDashboardUltimaVista, loadUltimaVista, saveUltimaVista } from './utils/lastView';
@@ -702,7 +702,7 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
 
   const [dataRevision, setDataRevision] = useState(0);
 
-  useEffect(() => onFirestoreHydrated(() => setDataRevision((r) => r + 1)), []);
+  useEffect(() => onCloudHydrated(() => setDataRevision((r) => r + 1)), []);
 
   const { settings } = useSettings();
   const notificationCfg = settings.notifications;
@@ -1317,7 +1317,7 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
     if (uidFec && apiaryId) {
       updateColonyStatus(uidFec, apiaryId, 'fecundadores', f.id, f.queenState, undefined, 'queenState')
         .catch((error: any) => {
-          console.error('[FIRESTORE] No se pudo persistir queenState:', error);
+          console.error('[SYNC] No se pudo persistir queenState:', error);
           pushToast(
             'Estado de la reina no guardado en la nube',
             error?.code === 'permission-denied'
@@ -1678,7 +1678,7 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
       if (entity) {
         updateColonyStatus(statusUid, apiaryId, entity, d.hiveId, status, hasQueen)
           .catch((error: any) => {
-            console.error('[FIRESTORE] No se pudo persistir el estado:', error);
+            console.error('[SYNC] No se pudo persistir el estado:', error);
             pushToast(
               'Estado no guardado en la nube',
               error?.code === 'permission-denied'

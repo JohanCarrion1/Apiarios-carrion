@@ -1,20 +1,11 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-import {
-  User,
-  signInWithEmailAndPassword,
-  createUserWithEmailAndPassword,
-  signInWithPopup,
-  signOut,
-} from 'firebase/auth';
-import { auth, googleProvider, twitterProvider, translateFirebaseError, translateTwitterError, isFirebaseAvailable } from '../lib/firebase';
+import { auth, type Usuario } from '../lib/authSupabaseShim';
 import { getCurrentUserId, migrateOldData } from '../utils/storage';
 import { clearAllLastViews } from '../utils/lastView';
-import { isAllowedAdmin } from '../lib/adminSession';
 import { setupAdminAccess } from '../lib/adminAccess';
 import { ensureUserProfile } from '../services/profileService';
-import { enableFirestoreSync, getHydrationPromise } from '../services/firestoreSync';
-import { USA_SUPABASE } from '../lib/backend';
-import { loginSupabaseGoogle, loginSupabaseCorreo, registrarSupabaseCorreo, cerrarSesionSupabase } from '../lib/supabaseCliente';
+import { enableCloudSync, getHydrationPromise } from '../services/cloudSync';
+import { supabaseConfigurado, loginSupabaseGoogle, loginSupabaseCorreo, registrarSupabaseCorreo, cerrarSesionSupabase } from '../lib/supabaseCliente';
 
 const errorSupabase = (e: unknown): string => {
   const m = e instanceof Error ? e.message : '';
@@ -28,14 +19,13 @@ const errorSupabase = (e: unknown): string => {
 };
 
 interface AuthContextType {
-  user: User | null;
+  user: Usuario | null;
   loading: boolean;
   error: string | null;
-  firebaseAvailable: boolean;
+  authAvailable: boolean;
   login: (email: string, password: string) => Promise<void>;
   register: (email: string, password: string) => Promise<void>;
   loginWithGoogle: () => Promise<void>;
-  loginWithTwitter: () => Promise<void>;
   logout: () => Promise<void>;
   clearError: () => void;
 }
@@ -43,21 +33,20 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUser] = useState<Usuario | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const firebaseAvailable = isFirebaseAvailable();
+  const authAvailable = supabaseConfigurado;
 
   useEffect(() => {
     if (import.meta.env.DEV) console.log('🟡 [AUTH] useEffect de onAuthStateChanged montado');
 
-    if (!auth) {
-      console.warn('⚠️ [AUTH] Firebase no está disponible, usando modo sin autenticación');
+    if (!authAvailable) {
       setLoading(false);
       return;
     }
 
-    const unsubscribe = (auth as unknown as { onAuthStateChanged: (cb: (u: User | null) => void) => () => void }).onAuthStateChanged((user) => {
+    const unsubscribe = auth.onAuthStateChanged((user) => {
       if (import.meta.env.DEV) console.log('🔐 [AUTH] onAuthStateChanged disparado:', user ? user.uid : 'null');
       if (import.meta.env.DEV) console.log('🔐 [AUTH] Actualizando estado user...');
       setUser(user);
@@ -75,7 +64,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (user) {
           seguro('migrateOldData', () => migrateOldData());
 
-          seguro('enableFirestoreSync', () => enableFirestoreSync());
+          seguro('enableCloudSync', () => enableCloudSync());
 
           seguro('ensureUserProfile', () => { void ensureUserProfile(user); });
 
@@ -99,143 +88,42 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const login = async (email: string, password: string) => {
-    if (import.meta.env.DEV) console.log('🟡 [AUTH] login() iniciado');
-    if (USA_SUPABASE) {
-      try {
-        setError(null);
-        await loginSupabaseCorreo(email, password);
-        return;
-      } catch (e) {
-        const m = errorSupabase(e);
-        setError(m);
-        throw new Error(m);
-      }
-    }
-    if (!auth) {
-      const errorMsg = 'Firebase no está configurado. Por favor configura las variables de entorno.';
-      setError(errorMsg);
-      throw new Error(errorMsg);
-    }
     try {
       setError(null);
-      if (import.meta.env.DEV) console.log('🟡 [AUTH] Llamando a signInWithEmailAndPassword...');
-      const result = await signInWithEmailAndPassword(auth, email, password);
-      if (import.meta.env.DEV) console.log('✅ [AUTH] signInWithEmailAndPassword completado:', result.user.uid);
-    } catch (error: any) {
-      console.error('❌ [AUTH] Error en login:', error.code, error.message);
-      const errorMessage = translateFirebaseError(error.code);
-      setError(errorMessage);
-      throw new Error(errorMessage);
+      await loginSupabaseCorreo(email, password);
+    } catch (e) {
+      const m = errorSupabase(e);
+      setError(m);
+      throw new Error(m);
     }
   };
 
   const register = async (email: string, password: string) => {
-    if (USA_SUPABASE) {
-      try {
-        setError(null);
-        await registrarSupabaseCorreo(email, password);
-        return;
-      } catch (e) {
-        const m = errorSupabase(e);
-        setError(m);
-        throw new Error(m);
-      }
-    }
-    if (!auth) {
-      const errorMsg = 'Firebase no está configurado. Por favor configura las variables de entorno.';
-      setError(errorMsg);
-      throw new Error(errorMsg);
-    }
     try {
       setError(null);
-      await createUserWithEmailAndPassword(auth, email, password);
-    } catch (error: any) {
-      const errorMessage = translateFirebaseError(error.code);
-      setError(errorMessage);
-      throw new Error(errorMessage);
+      await registrarSupabaseCorreo(email, password);
+    } catch (e) {
+      const m = errorSupabase(e);
+      setError(m);
+      throw new Error(m);
     }
   };
 
   const loginWithGoogle = async () => {
-    if (USA_SUPABASE) {
-      try {
-        setError(null);
-        await loginSupabaseGoogle();
-        return;
-      } catch (e) {
-        const m = errorSupabase(e);
-        setError(m);
-        throw new Error(m);
-      }
-    }
-    if (!auth || !googleProvider) {
-      const errorMsg = 'Firebase no está configurado. Por favor configura las variables de entorno.';
-      setError(errorMsg);
-      throw new Error(errorMsg);
-    }
     try {
       setError(null);
-      if (import.meta.env.DEV) console.log('🔐 [AUTH] Intentando login con Google...');
-      const result = await signInWithPopup(auth, googleProvider);
-      const googleUser = result.user;
-      if (import.meta.env.DEV) console.log('📧 [AUTH] Email del usuario:', googleUser.email);
-      if (import.meta.env.DEV) console.log('✅ [AUTH] ¿Es admin?', isAllowedAdmin(googleUser.email));
-      if (import.meta.env.DEV) console.log('🔐 [AUTH] Google login completado para:', googleUser.uid);
-    } catch (error: any) {
-      console.error('❌ [AUTH] Error en login con Google:', error.code, error.message);
-      const errorMessage = translateFirebaseError(error.code);
-      setError(errorMessage);
-      throw new Error(errorMessage);
-    }
-  };
-
-  const loginWithTwitter = async () => {
-    if (USA_SUPABASE) {
-      const m = 'El inicio con X no está disponible en este modo';
+      await loginSupabaseGoogle();
+    } catch (e) {
+      const m = errorSupabase(e);
       setError(m);
       throw new Error(m);
-    }
-    if (!auth || !twitterProvider) {
-      const errorMsg = 'Firebase no está configurado. Por favor configura las variables de entorno.';
-      setError(errorMsg);
-      throw new Error(errorMsg);
-    }
-    try {
-      setError(null);
-      if (import.meta.env.DEV) console.log('🔐 [AUTH] Intentando login con X (Twitter)...');
-      const result = await signInWithPopup(auth, twitterProvider);
-      if (import.meta.env.DEV) console.log('🔐 [AUTH] Login con X completado para:', result.user.uid);
-    } catch (error: any) {
-      console.error('❌ [AUTH] Error en login con X:', error.code, error.message);
-      const errorMessage = translateTwitterError(error.code);
-      setError(errorMessage);
-      throw new Error(errorMessage);
     }
   };
 
   const logout = async () => {
-    if (USA_SUPABASE) {
-      const uid = user?.uid;
-      await cerrarSesionSupabase();
-      if (uid) clearAllLastViews(uid);
-      return;
-    }
-    if (!auth) {
-      const errorMsg = 'Firebase no está configurado.';
-      setError(errorMsg);
-      throw new Error(errorMsg);
-    }
-    try {
-      setError(null);
-      const uid = user?.uid;
-      await signOut(auth);
-
-      if (uid) clearAllLastViews(uid);
-    } catch (error: any) {
-      const errorMessage = translateFirebaseError(error.code);
-      setError(errorMessage);
-      throw new Error(errorMessage);
-    }
+    const uid = user?.uid;
+    await cerrarSesionSupabase();
+    if (uid) clearAllLastViews(uid);
   };
 
   const clearError = () => setError(null);
@@ -246,11 +134,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         user,
         loading,
         error,
-        firebaseAvailable,
+        authAvailable,
         login,
         register,
         loginWithGoogle,
-        loginWithTwitter,
         logout,
         clearError,
       }}

@@ -4,7 +4,7 @@ import "./index.css";
 import App from "./App.tsx";
 import { runMigrations } from "./utils/storage";
 import { runCacheRefresh } from "./utils/pwa";
-import { auth } from "./lib/firebase";
+import { auth } from "./lib/authSupabaseShim";
 import { setAiTokenProvider } from "./services/aiAssistant";
 import { setAiAdminCheck } from "./services/aiUsage";
 import { isEmailAdmin } from "./lib/adminAccess";

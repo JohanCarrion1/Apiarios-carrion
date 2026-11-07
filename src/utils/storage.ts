@@ -1,6 +1,6 @@
 
 
-import { auth } from '../lib/firebase';
+import { auth } from '../lib/authSupabaseShim';
 import { ADMIN_EMAILS } from '../config';
 import { sortByEntityCode } from './entityCode';
 
@@ -339,7 +339,7 @@ const notifySync = (
     const result = syncHandler({ entity: key, userId, apiaryId, items, removed });
     if (result && typeof (result as Promise<void>).catch === 'function') {
       (result as Promise<void>).catch((error) => {
-        console.error(`[STORAGE] Error sincronizando "${key}" con Firestore:`, error);
+        console.error(`[STORAGE] Error sincronizando "${key}" con la nube:`, error);
       });
     }
   } catch (error) {

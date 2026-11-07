@@ -1,5 +1,4 @@
-import { auth } from './firebase';
-import { USA_SUPABASE } from './backend';
+import { auth } from './authSupabaseShim';
 import { subirFotoSupabase, miniaturaSupabase, esUrlFotoSupabase } from './fotosSupabase';
 
 const env = import.meta.env;
@@ -19,11 +18,6 @@ export const MAX_CLOUDINARY_FILE_MB = 10;
 const UPLOAD_TIMEOUT_MS = 60_000;
 
 export const CLOUDINARY_UPLOAD_URL = `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/image/upload`;
-
-const FIREBASE_STORAGE_URL_PREFIX = 'https://firebasestorage.googleapis.com/';
-
-export const isFirebaseStorageUrl = (url: string): boolean =>
-  url.trim().toLowerCase().startsWith(FIREBASE_STORAGE_URL_PREFIX);
 
 export const uploadPresetForFolder = (folder: string): string =>
   folder === CLOUDINARY_PRODUCTS_FOLDER ? CLOUDINARY_PRODUCTS_UPLOAD_PRESET : CLOUDINARY_UPLOAD_PRESET;
@@ -47,7 +41,6 @@ export function normalizeProductImageUrl(url: string | null | undefined): string
   if (!raw) return '';
   if (raw.startsWith('data:')) return raw;
   if (raw.startsWith('/')) return raw;
-  if (isFirebaseStorageUrl(raw)) return raw;
   if (esUrlFotoSupabase(raw)) return raw;
   if (isCloudinaryDeliveryUrl(raw)) return getOptimizedImageUrl(raw);
   if (!/^https?:\/\//i.test(raw)) return '';
@@ -97,64 +90,11 @@ export async function uploadImage(
 ): Promise<string> {
   assertUploadable(file);
 
-  let payload: Blob = file;
-  let fileName = file.name;
-  try {
-    const compressed = await compressImage(file);
-    if (compressed !== file) {
-      payload = compressed;
-      fileName = file.name.replace(/\.[a-z0-9]+$/i, '') + '.jpg';
-    }
-  } catch (err) {
-    console.warn('[FOTOS] Compresión omitida, se sube el original:', err);
-  }
-
-  if (USA_SUPABASE) {
-    const uid = auth?.currentUser?.uid;
-    if (!uid) throw new Error('Inicia sesión para subir fotos.');
-    const u = opciones.unidad ? limpiarSegmento(opciones.unidad) : '';
-    const carpeta = [limpiarSegmento(folder), u, fechaLocal()].filter(Boolean).join('/');
-    return subirFotoSupabase(file, carpeta, uid);
-  }
-
-  assertConfigured(folder);
-
-  const form = new FormData();
-  form.append('file', payload, fileName);
-  form.append('upload_preset', uploadPresetForFolder(folder));
-  const fecha = fechaLocal();
-  form.append('folder', carpetaDestino(folder, opciones.unidad, fecha));
-  const etiquetas = [limpiarSegmento(folder), fecha];
-  if (folder !== CLOUDINARY_PRODUCTS_FOLDER) etiquetas.push(`usuario-${uidActual()}`);
-  if (opciones.unidad) etiquetas.push(limpiarSegmento(opciones.unidad));
-  form.append('tags', etiquetas.filter(Boolean).join(','));
-
-  let res: Response;
-  const control = new AbortController();
-  const limite = setTimeout(() => control.abort(), UPLOAD_TIMEOUT_MS);
-  try {
-    res = await fetch(CLOUDINARY_UPLOAD_URL, { method: 'POST', body: form, signal: control.signal });
-  } catch (err) {
-    if ((err as { name?: string })?.name === 'AbortError') {
-      throw new Error('La foto tardó demasiado en subir. Revisa tu señal e inténtalo de nuevo.');
-    }
-    throw new Error('Error de conexión al subir la foto. Verifica tu internet e inténtalo de nuevo.');
-  } finally {
-    clearTimeout(limite);
-  }
-
-  const data = (await res.json().catch(() => null)) as
-    | { secure_url?: string; error?: { message?: string } }
-    | null;
-
-  if (!res.ok) {
-    const detail = data?.error?.message || `HTTP ${res.status}`;
-    throw new Error(`Cloudinary rechazó la foto: ${detail}`);
-  }
-  if (!data?.secure_url) {
-    throw new Error('Cloudinary respondió sin la URL de la foto.');
-  }
-  return data.secure_url;
+  const uid = auth?.currentUser?.uid;
+  if (!uid) throw new Error('Inicia sesión para subir fotos.');
+  const u = opciones.unidad ? limpiarSegmento(opciones.unidad) : '';
+  const carpeta = [limpiarSegmento(folder), u, fechaLocal()].filter(Boolean).join('/');
+  return subirFotoSupabase(file, carpeta, uid);
 }
 
 const CLOUDINARY_UPLOAD_URL_RE = /^(https?:\/\/res\.cloudinary\.com\/[^/]+\/(?:image|video|raw)\/upload\/)(.*)$/;

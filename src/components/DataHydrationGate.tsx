@@ -1,6 +1,6 @@
 import { useLayoutEffect, useState, type ReactNode } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { getHydrationPromise, getUserFieldsPromise } from '../services/firestoreSync';
+import { getHydrationPromise, getUserFieldsPromise } from '../services/cloudSync';
 import { loadApiaries, loadData } from '../utils/storage';
 import LoadingHint from './LoadingHint';
 

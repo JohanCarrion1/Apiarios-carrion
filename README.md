@@ -49,7 +49,7 @@ Sistema integral de gestión apícola para el control y administración de apiar
 | Categoría | Tecnología |
 |-----------|-----------|
 | Frontend | React + TypeScript + Vite |
-| Backend | Firebase (Firestore + Auth) |
+| Backend | Supabase (Postgres + Auth + Storage) |
 | IA | Google Gemini API |
 | Mapas | Leaflet / Map tiles API |
 | Hosting | Vercel |
@@ -61,12 +61,12 @@ Sistema integral de gestión apícola para el control y administración de apiar
 ```
 ├── api/              # Endpoints serverless (Gemini, geocode, map tiles)
 ├── public/           # Assets estáticos
-├── scripts/          # Scripts de migración y bootstrap
+├── scripts/          # Scripts auxiliares
 ├── src/
 │   ├── components/   # Componentes React
 │   ├── pages/        # Vistas principales
 │   └── ...
-├── firestore.rules   # Reglas de seguridad de Firestore
+├── supabase-schema.sql # Esquema y políticas RLS de Supabase
 └── package.json
 ```
 

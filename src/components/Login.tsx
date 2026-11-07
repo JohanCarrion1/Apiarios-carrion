@@ -12,7 +12,7 @@ import { useAdminList, isEmailAdmin } from '../lib/adminAccess';
 export default function Login() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { user, login, register, loginWithGoogle, loginWithTwitter, error, clearError, firebaseAvailable } = useAuth();
+  const { user, login, register, loginWithGoogle, error, clearError, authAvailable } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isRegistering, setIsRegistering] = useState(false);
@@ -50,7 +50,7 @@ export default function Login() {
     navigate('/seleccionar', { replace: true });
   }, [user, adminStatus, navigate, onAdminRoute, location.pathname]);
 
-  if (!firebaseAvailable) {
+  if (!authAvailable) {
     return (
       <div className="min-h-screen flex items-center justify-center p-4 bg-ink">
         <motion.div
@@ -61,34 +61,17 @@ export default function Login() {
           <div className="text-center">
             <div className="text-6xl mb-4">⚠️</div>
             <h1 className="font-display text-3xl font-bold text-cream mb-4">
-              Configuración de Firebase Faltante
+              Configuración de Supabase faltante
             </h1>
             <p className="text-husk mb-6">
-              La aplicación no puede funcionar correctamente porque faltan las variables de entorno de Firebase.
+              La aplicación no puede funcionar porque faltan las variables de entorno de Supabase.
             </p>
 
             <div className="bg-ink/50 border border-line rounded-lg p-6 text-left mb-6">
-              <h2 className="font-semibold text-cream mb-3">📋 Pasos para configurar:</h2>
-              <ol className="text-husk space-y-2 text-sm">
-                <li>1. Crea un proyecto en <a href="https://console.firebase.google.com" target="_blank" rel="noopener noreferrer" className="text-honey hover:underline">Firebase Console</a></li>
-                <li>2. Habilita Authentication en tu proyecto de Firebase</li>
-                <li>3. Copia las credenciales de tu proyecto</li>
-                <li>4. Crea un archivo <code className="bg-pane px-2 py-1 rounded text-honey">.env</code> en la raíz del proyecto</li>
-                <li>5. Agrega las siguientes variables:</li>
-              </ol>
-
-              <div className="bg-pane rounded-lg p-4 mt-4 font-mono text-xs text-cream overflow-x-auto">
-                <div>VITE_FIREBASE_API_KEY=tu-api-key</div>
-                <div>VITE_FIREBASE_AUTH_DOMAIN=tu-proyecto.firebaseapp.com</div>
-                <div>VITE_FIREBASE_PROJECT_ID=tu-project-id</div>
-                <div>VITE_FIREBASE_STORAGE_BUCKET=tu-proyecto.appspot.com</div>
-                <div>VITE_FIREBASE_MESSAGING_SENDER_ID=123456789</div>
-                <div>VITE_FIREBASE_APP_ID=1:123456789:web:abcdef</div>
+              <div className="bg-pane rounded-lg p-4 font-mono text-xs text-cream overflow-x-auto">
+                <div>VITE_SUPABASE_URL=https://tu-proyecto.supabase.co</div>
+                <div>VITE_SUPABASE_PUBLISHABLE_KEY=tu-llave-publicable</div>
               </div>
-
-              <p className="text-husk mt-4 text-sm">
-                💡 Consulta la sección «Variables de entorno» del <code className="bg-pane px-2 py-1 rounded text-honey">README.md</code> para más detalles
-              </p>
             </div>
 
             <div className="bg-coral/10 border border-coral/30 rounded-lg p-4 mb-6">
@@ -152,18 +135,6 @@ export default function Login() {
     } finally {
       setLoadingProvider(null);
       console.log('🔐 [LOGIN] Handler de Google finalizado');
-    }
-  };
-
-  const handleTwitterLogin = async () => {
-    setLoadingProvider('twitter');
-    if (import.meta.env.DEV) console.log('🔐 [LOGIN] Intentando login con X (Twitter)...');
-    try {
-      await loginWithTwitter();
-    } catch (error) {
-      if (import.meta.env.DEV) console.error('❌ [LOGIN] Error en login con X:', error);
-    } finally {
-      setLoadingProvider(null);
     }
   };
 
@@ -303,29 +274,6 @@ export default function Login() {
                 </svg>
               )}
               Continuar con Google
-            </motion.button>
-
-            <motion.button
-              onClick={handleTwitterLogin}
-              disabled={loading || loadingProvider !== null}
-              aria-busy={loadingProvider === 'twitter'}
-              className="w-full flex items-center justify-center gap-3 rounded-xl bg-black text-white py-3.5 font-semibold ring-1 ring-white/15 shadow-[0_4px_16px_rgba(0,0,0,.45)] transition-all duration-200 hover:bg-neutral-900 hover:ring-white/25 hover:shadow-[0_6px_22px_rgba(0,0,0,.55)] active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:bg-black disabled:hover:ring-white/15"
-              whileHover={{ scale: loading || loadingProvider ? 1 : 1.02 }}
-              whileTap={{ scale: loading || loadingProvider ? 1 : 0.98 }}
-            >
-              {loadingProvider === 'twitter' ? (
-                <motion.div
-                  animate={{ rotate: 360 }}
-                  transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
-                  className="w-5 h-5 border-2 border-white border-t-transparent rounded-full"
-                />
-              ) : (
-
-                <svg className="w-[18px] h-[18px]" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231 5.45-6.231Zm-1.161 17.52h1.833L7.084 4.126H5.117L17.083 19.77Z" />
-                </svg>
-              )}
-              {loadingProvider === 'twitter' ? 'Conectando con X...' : 'Continuar con X'}
             </motion.button>
           </div>
 

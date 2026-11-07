@@ -16,7 +16,7 @@ import { IconRobot, IconX, IconTrash } from '../ui';
 import { useAuth } from '../context/AuthContext';
 import ChatMarkdown from './ChatMarkdown';
 import { loadPreferencias, savePreferencia } from '../utils/storage';
-import { onFirestoreHydrated } from '../services/firestoreSync';
+import { onCloudHydrated } from '../services/cloudSync';
 import { iaAvisoAceptadoEnNube, saveIaAvisoAceptado } from '../services/profileService';
 import { construirContextoGlobal, type DatosApp } from '../services/aiContext';
 import { loadFinanzas } from '../services/finanzas';
@@ -57,7 +57,7 @@ import {
 import {
   getRecentInspectionPhotos,
   type InspectionPhotoItem,
-} from '../services/firestoreSync';
+} from '../services/cloudSync';
 import { compressImage } from '../services/photos';
 import { loadConversacionesIA, saveConversacionesIA } from '../utils/storage';
 import { useScrollLock } from '../hooks/useScrollLock';
@@ -318,7 +318,7 @@ export default function AsistenteIA({
     const remoto = loadPreferencias(userId).iaProveedor;
     if (remoto && AI_PROVEEDORES.some((p) => p.id === remoto)) setProveedor(remoto as ProveedorIAId);
     else savePreferencia('iaProveedor', leerProveedor(userId), userId);
-    return onFirestoreHydrated((id) => {
+    return onCloudHydrated((id) => {
       if (id !== userId) return;
       const r = loadPreferencias(userId).iaProveedor;
       if (r && AI_PROVEEDORES.some((p) => p.id === r)) setProveedor(r as ProveedorIAId);

@@ -1,6 +1,6 @@
 import { createContext, useContext, useState, useEffect, useRef, ReactNode } from 'react';
 import { loadSettings, saveSettings } from '../utils/storage';
-import { onFirestoreHydrated } from '../services/firestoreSync';
+import { onCloudHydrated } from '../services/cloudSync';
 
 interface Settings {
   theme: 'dark' | 'light' | 'auto';
@@ -111,7 +111,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   const hydratedRef = useRef(false);
   useEffect(
     () =>
-      onFirestoreHydrated(() => {
+      onCloudHydrated(() => {
         hydratedRef.current = true;
         setSettings(mergeSettings(loadSettings()));
       }),

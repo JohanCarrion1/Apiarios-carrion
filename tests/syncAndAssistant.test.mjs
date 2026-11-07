@@ -13,7 +13,7 @@ async function carga(entrada) {
   return import(out);
 }
 
-const { sinUndefined } = await carga('src/lib/firestoreSafe.ts');
+const { sinUndefined } = await carga('src/lib/sinUndefined.ts');
 const { prepararChatsParaNube, conservarFotosLocales } = await carga('src/lib/chatSync.ts');
 const { reservaMielBaja } = await carga('src/utils/colonyHealth.ts');
 const { pasoSiguiente, registrarPaso, embudo, cantidadPrevia, crearMarco, contarMarco, totalMarco } = await carga('src/utils/breedingFlow.ts');

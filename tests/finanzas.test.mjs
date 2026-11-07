@@ -19,7 +19,7 @@ const root = resolve(import.meta.dirname, '..');
 const dir = join(root, 'node_modules', '.cache', 'tests-finanzas');
 mkdirSync(dir, { recursive: true });
 const out = join(dir, 'm.mjs');
-await build({ entryPoints: [join(root, 'src/services/finanzas.ts')], bundle: true, format: 'esm', platform: 'node', outfile: out, logLevel: 'silent', external: ['firebase', 'firebase/*', '@firebase/*'], define: { 'import.meta.env': '{}' } });
+await build({ entryPoints: [join(root, 'src/services/finanzas.ts')], bundle: true, format: 'esm', platform: 'node', outfile: out, logLevel: 'silent', define: { 'import.meta.env': '{}' } });
 const F = await import(out);
 
 const mov = (o) => F.crearMovimiento({ tipo: 'egreso', fecha: '2026-03-10', monto: '10', categoria: 'Insumos', descripcion: '', metodoPago: 'efectivo', ...o });

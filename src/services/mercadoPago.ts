@@ -1,6 +1,6 @@
 
 
-import { auth } from '../lib/firebase';
+import { auth } from '../lib/authSupabaseShim';
 
 export class MercadoPagoError extends Error {
   codigo: string;

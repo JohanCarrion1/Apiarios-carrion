@@ -576,10 +576,8 @@ function AdminsManager({ onToast }: { onToast: (title: string, desc?: string) =>
 
       {status === 'offline' && !hasAdminDocument() && !error && (
         <p className="rounded-lg border border-honey/30 bg-honey/10 px-3 py-2 text-xs text-honey">
-          Aún no existe la lista de administradores en Firestore. Créala una vez en la consola de
-          Firebase: colección <b>config</b> → documento <b>admins</b>, con <b>emails</b> (array) y{' '}
-          <b>ownerEmail</b> (texto) con tu correo en minúsculas. Hasta entonces no se puede agregar
-          ni guardar productos.
+          No se pudo cargar la lista de administradores desde Supabase. Revisa tu conexión y vuelve a
+          iniciar sesión.
         </p>
       )}
       {status === 'offline' && (hasAdminDocument() || !!error) && (
@@ -858,14 +856,14 @@ export default function AdminStore() {
   const handleLimpiarNube = async () => {
     try {
       const sync = await import('../services/productsSync');
-      const huerfanos = await sync.listarHuerfanosFirestore(productsService.getAll().map((p) => p.id));
+      const huerfanos = await sync.listarHuerfanosNube(productsService.getAll().map((p) => p.id));
       if (huerfanos.length === 0) {
-        pushToast('Nube limpia', 'No hay productos antiguos en Firestore.');
+        pushToast('Nube limpia', 'No hay productos antiguos en la nube.');
         return;
       }
       const lista = huerfanos.map((h) => `• ${h.nombre}`).join('\n');
       if (!window.confirm(`Estos ${huerfanos.length} producto(s) están en la nube pero NO en tu catálogo:\n\n${lista}\n\n¿Eliminarlos de la nube?`)) return;
-      const n = await sync.pruneProductsFromFirestore(productsService.getAll().map((p) => p.id));
+      const n = await sync.pruneProductsNube(productsService.getAll().map((p) => p.id));
       pushToast('Nube limpiada', `${n} producto(s) antiguos eliminados.`);
     } catch (error) {
       console.error('[PRODUCTS] Error al limpiar la nube:', error);

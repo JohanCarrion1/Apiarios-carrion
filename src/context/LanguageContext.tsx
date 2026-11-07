@@ -1,7 +1,7 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { loadPreferencias, savePreferencia } from '../utils/storage';
-import { onFirestoreHydrated } from '../services/firestoreSync';
-import { auth } from '../lib/firebase';
+import { onCloudHydrated } from '../services/cloudSync';
+import { auth } from '../lib/authSupabaseShim';
 import { translations, Language, TranslationKey } from '../i18n/translations';
 import { activarTraduccion, desactivarTraduccion } from '../i18n/runtimeTranslator';
 
@@ -33,7 +33,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
       else savePreferencia('language', (localStorage.getItem('language') === 'en' ? 'en' : 'es'), uid);
     };
     aplicar();
-    return onFirestoreHydrated((id) => { if (id === uid) aplicar(); });
+    return onCloudHydrated((id) => { if (id === uid) aplicar(); });
   }, [uid]);
 
   useEffect(() => {

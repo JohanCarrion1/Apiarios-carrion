@@ -51,7 +51,7 @@ export default function PrivacidadContent() {
             Al registrarte guardamos tu correo electrónico, tu nombre (o el que
             proporciones en Google o Twitter) y un identificador interno de
             cuenta. La contraseña nunca la guardamos nosotros: la gestiona
-            Firebase Authentication y queda cifrada en sus servidores.
+            Supabase Auth y queda cifrada en sus servidores.
           </li>
           <li>
             <strong className="text-cream">
@@ -268,7 +268,7 @@ export default function PrivacidadContent() {
         <ul className="list-disc space-y-2.5 pl-5">
           <li>
             <strong className="text-cream">
-              Google Firebase (Authentication, Firestore y Storage).
+              Supabase (autenticación, base de datos y almacenamiento de fotos).
             </strong>{" "}
             Gestiona tu autenticación y el almacenamiento cifrado de tus datos
             de cuenta y de apiario.{" "}
@@ -356,8 +356,7 @@ export default function PrivacidadContent() {
         </p>
         <ul className="list-disc space-y-1.5 pl-5">
           <li>
-            Google Firebase, con centros de datos principalmente en Estados
-            Unidos.
+            Supabase, con la base de datos alojada en São Paulo (Brasil).
           </li>
           <li>
             Cloudinary, con infraestructura en Estados Unidos y la Unión
@@ -487,7 +486,7 @@ export default function PrivacidadContent() {
           </li>
           <li>
             Tu contraseña nunca se almacena en nuestros servidores: la gestiona
-            Firebase Authentication de forma cifrada.
+            Supabase Auth de forma cifrada.
           </li>
           <li>
             Tus datos de cuenta y de apiario se guardan en una base de datos con{" "}

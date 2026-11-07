@@ -64,3 +64,6 @@ export const authCompat = {
     };
   },
 };
+
+export const auth = authCompat;
+export type Usuario = UsuarioCompat;

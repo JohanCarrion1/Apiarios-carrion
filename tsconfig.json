@@ -13,5 +13,4 @@
     "allowImportingTsExtensions": true
   },
   "include": ["src"],
-  "exclude": ["src/services/firestoreApi.ts"]
 }

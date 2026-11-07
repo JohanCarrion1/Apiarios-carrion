@@ -4,16 +4,13 @@ dist/
 build/
 *.log
 
-# Variables de entorno (credenciales de Firebase y Cloudinary)
+# Variables de entorno (credenciales de Supabase y Cloudinary)
 .env
 .env.local
 .env.development.local
 .env.test.local
 .env.production.local
 
-# Cuenta de servicio de Firebase (secreto: nunca al repositorio)
-service-account.json
-service-account*.json
 
 # Funciones (dependencias de Cloud Functions)
 functions/node_modules/

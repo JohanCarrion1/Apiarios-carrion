@@ -26,7 +26,7 @@ import {
   hasAcceptedTermsCached,
   isTermsAccepted,
   saveTermsAccepted,
-  syncTermsFromFirestore,
+  syncTermsFromCloud,
   useProfile,
 } from "../services/profileService";
 
@@ -97,7 +97,7 @@ export default function SelectionScreen() {
     }
     let vivo = true;
 
-    syncTermsFromFirestore(uid).then(({ accepted, version }) => {
+    syncTermsFromCloud(uid).then(({ accepted, version }) => {
       if (!vivo) return;
       setRevisando(false);
       if (accepted && version === TERMS_VERSION) setModalTerminos(false);

@@ -1,7 +1,7 @@
 
 
 import { useEffect, useState } from 'react';
-import { sinUndefined } from './firestoreSafe';
+import { sinUndefined } from './sinUndefined';
 import { ahoraISO, docBorrar, docCrear, docParchear, docsListar, docsSuscribir } from './docsSupabase';
 import { supabaseConfigurado } from './supabaseCliente';
 import type {

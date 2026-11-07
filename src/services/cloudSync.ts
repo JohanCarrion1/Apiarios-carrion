@@ -1,21 +1,7 @@
 
 
-import {
-  collection,
-  doc,
-  getDoc,
-  getDocs,
-  onSnapshot,
-  query,
-  where,
-  setDoc,
-  updateDoc,
-  deleteDoc,
-  writeBatch,
-  serverTimestamp,
-} from 'firebase/firestore';
-import { db, auth, isFirebaseAvailable } from '../lib/firebase';
-import { USA_SUPABASE } from '../lib/backend';
+import { auth } from '../lib/authSupabaseShim';
+import { supabase } from '../lib/supabaseCliente';
 import * as sb from './supabaseRemote';
 import {
   setSyncHandler,
@@ -51,11 +37,11 @@ import {
   HYDRATION_TTL_MS,
 } from '../utils/storage';
 import { getAll as getLocalProducts, saveAll as saveLocalProducts, hasUnsyncedChanges, hayCambiosEnVuelo, refreshFromCloud } from '../lib/productsService';
-import { pullProductsFromFirestore, pushProductsToFirestore } from './productsSync';
+import { pullProductsFromCloud, pushProductsToCloud } from './productsSync';
 import { STORE_SEED_PRODUCTS } from '../utils/storeSeed';
 import { normalizeStoreProduct } from '../types/store';
 import { prepararChatsParaNube, conservarFotosLocales } from '../lib/chatSync';
-import { sinUndefined, marcarPendiente, limpiarPendiente, hayPendiente } from '../lib/firestoreSafe';
+import { sinUndefined, marcarPendiente, limpiarPendiente, hayPendiente } from '../lib/sinUndefined';
 
 const APIARIOS_COLLECTION = 'apiarios';
 const APIARIO_DATA_COLLECTION = 'apiarioData';
@@ -88,14 +74,8 @@ const USER_DOC_ENTITIES = new Set(['settings', 'harvestUnit', 'annualGoal', 'bas
 const suffixFor = (userId: string, apiaryId: string): string => `_${userId}_${apiaryId}`;
 
 const canSync = (userId?: string): boolean => {
-  if (USA_SUPABASE) return !!(auth?.currentUser && userId && userId !== 'anonymous');
-  if (!isFirebaseAvailable() || !db) return false;
-  if (!auth?.currentUser) return false;
-  return !!(userId && userId !== 'anonymous');
+  return !!(auth.currentUser && userId && userId !== 'anonymous');
 };
-
-const entityDoc = (apiaryId: string, entity: ApiaryEntity) =>
-  doc(db!, APIARIO_DATA_COLLECTION, `${apiaryId}_${entity}`);
 
 const saveToLocal = (
   entity: ApiaryEntity,
@@ -156,18 +136,7 @@ const upsertApiaryEntity = async (
 ): Promise<void> => {
   if (!canSync(userId)) return;
   try {
-    if (USA_SUPABASE) {
-      await sb.sbGuardarEntidad(userId, apiaryId, entity, sinUndefined(items) as unknown[]);
-      limpiarPendiente(userId, apiaryId, entity);
-      return;
-    }
-    await setDoc(entityDoc(apiaryId, entity), {
-      userId,
-      apiaryId,
-      entity,
-      items: sinUndefined(items),
-      updatedAt: serverTimestamp(),
-    }, { merge: true });
+    await sb.sbGuardarEntidad(userId, apiaryId, entity, sinUndefined(items) as unknown[]);
     limpiarPendiente(userId, apiaryId, entity);
   } catch (error) {
     marcarPendiente(userId, apiaryId, entity);
@@ -176,21 +145,8 @@ const upsertApiaryEntity = async (
 };
 
 const deleteApiaryEntities = async (apiaryId: string): Promise<void> => {
-  if (USA_SUPABASE) {
-    const uid = auth?.currentUser?.uid;
-    if (uid) await sb.sbBorrarEntidadesApiario(uid, apiaryId).catch(() => undefined);
-    return;
-  }
-  if (!db) return;
-
-  const batch = writeBatch(db);
-  for (const entity of APIARY_ENTITIES) {
-    batch.delete(entityDoc(apiaryId, entity));
-  }
-  try {
-    await batch.commit();
-  } catch {
-  }
+  const uid = auth.currentUser?.uid;
+  if (uid) await sb.sbBorrarEntidadesApiario(uid, apiaryId).catch(() => undefined);
 };
 
 export const updateColonyStatus = async (
@@ -202,79 +158,26 @@ export const updateColonyStatus = async (
   hasQueen?: boolean,
   field: string = 'status'
 ): Promise<void> => {
-  if (USA_SUPABASE) {
-    if (!canSync(userId)) return;
-    const parche: Record<string, unknown> = { [field]: status };
-    if (hasQueen !== undefined) parche.hasQueen = hasQueen;
-    const ok = await sb.sbParchearItem(userId, apiaryId, entity, hiveId, parche);
-    if (!ok) console.warn(`[SUPABASE] ${hiveId} no está en ${entity} de ${apiaryId}; el estado viajará en el próximo volcado.`);
-    return;
-  }
-  if (!canSync(userId) || !db) return;
-  const ref = entityDoc(apiaryId, entity);
-  const snap = await getDoc(ref);
-  const items = snap.exists() ? (snap.data()?.items as any[] | undefined) : undefined;
-  if (!Array.isArray(items)) {
-    console.warn(`[FIRESTORE] Sin documento ${entity} para ${apiaryId}; el estado de ${hiveId} viajará en el próximo volcado.`);
-    return;
-  }
-  const index = items.findIndex((it) => it && it.id === hiveId);
-  if (index === -1) {
-    console.warn(`[FIRESTORE] ${hiveId} no está en ${entity} de ${apiaryId}; no se parchea el estado.`);
-    return;
-  }
-  const patch: Record<string, unknown> = {
-    [`items.${index}.${field}`]: status,
-    [`items.${index}.updatedAt`]: new Date().toISOString(),
-  };
-  if (hasQueen !== undefined) patch[`items.${index}.hasQueen`] = hasQueen;
-  await updateDoc(ref, patch);
+  if (!canSync(userId)) return;
+  const parche: Record<string, unknown> = { [field]: status };
+  if (hasQueen !== undefined) parche.hasQueen = hasQueen;
+  const ok = await sb.sbParchearItem(userId, apiaryId, entity, hiveId, parche);
+  if (!ok) console.warn(`[SYNC] ${hiveId} no está en ${entity} de ${apiaryId}; el estado viajará en el próximo volcado.`);
 };
 
 const reconcileUserApiaries = async (userId: string, list: any[]): Promise<void> => {
   if (!canSync(userId)) return;
   const items = Array.isArray(list) ? list : [];
-  if (USA_SUPABASE) {
-    await sb.sbGuardarApiarios(userId, items);
-    const remotos = await sb.sbListarApiarios(userId);
-    const ids = items.map((a) => a && a.id).filter(Boolean);
-    await Promise.all(
-      remotos
-        .map((a) => String(a.id))
-        .filter((id) => !ids.includes(id))
-        .map(async (id) => {
-          await sb.sbBorrarApiario(userId, id).catch(() => undefined);
-          await sb.sbBorrarEntidadesApiario(userId, id).catch(() => undefined);
-        })
-    );
-    return;
-  }
-
-  const batch = writeBatch(db!);
-  let pending = 0;
-  for (const apiary of items) {
-    if (!apiary || !apiary.id) continue;
-    const { userId: _owner, ...fields } = apiary;
-    batch.set(
-      doc(db!, APIARIOS_COLLECTION, apiary.id),
-      { userId, ...sinUndefined(fields), updatedAt: serverTimestamp() },
-      { merge: true }
-    );
-    pending += 1;
-  }
-  if (pending > 0) await batch.commit();
-  const snap = await getDocs(query(collection(db!, APIARIOS_COLLECTION), where('userId', '==', userId)));
-  const existingIds = items.map((a) => a && a.id).filter(Boolean);
+  await sb.sbGuardarApiarios(userId, items);
+  const remotos = await sb.sbListarApiarios(userId);
+  const ids = items.map((a) => a && a.id).filter(Boolean);
   await Promise.all(
-    snap.docs
-      .map((d) => d.id)
-      .filter((id) => !existingIds.includes(id))
-      .map(async (removedId) => {
-        try {
-          await deleteDoc(doc(db!, APIARIOS_COLLECTION, removedId));
-        } catch {
-        }
-        await deleteApiaryEntities(removedId);
+    remotos
+      .map((a) => String(a.id))
+      .filter((id) => !ids.includes(id))
+      .map(async (id) => {
+        await sb.sbBorrarApiario(userId, id).catch(() => undefined);
+        await sb.sbBorrarEntidadesApiario(userId, id).catch(() => undefined);
       })
   );
 };
@@ -284,15 +187,7 @@ const updateUserDataDoc = async (
   partial: Record<string, unknown>
 ): Promise<void> => {
   if (!canSync(userId)) return;
-  if (USA_SUPABASE) {
-    await sb.sbGuardarUserData(userId, sinUndefined(partial) as Record<string, unknown>);
-    return;
-  }
-  await setDoc(
-    doc(db!, USER_DATA_COLLECTION, userId),
-    { userId, ...sinUndefined(partial), updatedAt: serverTimestamp() },
-    { merge: true }
-  );
+  await sb.sbGuardarUserData(userId, sinUndefined(partial) as Record<string, unknown>);
 };
 
 const upsertApiariosLocal = (list: any[], userId: string): void => {
@@ -326,8 +221,7 @@ export const handleSyncEvent = async (evt: StoreSyncEvent): Promise<void> => {
   if ((APIARY_ENTITIES as readonly string[]).includes(ent)) {
     if (removed) {
       try {
-        if (USA_SUPABASE) await sb.sbBorrarEntidad(userId, apiaryId, ent);
-        else await deleteDoc(entityDoc(apiaryId, ent));
+        await sb.sbBorrarEntidad(userId, apiaryId, ent);
       } catch {
       }
     } else {
@@ -341,9 +235,7 @@ export const hydrateEntity = async (
   apiaryId: string,
   entity: ApiaryEntity
 ): Promise<void> => {
-  const remote = USA_SUPABASE
-    ? { items: await sb.sbLeerEntidad(userId, apiaryId, entity) }
-    : (await getDoc(entityDoc(apiaryId, entity))).data();
+  const remote = { items: await sb.sbLeerEntidad(userId, apiaryId, entity) };
 
   if (hayPendiente(userId, apiaryId, entity)) {
     const local = loadFromLocal(entity, userId, apiaryId);
@@ -351,7 +243,7 @@ export const hydrateEntity = async (
       try {
         await upsertApiaryEntity(userId, apiaryId, entity, local);
       } catch (error) {
-        console.warn(`[FIRESTORE] Sigue pendiente de subir ${entity}/${apiaryId}:`, error);
+        console.warn(`[SYNC] Sigue pendiente de subir ${entity}/${apiaryId}:`, error);
       }
       return;
     }
@@ -362,7 +254,7 @@ export const hydrateEntity = async (
       try {
         await upsertApiaryEntity(userId, apiaryId, entity, localActual);
       } catch (error) {
-        console.warn(`[FIRESTORE] No se pudo resubir ${entity}/${apiaryId}:`, error);
+        console.warn(`[SYNC] No se pudo resubir ${entity}/${apiaryId}:`, error);
       }
       return;
     }
@@ -397,7 +289,7 @@ export const getEntityHydrationPromise = (
   let p = entityPromises.get(key);
   if (!p) {
     p = hydrateEntity(userId, apiaryId, entity).catch((error) => {
-      console.warn(`[FIRESTORE] Hidratación incompleta de ${entity}/${apiaryId}:`, error);
+      console.warn(`[SYNC] Hidratación incompleta de ${entity}/${apiaryId}:`, error);
     });
     entityPromises.set(key, p);
   }
@@ -525,7 +417,7 @@ const hydrateUserFields = async (
 
   if (Object.keys(push).length > 0) {
     await updateUserDataDoc(userId, push);
-    console.log(`🛰️ [FIRESTORE] Campos de usuario migrados al servidor: ${Object.keys(push).join(', ')}`);
+    console.log(`🛰️ [SYNC] Campos de usuario migrados al servidor: ${Object.keys(push).join(', ')}`);
   }
 };
 
@@ -538,15 +430,7 @@ const applyUserFields = (userId: string): Promise<void> => {
     const etiquetaPerf = `[PERF] userData (${userId})`;
     console.time(etiquetaPerf);
     try {
-      if (USA_SUPABASE) {
-        await hydrateUserFields(userId, await sb.sbLeerUserData(userId));
-      } else {
-        const snap = await getDoc(doc(db!, USER_DATA_COLLECTION, userId));
-        await hydrateUserFields(
-          userId,
-          snap.exists() ? (snap.data() as Record<string, unknown>) : undefined
-        );
-      }
+      await hydrateUserFields(userId, await sb.sbLeerUserData(userId));
     } finally {
       console.timeEnd(etiquetaPerf);
     }
@@ -575,7 +459,7 @@ const hydrateUserData = async (userId: string, opts: { force?: boolean } = {}): 
   if (!canSync(userId)) return;
 
   if (!opts.force && hasLocalData(userId) && Date.now() - loadHydratedAt(userId) < HYDRATION_TTL_MS) {
-    console.log('[FIRESTORE] Hidratación omitida: caché local fresca (<5 min)');
+    console.log('[SYNC] Hidratación omitida: caché local fresca (<5 min)');
     return;
   }
 
@@ -592,11 +476,7 @@ const hydrateUserData = async (userId: string, opts: { force?: boolean } = {}): 
       getUserFieldsPromise(userId),
 
       hydrateProducts().catch(() => undefined),
-      USA_SUPABASE
-        ? sb.sbListarApiarios(userId)
-        : getDocs(query(collection(db!, APIARIOS_COLLECTION), where('userId', '==', userId))).then((snap) =>
-            snap.docs.map((d) => d.data() as any)
-          ),
+      sb.sbListarApiarios(userId),
       Promise.all(localIds.map((apiaryId) => hydrateApiaryEntities(userId, apiaryId))),
     ]);
 
@@ -614,7 +494,7 @@ const hydrateUserData = async (userId: string, opts: { force?: boolean } = {}): 
         : onlyLocal.length > 0
           ?
             reconcileUserApiaries(userId, onlyLocal).then(() => {
-              console.log(`🛰️ [FIRESTORE] Migrados ${onlyLocal.length} apiarios del usuario ${userId}`);
+              console.log(`🛰️ [SYNC] Migrados ${onlyLocal.length} apiarios del usuario ${userId}`);
             })
           : Promise.resolve(),
       Promise.all(newIds.map((apiaryId) => hydrateApiaryEntities(userId, apiaryId))),
@@ -632,7 +512,7 @@ const hydrateProducts = async (): Promise<void> => {
     await refreshFromCloud();
     return;
   }
-  const remoto = await pullProductsFromFirestore();
+  const remoto = await pullProductsFromCloud();
 
   if (remoto) {
     await refreshFromCloud();
@@ -647,14 +527,14 @@ const hydrateProducts = async (): Promise<void> => {
     local.every((p, i) => p.id === STORE_SEED_PRODUCTS[i].id);
   if (esSoloSemilla) {
     console.log(
-      '🌱 [FIRESTORE] Catálogo vacío en Firestore y local sin editar: no se siembran las semillas.'
+      '🌱 [SYNC] Catálogo vacío en la nube y local sin editar: no se siembran las semillas.'
     );
     return;
   }
 
-  const subidos = await pushProductsToFirestore(local);
+  const subidos = await pushProductsToCloud(local);
   if (subidos > 0) {
-    console.log(`🛰️ [FIRESTORE] Catálogo local subido a Firestore: ${subidos} productos`);
+    console.log(`🛰️ [SYNC] Catálogo local subido a la nube: ${subidos} productos`);
   }
 };
 
@@ -662,7 +542,7 @@ const hydrationPromises = new Map<string, Promise<void>>();
 
 const hydratedListeners = new Set<(userId: string) => void>();
 
-export const onFirestoreHydrated = (listener: (userId: string) => void): (() => void) => {
+export const onCloudHydrated = (listener: (userId: string) => void): (() => void) => {
   hydratedListeners.add(listener);
   return () => {
     hydratedListeners.delete(listener);
@@ -683,7 +563,7 @@ export const getHydrationPromise = (userId: string, force = false): Promise<void
   if (!hydrationPromises.has(userId)) {
     const p = hydrateUserData(userId, { force })
       .catch((error) => {
-        console.warn('[FIRESTORE] Hidratación incompleta (se usa caché local):', error);
+        console.warn('[SYNC] Hidratación incompleta (se usa caché local):', error);
       })
       .finally(() => {
         notifyHydrated(userId);
@@ -728,17 +608,14 @@ export interface AdminUserSummary {
 }
 
 export const fetchAllColoniesSummary = async (): Promise<AdminUserSummary[]> => {
-  if (USA_SUPABASE) return [];
-  if (!canSync(auth?.currentUser?.uid)) return [];
-  const apiariesSnap = await getDocs(collection(db!, APIARIOS_COLLECTION));
-  const apiaries = apiariesSnap.docs.map((d) => d.data() as any).filter((a) => a && a.id);
-
-  const byUser = new Map<string, any[]>();
-  for (const apiary of apiaries) {
-    const list = byUser.get(apiary.userId) || [];
-    list.push(apiary);
-    byUser.set(apiary.userId, list);
-  }
+  if (!supabase || !canSync(auth.currentUser?.uid)) return [];
+  const [conteos, apiarios, perfiles] = await Promise.all([
+    supabase.rpc('admin_resumen_colonias'),
+    supabase.from('app_docs').select('user_id,data').eq('collection', 'apiarios'),
+    supabase.from('app_docs').select('id,data').eq('collection', 'users'),
+  ]);
+  if (conteos.error) throw new Error(conteos.error.message);
+  if (apiarios.error) throw new Error(apiarios.error.message);
 
   const zero = (): ColonySummary => ({ hives: 0, nuclei: 0, inspections: 0, fecundadores: 0, tasks: 0 });
   const addTo = (a: ColonySummary, b: ColonySummary): ColonySummary => ({
@@ -749,32 +626,33 @@ export const fetchAllColoniesSummary = async (): Promise<AdminUserSummary[]> => 
     tasks: a.tasks + b.tasks,
   });
 
+  const porApiario = new Map<string, ColonySummary>();
+  for (const c of (conteos.data ?? []) as Array<{ user_id: string; apiary_id: string; entity: keyof ColonySummary; n: number }>) {
+    const clave = `${c.user_id}|${c.apiary_id}`;
+    const resumen = porApiario.get(clave) ?? zero();
+    resumen[c.entity] = c.n;
+    porApiario.set(clave, resumen);
+  }
+  const perfilDe = new Map<string, any>((perfiles.data ?? []).map((r) => [r.id as string, r.data]));
+
+  const byUser = new Map<string, any[]>();
+  for (const fila of apiarios.data ?? []) {
+    const a = fila.data as any;
+    if (!a || !a.id) continue;
+    const lista = byUser.get(fila.user_id as string) || [];
+    lista.push(a);
+    byUser.set(fila.user_id as string, lista);
+  }
+
   const result: AdminUserSummary[] = [];
   for (const [userId, userApiaries] of byUser.entries()) {
-    const profileSnap = await getDoc(doc(db!, 'users', userId));
-    const profile = profileSnap.exists() ? (profileSnap.data() as any) : null;
+    const profile = perfilDe.get(userId) || null;
     let totals = zero();
     const apiaryList: AdminUserSummary['apiaries'] = [];
     for (const apiary of userApiaries) {
-      const summary = zero();
-      const batches: Promise<void>[] = [];
-      for (const entity of ['hives', 'nuclei', 'inspections', 'fecundadores', 'tasks'] as const) {
-        const d = entityDoc(apiary.id, entity);
-        batches.push(
-          getDoc(d).then((snap) => {
-            const items = snap.data()?.items;
-            if (Array.isArray(items)) summary[entity] = items.length;
-          })
-        );
-      }
-      await Promise.all(batches);
+      const summary = porApiario.get(`${userId}|${apiary.id}`) ?? zero();
       totals = addTo(totals, summary);
-      apiaryList.push({
-        id: apiary.id,
-        name: apiary.name || 'Sin nombre',
-        location: apiary.location || '',
-        summary,
-      });
+      apiaryList.push({ id: apiary.id, name: apiary.name || 'Sin nombre', location: apiary.location || '', summary });
     }
     result.push({
       userId,
@@ -903,74 +781,37 @@ const aplicarEntidadRemota = (userId: string, apiaryId: string, entity: ApiaryEn
   const local = loadFromLocal(entity, userId, apiaryId);
   if (Array.isArray(local) && local.length === items.length && JSON.stringify(local) === JSON.stringify(items)) return;
   if (Array.isArray(local) && local.length > 0 && (items.length === 0 || (local.length >= 10 && items.length < local.length / 2))) {
-    console.warn('[FIRESTORE] La nube llegó vacía para ' + entity + '/' + apiaryId + '; se conserva lo local y se vuelve a subir');
+    console.warn('[SYNC] La nube llegó vacía para ' + entity + '/' + apiaryId + '; se conserva lo local y se vuelve a subir');
     void upsertApiaryEntity(userId, apiaryId, entity, local).catch(() => {});
     return;
   }
   saveToLocal(entity, items, userId, apiaryId);
-  console.log('🛰️ [FIRESTORE] ' + entity + '/' + apiaryId + ' actualizado en tiempo real (' + items.length + ' registros)');
+  console.log('🛰️ [SYNC] ' + entity + '/' + apiaryId + ' actualizado en tiempo real (' + items.length + ' registros)');
   notifyHydrated(userId);
-};
-
-const escucharApiarios = (userId: string, apiaryIds: string[]): void => {
-  const ids = new Set(apiaryIds);
-  for (const [apiaryId, unsubs] of Array.from(apiaryEntityUnsubs.entries())) {
-    if (!ids.has(apiaryId)) {
-      unsubs.forEach((u) => u());
-      apiaryEntityUnsubs.delete(apiaryId);
-    }
-  }
-  for (const apiaryId of apiaryIds) {
-    if (apiaryEntityUnsubs.has(apiaryId)) continue;
-    apiaryEntityUnsubs.set(
-      apiaryId,
-      APIARY_ENTITIES.map((entity) =>
-        onSnapshot(entityDoc(apiaryId, entity), (snap) => {
-          const data = snap.data() as { userId?: string; items?: unknown } | undefined;
-          if (!data || data.userId !== userId || !Array.isArray(data.items)) return;
-          aplicarEntidadRemota(userId, apiaryId, entity, data.items);
-        })
-      )
-    );
-  }
 };
 
 const desactivarTiempoReal = (): void => {
   realtimeUnsubs.forEach((u) => u());
   realtimeUnsubs.length = 0;
-  apiaryEntityUnsubs.forEach((unsubs) => unsubs.forEach((u) => u()));
-  apiaryEntityUnsubs.clear();
   realtimeUserId = null;
 };
 
 const activarTiempoReal = (userId: string): void => {
   if (!canSync(userId)) return;
-  if (!USA_SUPABASE && !db) return;
   if (realtimeUserId === userId) return;
   desactivarTiempoReal();
   realtimeUserId = userId;
-  if (USA_SUPABASE) {
-    realtimeUnsubs.push(
-      sb.sbEscuchar(userId, {
-        onEntidad: (apiaryId, entity, items) => {
-          if ((APIARY_ENTITIES as readonly string[]).includes(entity)) {
-            aplicarEntidadRemota(userId, apiaryId, entity as ApiaryEntity, items);
-          }
-        },
-        onApiarios: () => {
-          void hydrateUserData(userId).catch(() => undefined);
-        },
-      })
-    );
-    return;
-  }
   realtimeUnsubs.push(
-    onSnapshot(
-      query(collection(db!, APIARIOS_COLLECTION), where('userId', '==', userId)),
-      (snap) => {
-        escucharApiarios(userId, snap.docs.map((d) => d.id));
-      }
-    )
+    sb.sbEscuchar(userId, {
+      onEntidad: (apiaryId, entity, items) => {
+        if ((APIARY_ENTITIES as readonly string[]).includes(entity)) {
+          aplicarEntidadRemota(userId, apiaryId, entity as ApiaryEntity, items);
+        }
+      },
+      onApiarios: () => {
+        void hydrateUserData(userId).catch(() => undefined);
+      },
+    })
   );
 };
 
@@ -990,7 +831,7 @@ const attemptSync = async (evt: StoreSyncEvent, attempt: number): Promise<void> 
     if (attempt >= MAX_RETRIES) {
       retryQueue.delete(retryKey(evt));
       console.error(
-        `[FIRESTORE] Sin reintentos pendientes: "${evt.entity}" no llega al servidor (se agotaron ${MAX_RETRIES}).`,
+        `[SYNC] Sin reintentos pendientes: "${evt.entity}" no llega al servidor (se agotaron ${MAX_RETRIES}).`,
         error
       );
       return;
@@ -1004,7 +845,7 @@ const attemptSync = async (evt: StoreSyncEvent, attempt: number): Promise<void> 
       }, delay);
     }
     console.warn(
-      `[FIRESTORE] Falló "${evt.entity}" (intento ${attempt + 1}/${MAX_RETRIES + 1}); se reintenta en ${delay} ms`,
+      `[SYNC] Falló "${evt.entity}" (intento ${attempt + 1}/${MAX_RETRIES + 1}); se reintenta en ${delay} ms`,
       error
     );
   }
@@ -1021,7 +862,7 @@ const flushRetries = async (): Promise<void> => {
   }
 };
 
-export const enableFirestoreSync = (): void => {
+export const enableCloudSync = (): void => {
   if (registered) return;
   registered = true;
   setSyncHandler((evt) => attemptSync(evt, 0));
@@ -1039,7 +880,7 @@ export const enableFirestoreSync = (): void => {
   }
 };
 
-enableFirestoreSync();
+enableCloudSync();
 
 export const leerLocalParaMigrar = (
   userId: string,

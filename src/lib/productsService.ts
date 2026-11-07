@@ -17,7 +17,7 @@ const pushToCloud = (products: StoreProduct[]): void => {
   subidasEnCurso += 1;
   setUnsynced(true);
   void import('../services/productsSync')
-    .then((m) => m.pushProductsToFirestore(products))
+    .then((m) => m.pushProductsToCloud(products))
     .then((n) => {
       if (n > 0) {
         if (miVersion === versionLocal) setUnsynced(false);
@@ -362,7 +362,7 @@ export const deleteProductSync = (id: string): { catalogo: StoreProduct[]; nube:
   const saved = saveAll(all);
 
   const nube = import('../services/productsSync')
-    .then((m) => m.deleteProductFromFirestore(id))
+    .then((m) => m.deleteProductFromCloud(id))
     .then(() => true)
     .catch((error) => {
       console.error('[PRODUCTS] No se pudo borrar en la nube:', error);
@@ -408,14 +408,14 @@ export const refreshFromCloud = async (): Promise<boolean> => {
   const sync = await import('../services/productsSync');
   if (hasUnsyncedChanges()) {
     try {
-      const n = await sync.pushProductsToFirestore(getAll());
+      const n = await sync.pushProductsToCloud(getAll());
       if (n > 0) setUnsynced(false);
     } catch (error) {
       console.warn('[PRODUCTS] Reintento de subida fallido; se conserva el cambio local:', error);
     }
     return false;
   }
-  const remoto = await sync.pullProductsFromFirestore();
+  const remoto = await sync.pullProductsFromCloud();
   if (!remoto) return false;
   const local = getAll();
   const { lista, localGana } = mezclarCatalogos(local, remoto.map(normalizeStoreProduct));
