@@ -17,6 +17,7 @@ const GOOGLE_CLIENT_ID: string =
 
 type GoogleId = {
   initialize: (c: Record<string, unknown>) => void;
+  renderButton: (el: HTMLElement, o: Record<string, unknown>) => void;
   prompt: (cb?: (n: { isNotDisplayed: () => boolean; isSkippedMoment: () => boolean; isDismissedMoment: () => boolean }) => void) => void;
   cancel: () => void;
 };
@@ -116,4 +117,43 @@ export const registrarSupabaseCorreo = async (email: string, password: string): 
 
 export const cerrarSesionSupabase = async (): Promise<void> => {
   if (supabase) await supabase.auth.signOut();
+};
+
+export const montarBotonGoogle = async (
+  contenedor: HTMLElement,
+  alTerminar: (error?: unknown) => void
+): Promise<boolean> => {
+  if (!supabase || !window.isSecureContext || !crypto?.subtle) return false;
+  try {
+    await cargarGoogle();
+  } catch {
+    return false;
+  }
+  const gid = googleId();
+  if (!gid) return false;
+
+  const nonce = crypto.randomUUID() + crypto.randomUUID();
+  const nonceHash = await sha256Hex(nonce);
+  gid.initialize({
+    client_id: GOOGLE_CLIENT_ID,
+    nonce: nonceHash,
+    use_fedcm_for_prompt: true,
+    auto_select: false,
+    callback: async (r: { credential?: string }) => {
+      if (!r.credential) return alTerminar(new Error('Google no devolvió credencial'));
+      const { error } = await supabase!.auth.signInWithIdToken({ provider: 'google', token: r.credential, nonce });
+      alTerminar(error ?? undefined);
+    },
+  });
+
+  const ancho = Math.max(200, Math.round(contenedor.clientWidth));
+  const alto = Math.max(40, Math.round(contenedor.clientHeight));
+  const anchoBoton = Math.min(400, ancho);
+  contenedor.innerHTML = '';
+  const caja = document.createElement('div');
+  caja.style.transformOrigin = 'top left';
+  caja.style.transform = `scale(${ancho / anchoBoton}, ${alto / 40})`;
+  contenedor.appendChild(caja);
+  gid.renderButton(caja, { type: 'standard', size: 'large', theme: 'outline', text: 'continue_with', width: anchoBoton });
+  return true;
 };
