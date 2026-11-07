@@ -56,7 +56,7 @@ const googleRedirect = async (): Promise<void> => {
   if (error) throw error;
 };
 
-export const loginSupabaseGoogle = async (): Promise<void> => {
+const loginGoogleDirecto = async (): Promise<void> => {
   if (!supabase) throw new Error('Supabase no está configurado');
   try {
     await cargarGoogle();
@@ -101,6 +101,54 @@ export const loginSupabaseGoogle = async (): Promise<void> => {
     });
   });
 };
+
+const NONCE_CLAVE = 'google_nonce';
+
+const loginGoogleServidor = async (): Promise<boolean> => {
+  if (!window.isSecureContext || !crypto?.subtle) return false;
+  try {
+    const r = await fetch('/api/google-auth?paso=estado', { cache: 'no-store' });
+    const d = (await r.json()) as { ok?: boolean };
+    if (!d.ok) return false;
+  } catch {
+    return false;
+  }
+  const nonce = crypto.randomUUID() + crypto.randomUUID();
+  const hash = await sha256Hex(nonce);
+  try {
+    sessionStorage.setItem(NONCE_CLAVE, nonce);
+  } catch {
+    return false;
+  }
+  window.location.assign(`/api/google-auth?paso=inicio&n=${hash}`);
+  return new Promise<boolean>(() => undefined);
+};
+
+export const loginSupabaseGoogle = async (): Promise<void> => {
+  if (!supabase) throw new Error('Supabase no está configurado');
+  if (await loginGoogleServidor()) return;
+  return loginGoogleDirecto();
+};
+
+if (supabase && typeof window !== 'undefined' && window.location.hash.startsWith('#google_')) {
+  const parametros = new URLSearchParams(window.location.hash.slice(1));
+  const token = parametros.get('google_token');
+  history.replaceState(null, '', window.location.pathname + window.location.search);
+  let nonce = '';
+  try {
+    nonce = sessionStorage.getItem(NONCE_CLAVE) || '';
+    sessionStorage.removeItem(NONCE_CLAVE);
+  } catch {
+    nonce = '';
+  }
+  if (token && nonce) {
+    void supabase.auth.signInWithIdToken({ provider: 'google', token, nonce }).then(({ error }) => {
+      if (error) console.error('[AUTH] Google (servidor) falló:', error.message);
+    });
+  } else if (parametros.get('google_error')) {
+    console.warn('[AUTH] Google (servidor):', parametros.get('google_error'));
+  }
+}
 
 export const loginSupabaseCorreo = async (email: string, password: string): Promise<void> => {
   if (!supabase) throw new Error('Supabase no está configurado');
