@@ -282,10 +282,11 @@ export default function PrivacidadContent() {
             </a>
           </li>
           <li>
-            <strong className="text-cream">Cloudinary.</strong> Aloja y optimiza
-            las imágenes que subes, es decir fotos de inspecciones y fotografías
-            de producto. Las imágenes se referencian mediante un identificador,
-            no se publican junto con tus datos personales.{" "}
+            <strong className="text-cream">Cloudinary.</strong> Solo aloja
+            algunas fotos antiguas de inspecciones y de producto que todavía no
+            se han pasado a Supabase. Las fotos nuevas se guardan en Supabase. Las
+            imágenes se referencian mediante un identificador, no se publican
+            junto con tus datos personales.{" "}
             <a
               href="https://cloudinary.com/privacy/"
               target="_blank"

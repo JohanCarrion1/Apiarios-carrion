@@ -1,39 +1,12 @@
 import { auth } from './authSupabaseShim';
 import { subirFotoSupabase, miniaturaSupabase, esUrlFotoSupabase } from './fotosSupabase';
 
-const env = import.meta.env;
+export const CARPETA_INSPECCIONES = 'inspections';
+export const CARPETA_PRODUCTOS = 'productos';
 
-export const CLOUDINARY_CLOUD_NAME: string = env.VITE_CLOUDINARY_CLOUD_NAME || '';
+export const MAX_FOTO_MB = 10;
 
-export const CLOUDINARY_UPLOAD_PRESET: string = env.VITE_CLOUDINARY_UPLOAD_PRESET || '';
-
-export const CLOUDINARY_PRODUCTS_UPLOAD_PRESET: string =
-  env.VITE_CLOUDINARY_PRODUCTS_UPLOAD_PRESET || CLOUDINARY_UPLOAD_PRESET;
-
-export const CLOUDINARY_INSPECTIONS_FOLDER = 'inspections';
-export const CLOUDINARY_PRODUCTS_FOLDER = 'productos';
-
-export const MAX_CLOUDINARY_FILE_MB = 10;
-
-const UPLOAD_TIMEOUT_MS = 60_000;
-
-export const CLOUDINARY_UPLOAD_URL = `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/image/upload`;
-
-export const uploadPresetForFolder = (folder: string): string =>
-  folder === CLOUDINARY_PRODUCTS_FOLDER ? CLOUDINARY_PRODUCTS_UPLOAD_PRESET : CLOUDINARY_UPLOAD_PRESET;
-
-const assertConfigured = (folder: string): void => {
-  if (!CLOUDINARY_CLOUD_NAME) {
-    throw new Error('Falta la configuración de Cloudinary (VITE_CLOUDINARY_CLOUD_NAME).');
-  }
-  if (!uploadPresetForFolder(folder)) {
-    throw new Error(
-      `Falta el upload preset de Cloudinary para la carpeta "${folder}" (VITE_CLOUDINARY_UPLOAD_PRESET).`
-    );
-  }
-};
-
-const isCloudinaryDeliveryUrl = (url: string): boolean =>
+const esUrlCloudinaryAntigua = (url: string): boolean =>
   url.trim().toLowerCase().startsWith('https://res.cloudinary.com/');
 
 export function normalizeProductImageUrl(url: string | null | undefined): string {
@@ -42,10 +15,10 @@ export function normalizeProductImageUrl(url: string | null | undefined): string
   if (raw.startsWith('data:')) return raw;
   if (raw.startsWith('/')) return raw;
   if (esUrlFotoSupabase(raw)) return raw;
-  if (isCloudinaryDeliveryUrl(raw)) return getOptimizedImageUrl(raw);
+  if (esUrlCloudinaryAntigua(raw)) return getOptimizedImageUrl(raw);
   if (!/^https?:\/\//i.test(raw)) return '';
   console.warn(
-    `[CLOUDINARY] Se ignora la imagen externa "${raw.slice(0, 80)}" y se usa el placeholder local.`
+    `[FOTOS] Se ignora la imagen externa "${raw.slice(0, 80)}" y se usa el placeholder local.`
   );
   return '';
 }
@@ -54,8 +27,8 @@ const assertUploadable = (file: File): void => {
   if (!file || !file.type.startsWith('image/')) {
     throw new Error('Solo se permiten archivos de imagen.');
   }
-  if (file.size > MAX_CLOUDINARY_FILE_MB * 1024 * 1024) {
-    throw new Error(`La imagen "${file.name}" es demasiado grande (máximo ${MAX_CLOUDINARY_FILE_MB}MB).`);
+  if (file.size > MAX_FOTO_MB * 1024 * 1024) {
+    throw new Error(`La imagen "${file.name}" es demasiado grande (máximo ${MAX_FOTO_MB}MB).`);
   }
 };
 
@@ -69,23 +42,9 @@ export interface UploadOptions {
   unidad?: string;
 }
 
-const uidActual = (): string => limpiarSegmento(auth?.currentUser?.uid ?? '') || 'sin-sesion';
-
-export const carpetaDestino = (
-  folder: string,
-  unidad?: string,
-  fecha: string = fechaLocal(),
-  uid: string = uidActual()
-): string => {
-  if (folder === CLOUDINARY_PRODUCTS_FOLDER) return folder;
-  const u = unidad ? limpiarSegmento(unidad) : '';
-  const base = `usuarios/${uid}/${folder}`;
-  return u ? `${base}/${u}/${fecha}` : `${base}/${fecha}`;
-};
-
 export async function uploadImage(
   file: File,
-  folder: string = CLOUDINARY_INSPECTIONS_FOLDER,
+  folder: string = CARPETA_INSPECCIONES,
   opciones: UploadOptions = {}
 ): Promise<string> {
   assertUploadable(file);

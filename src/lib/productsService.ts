@@ -5,7 +5,7 @@ import type { StoreProduct } from '../types/store';
 import { mergeStoreSeeds, normalizeStoreProduct } from '../types/store';
 import { STORE_SEED_PRODUCTS } from '../utils/storeSeed';
 import { getCurrentUserId } from '../utils/storage';
-import { normalizeProductImageUrl } from './cloudinary';
+import { normalizeProductImageUrl } from './fotos';
 
 let versionLocal = 0;
 let subidasEnCurso = 0;

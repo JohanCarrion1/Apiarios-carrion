@@ -698,7 +698,7 @@ export const saveAdminProducts = (products: any[]): void => {
   console.log(`📊 Tamaño de localStorage (${ADMIN_PRODUCTS_KEY}): ${sizeMB.toFixed(2)} MB / ${products.length} productos`);
   if (sizeMB > 8) {
     console.warn(
-      `⚠️ El catálogo excede 8MB (${sizeMB.toFixed(2)} MB). Considera usar URLs externas (Cloudinary/Imgur) en vez de Base64.`
+      `⚠️ El catálogo excede 8MB (${sizeMB.toFixed(2)} MB). Considera subir las fotos en vez de guardarlas como Base64.`
     );
   }
 

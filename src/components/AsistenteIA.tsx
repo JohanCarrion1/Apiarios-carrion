@@ -23,7 +23,7 @@ import { loadFinanzas } from '../services/finanzas';
 import { loadTransferHistory } from '../services/transfers';
 import { useTrapBoxes } from '../lib/trapBoxService';
 import { loadAnnualGoal, loadBasePrice, loadWeatherCache } from '../utils/storage';
-import { uploadImage } from '../lib/cloudinary';
+import { uploadImage } from '../lib/fotos';
 import { isEmailAdmin } from '../lib/adminAccess';
 import { hiveTypeLabel } from '../types/apiary';
 import {

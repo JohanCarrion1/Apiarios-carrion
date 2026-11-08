@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { normalizeProductImageUrl } from '../lib/cloudinary';
+import { normalizeProductImageUrl } from '../lib/fotos';
 
 interface StoreImageProps {
   src: string;

@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { docsSuscribir, ErrorDocs } from './docsSupabase';
 import { supabase, supabaseConfigurado } from './supabaseCliente';
-import { uploadImage } from './cloudinary';
+import { uploadImage } from './fotos';
 import { sanitizeText } from '../utils/sanitize';
 import { isEmailAdmin } from './adminAccess';
 import { useAuth } from '../context/AuthContext';

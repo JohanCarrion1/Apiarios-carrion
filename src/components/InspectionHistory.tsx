@@ -5,7 +5,7 @@ import { es } from 'date-fns/locale';
 import type { PhotoData } from '../services/photos';
 import type { AnalisisFotos } from '../types/aiAnalysis';
 import { collectInspectionPhotos, inspectionPhotoCount } from '../services/inspectionPhotos';
-import { getOptimizedImageUrl, getThumbnailUrl } from '../lib/cloudinary';
+import { getOptimizedImageUrl, getThumbnailUrl } from '../lib/fotos';
 import { IconTrash, IconX } from '../ui';
 import AnalisisIA from './AnalisisIA';
 import DetailSheet from './DetailSheet';

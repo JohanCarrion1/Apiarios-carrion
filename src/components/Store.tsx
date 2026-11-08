@@ -16,7 +16,7 @@ import AnimatedTabs from './AnimatedTabs';
 import { useScrollToTopOnMount } from '../hooks/useScrollToTopOnMount';
 import { useDebouncedValue } from '../hooks/useDebouncedValue';
 import StoreImage from './StoreImage';
-import { normalizeProductImageUrl } from '../lib/cloudinary';
+import { normalizeProductImageUrl } from '../lib/fotos';
 import { volarAlCarrito } from '../lib/volarAlCarrito';
 import Logo from './Logo';
 import QuantityInput from './QuantityInput';

@@ -4,9 +4,9 @@ import {
   uploadImage,
   getOptimizedImageUrl,
   normalizeProductImageUrl,
-  MAX_CLOUDINARY_FILE_MB,
-  CLOUDINARY_PRODUCTS_FOLDER,
-} from '../lib/cloudinary';
+  MAX_FOTO_MB,
+  CARPETA_PRODUCTOS,
+} from '../lib/fotos';
 
 interface ProductImageUploaderProps {
 
@@ -52,8 +52,8 @@ export default function ProductImageUploader({
       setError('Selecciona un archivo de imagen');
       return;
     }
-    if (file.size > MAX_CLOUDINARY_FILE_MB * 1024 * 1024) {
-      setError(`La imagen "${file.name}" es demasiado grande (máximo ${MAX_CLOUDINARY_FILE_MB}MB)`);
+    if (file.size > MAX_FOTO_MB * 1024 * 1024) {
+      setError(`La imagen "${file.name}" es demasiado grande (máximo ${MAX_FOTO_MB}MB)`);
       return;
     }
 
@@ -64,9 +64,9 @@ export default function ProductImageUploader({
     setUploading(true);
 
     try {
-      const url = await uploadImage(file, CLOUDINARY_PRODUCTS_FOLDER);
+      const url = await uploadImage(file, CARPETA_PRODUCTOS);
       onChange(url);
-      showSuccess('¡Imagen subida a Cloudinary!');
+      showSuccess('¡Imagen subida!');
     } catch (err) {
       console.error('[PRODUCT IMAGE] Error al subir la imagen:', err);
       setError(err instanceof Error && err.message ? err.message : 'No se pudo subir la imagen');
@@ -187,7 +187,7 @@ export default function ProductImageUploader({
       </div>
 
       <p className="mt-1 text-[10px] leading-tight text-husk">
-        Se sube a Cloudinary (carpeta productos). Si el producto se queda sin imagen se
+        Se guarda en tu almacenamiento (carpeta productos). Si el producto se queda sin imagen se
         muestra un placeholder local.
       </p>
 

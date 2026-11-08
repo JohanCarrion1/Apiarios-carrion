@@ -1,6 +1,6 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { uploadImage, getOptimizedImageUrl, MAX_CLOUDINARY_FILE_MB } from '../lib/cloudinary';
+import { uploadImage, getOptimizedImageUrl, MAX_FOTO_MB } from '../lib/fotos';
 
 export interface InspectionPhotoUploaderHandle {
   hasPending: () => boolean;
@@ -91,7 +91,7 @@ const InspectionPhotoUploader = forwardRef<
       setPending([]);
       released.forEach((p) => URL.revokeObjectURL(p.previewUrl));
       showSuccess(
-        `¡${uploaded.length} foto${uploaded.length !== 1 ? 's' : ''} subida${uploaded.length !== 1 ? 's' : ''} a Cloudinary!`
+        `¡${uploaded.length} foto${uploaded.length !== 1 ? 's' : ''} subida${uploaded.length !== 1 ? 's' : ''}!`
       );
       return merged;
     } catch (err) {
@@ -125,8 +125,8 @@ const InspectionPhotoUploader = forwardRef<
         setError('Solo se permiten archivos de imagen');
         continue;
       }
-      if (file.size > MAX_CLOUDINARY_FILE_MB * 1024 * 1024) {
-        setError(`La imagen "${file.name}" es demasiado grande (máximo ${MAX_CLOUDINARY_FILE_MB}MB)`);
+      if (file.size > MAX_FOTO_MB * 1024 * 1024) {
+        setError(`La imagen "${file.name}" es demasiado grande (máximo ${MAX_FOTO_MB}MB)`);
         continue;
       }
       next.push({
