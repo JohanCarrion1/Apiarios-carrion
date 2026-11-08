@@ -203,3 +203,6 @@ CREATE INDEX idx_tasks_completed ON tasks(completed);
 -- ============================================
 -- ¡Listo! Tu base de datos está configurada.
 -- Ahora puedes usar la aplicación con datos reales persistentes.
+
+create policy "fotos leer propias" on storage.objects for select to authenticated
+  using (bucket_id = 'fotos' and ((storage.foldername(name))[1] = (select auth.uid())::text or (select public.es_admin())));
