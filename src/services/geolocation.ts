@@ -13,42 +13,38 @@ export interface GeolocationError {
   message: string;
 }
 
-export function getCurrentPosition(): Promise<GeolocationPosition> {
-  return new Promise((resolve, reject) => {
-    if (!navigator.geolocation) {
-      reject({
-        code: 'NOT_SUPPORTED',
-        message: 'Tu navegador no soporta geolocalización',
-      });
-      return;
-    }
+const mensajeGps = (error: GeolocationPositionError): string => {
+  switch (error.code) {
+    case error.PERMISSION_DENIED:
+      return 'Permiso de ubicación denegado. Activa la ubicación para este sitio en los ajustes del navegador y del teléfono.';
+    case error.POSITION_UNAVAILABLE:
+      return 'No se pudo obtener la ubicación. Activa el GPS del teléfono y vuelve a intentar.';
+    case error.TIMEOUT:
+      return 'Tiempo de espera agotado. Sal a un lugar abierto, o usa "Marcar en el mapa".';
+    default:
+      return 'Error al obtener la ubicación';
+  }
+};
 
-    navigator.geolocation.getCurrentPosition(
-      (position) => resolve(position),
-      (error) => {
-        let errorMessage = 'Error al obtener la ubicación';
-        switch (error.code) {
-          case error.PERMISSION_DENIED:
-            errorMessage =
-              'Permiso de ubicación denegado. Permite el acceso a tu ubicación en el navegador.';
-            break;
-          case error.POSITION_UNAVAILABLE:
-            errorMessage = 'Información de ubicación no disponible';
-            break;
-          case error.TIMEOUT:
-            errorMessage =
-              'Tiempo de espera agotado. Prueba "Marcar en mapa" o vuelve a intentar.';
-            break;
-        }
-        reject({ code: error.code.toString(), message: errorMessage });
-      },
-      {
-        enableHighAccuracy: true,
-        timeout: 25000,
-        maximumAge: 0,
-      },
-    );
-  });
+const pedirPosicion = (opciones: PositionOptions): Promise<GeolocationPosition> =>
+  new Promise((resolve, reject) => navigator.geolocation.getCurrentPosition(resolve, reject, opciones));
+
+export async function getCurrentPosition(): Promise<GeolocationPosition> {
+  if (!navigator.geolocation) {
+    throw { code: 'NOT_SUPPORTED', message: 'Tu navegador no soporta geolocalización' };
+  }
+  try {
+    return await pedirPosicion({ enableHighAccuracy: true, timeout: 12000, maximumAge: 0 });
+  } catch (primero) {
+    const e1 = primero as GeolocationPositionError;
+    if (e1.code === e1.PERMISSION_DENIED) throw { code: String(e1.code), message: mensajeGps(e1) };
+    try {
+      return await pedirPosicion({ enableHighAccuracy: false, timeout: 15000, maximumAge: 120000 });
+    } catch (segundo) {
+      const e2 = segundo as GeolocationPositionError;
+      throw { code: String(e2.code), message: mensajeGps(e2) };
+    }
+  }
 }
 
 export async function reverseGeocode(lat: number, lng: number): Promise<string> {
