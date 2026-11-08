@@ -258,7 +258,7 @@ export default function SelectionScreen() {
 
   return (
 
-    <div className="relative flex min-h-dvh w-full justify-center overflow-x-hidden bg-ink">
+    <div className="relative flex min-h-dvh w-full justify-center overflow-x-hidden bg-ink seleccion-clara">
 
       <SelectionBackdrop fixed />
       <LivingHive />

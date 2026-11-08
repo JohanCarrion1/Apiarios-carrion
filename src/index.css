@@ -321,17 +321,20 @@ body {
   background-color: rgba(78, 58, 31, 0.65);
 }
 
+.seleccion-clara .card {
+  background: linear-gradient(158deg, rgba(64, 46, 24, 0.6), rgba(48, 35, 18, 0.5) 72%);
+}
 .tienda-opaca .card:not(.fixed *) {
-  background: linear-gradient(158deg, rgba(62, 45, 24, 0.95), rgba(46, 34, 18, 0.92) 72%);
+  background: linear-gradient(158deg, rgba(62, 45, 24, 0.86), rgba(46, 34, 18, 0.82) 72%);
 }
 .tienda-opaca .bg-pane:not(.fixed):not(.absolute):not(.sticky):not(input):not(select):not(textarea) {
-  background-color: rgba(50, 36, 19, 0.88);
+  background-color: rgba(50, 36, 19, 0.78);
 }
 .tienda-opaca .bg-pane2:not(.fixed):not(.absolute):not(.sticky):not(input):not(select):not(textarea) {
-  background-color: rgba(62, 45, 23, 0.9);
+  background-color: rgba(62, 45, 23, 0.8);
 }
 .tienda-opaca .bg-pane3:not(.fixed):not(.absolute):not(.sticky):not(input):not(select):not(textarea) {
-  background-color: rgba(78, 58, 31, 0.92);
+  background-color: rgba(78, 58, 31, 0.84);
 }
 
 .reveal {
