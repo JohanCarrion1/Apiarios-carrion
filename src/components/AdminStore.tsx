@@ -883,7 +883,7 @@ export default function AdminStore() {
   };
 
   return (
-    <div className="relative min-h-screen bg-ink">
+    <div className="relative min-h-screen bg-ink tienda-opaca">
       <SelectionBackdrop fixed />
       <LivingHive bees="desktop" />
       <div className="relative z-10 w-full px-4 sm:px-6 lg:px-12 xl:px-16 pb-28">

@@ -321,6 +321,19 @@ body {
   background-color: rgba(78, 58, 31, 0.65);
 }
 
+.tienda-opaca .card:not(.fixed *) {
+  background: linear-gradient(158deg, rgba(62, 45, 24, 0.95), rgba(46, 34, 18, 0.92) 72%);
+}
+.tienda-opaca .bg-pane:not(.fixed):not(.absolute):not(.sticky):not(input):not(select):not(textarea) {
+  background-color: rgba(50, 36, 19, 0.88);
+}
+.tienda-opaca .bg-pane2:not(.fixed):not(.absolute):not(.sticky):not(input):not(select):not(textarea) {
+  background-color: rgba(62, 45, 23, 0.9);
+}
+.tienda-opaca .bg-pane3:not(.fixed):not(.absolute):not(.sticky):not(input):not(select):not(textarea) {
+  background-color: rgba(78, 58, 31, 0.92);
+}
+
 .reveal {
   opacity: 0;
   transform: translateY(26px);

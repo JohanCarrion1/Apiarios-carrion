@@ -1394,7 +1394,7 @@ export default function Store() {
     navigate('/seleccionar');
   };
   return (
-    <div className="relative min-h-screen" style={{ background: '#1a1410' }}>
+    <div className="relative min-h-screen tienda-opaca" style={{ background: '#1a1410' }}>
       <SelectionBackdrop fixed />
       <LivingHive />
 
