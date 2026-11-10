@@ -1502,7 +1502,9 @@ export default function Store() {
               <HoneyDrips />
 
               {(() => {
-                const destacados = products.filter((p) => p.activo && p.imageUrl).slice(0, 8);
+                const destacados = products
+                  .filter((p) => p.activo && p.imageUrl && (p.categoria === 'Productos naturales' || p.categoria === 'Material biológico'))
+                  .slice(0, 8);
                 if (destacados.length < 3) return null;
                 return (
                   <section className="w-full px-4 sm:px-6 lg:px-12 xl:px-16 pb-6 sm:pb-10">
