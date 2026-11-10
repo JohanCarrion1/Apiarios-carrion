@@ -34,6 +34,7 @@ export default function LivingHive({ bees: beesProp = true }: { bees?: boolean |
     let W = 0, H = 0, DPR = 1, R = 30, cw = 0, rh = 0, cols = 0, rows = 0;
     let minFrameMs = 0; 
     const glow = new Map<number, { c: number; r: number; v: number }>();
+    const wave = new Map<number, { c: number; r: number; v: number }>();
     let bees: Bee[] = [];
     let target: { x: number; y: number } | null = null;
     let lastMove = 0;
@@ -172,11 +173,13 @@ export default function LivingHive({ bees: beesProp = true }: { bees?: boolean |
 
     const drawGlow = () => {
       bctx.setTransform(DPR, 0, 0, DPR, 0, 0); bctx.clearRect(0, 0, W, H); bctx.drawImage(grid, 0, 0, W, H);
-      glow.forEach((o) => {
+      const pintar = (o: { c: number; r: number; v: number }) => {
         bctx.beginPath(); hexPath(bctx, cxOf(o.c, o.r), cyOf(o.r), R - 1.5);
         bctx.fillStyle = `rgba(242,167,27,${(o.v * 0.4).toFixed(3)})`; bctx.fill();
         bctx.strokeStyle = `rgba(255,196,70,${(o.v * 0.95).toFixed(3)})`; bctx.lineWidth = 1.6; bctx.stroke();
-      });
+      };
+      wave.forEach(pintar);
+      glow.forEach(pintar);
     };
 
     size();
@@ -206,18 +209,22 @@ export default function LivingHive({ bees: beesProp = true }: { bees?: boolean |
         lastRender = now;
         const t0 = performance.now();
         const dt = Math.min(0.05, (now - last) / 1000) * calm; last = now; const t = (now / 1000) * calm;
-        if (withBees) { amb += dt; if (amb > 0.3) { amb = 0; lightAt(Math.random() * W, Math.random() * H, 0.45); } }
-        else {
+        const ola = (destino: Map<number, { c: number; r: number; v: number }>) => {
           for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
             const x = cxOf(c, r), y = cyOf(r);
             const w1 = Math.sin(x * 0.011 + y * 0.007 - t * 0.9);
             const w2 = Math.sin(x * -0.006 + y * 0.012 + t * 0.62 + 1.7);
             const tw = Math.sin(t * 1.3 + (r * 31 + c * 17) % 23);
             const v = 0.5 + 0.28 * w1 + 0.2 * w2 + 0.12 * tw;
-            if (v > 0.52) glow.set(r * cols + c, { c, r, v: Math.min(1, (v - 0.5) * 1.9) });
-            else glow.delete(r * cols + c);
+            if (v > 0.52) destino.set(r * cols + c, { c, r, v: Math.min(1, (v - 0.5) * 1.9) });
+            else destino.delete(r * cols + c);
           }
-        }
+        };
+        if (withBees) {
+          amb += dt;
+          if (amb > 0.3) { amb = 0; lightAt(Math.random() * W, Math.random() * H, 0.45); }
+          ola(wave);
+        } else ola(glow);
         fctx.setTransform(DPR, 0, 0, DPR, 0, 0); fctx.clearRect(0, 0, W, H);
         const chasing = !!target && now - lastMove < 3600;
         bees.forEach((b, i) => {
