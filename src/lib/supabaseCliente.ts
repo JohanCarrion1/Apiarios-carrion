@@ -5,9 +5,22 @@ const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
 
 export const supabaseConfigurado = Boolean(url && key);
 
+const fetchConRespaldo: typeof fetch = async (entrada, init) => {
+  try {
+    return await fetch(entrada, init);
+  } catch (error) {
+    const direccion = typeof entrada === 'string' ? entrada : entrada instanceof URL ? entrada.href : '';
+    if (error instanceof TypeError && url && direccion.startsWith(url) && typeof window !== 'undefined') {
+      return fetch(`${window.location.origin}/sb${direccion.slice(url.length)}`, init);
+    }
+    throw error;
+  }
+};
+
 export const supabase: SupabaseClient | null = supabaseConfigurado
   ? createClient(url as string, key as string, {
       auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'pkce' },
+      global: { fetch: fetchConRespaldo },
     })
   : null;
 

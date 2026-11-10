@@ -322,7 +322,7 @@ body {
 }
 
 .seleccion-clara .card {
-  background: linear-gradient(158deg, rgba(64, 46, 24, 0.6), rgba(48, 35, 18, 0.5) 72%);
+  background: linear-gradient(158deg, rgba(70, 51, 27, 0.46), rgba(52, 38, 20, 0.38) 72%);
 }
 .tienda-opaca .card:not(.fixed *) {
   background: linear-gradient(158deg, rgba(62, 45, 24, 0.86), rgba(46, 34, 18, 0.82) 72%);
