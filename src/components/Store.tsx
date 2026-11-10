@@ -1694,6 +1694,34 @@ href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(WA_MENSAJE_CON
             cosechadores de miel de la región: con paciencia, cariño y respeto por la abeja y su floración.
           </p>
 
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, margin: '-40px' }}
+            transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+            className="relative mt-8 h-[200px] overflow-hidden rounded-2xl border border-honey/15 sm:h-[300px]"
+          >
+            <StoreImage
+              src={BAND_IMG}
+              alt="Apicultor de Apiarios Carrión en la Cordillera Blanca"
+              emoji="🏔️"
+              className="h-full w-full"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-ink/90 via-ink/20 to-transparent" aria-hidden="true" />
+            <div className="absolute inset-x-0 bottom-0 p-4 sm:p-6">
+              <p className="tick-label mb-1">ATIPAYÁN · INDEPENDENCIA · ÁNCASH</p>
+              <p className="font-display text-lg font-bold text-cream sm:text-2xl">A unos 3,050 msnm, al pie de la Cordillera Blanca</p>
+            </div>
+          </motion.div>
+
+          <div className="mt-5 flex flex-wrap justify-center gap-2 sm:justify-start">
+            {['Miel cruda', 'Sin pasteurizar', 'Sin transgénicos', 'Cosecha a mano', 'Apiario familiar'].map((t) => (
+              <span key={t} className="rounded-full border border-honey/30 bg-honey/10 px-3 py-1.5 text-xs font-semibold text-honey">
+                ✓ {t}
+              </span>
+            ))}
+          </div>
+
           <div className="mt-10 grid gap-5 sm:grid-cols-2">
             {OFICIO_CARDS.map((c, i) => (
               <motion.div
@@ -1715,7 +1743,76 @@ href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(WA_MENSAJE_CON
             ))}
           </div>
 
-          <div className="mt-10">
+          <div className="mt-12">
+            <div className="flex items-center gap-3">
+              <span className="h-px w-8 bg-honey/60" />
+              <p className="tick-label">DE LA FLORACIÓN A TU MESA</p>
+            </div>
+            <div className="mt-5 grid gap-4 sm:grid-cols-4">
+              {[
+                { emoji: '🌸', titulo: 'Floración andina', texto: 'Las abejas trabajan el eucalipto, el tarwi, la retama y las flores de montaña.' },
+                { emoji: '🐝', titulo: 'Colmenas seleccionadas', texto: 'Cada colmena está identificada y se registra su comportamiento.' },
+                { emoji: '🧑‍🌾', titulo: 'Cosecha a mano', texto: 'Cuadro por cuadro, dejando siempre las reservas a cada colmena.' },
+                { emoji: '🍯', titulo: 'Envasado sin procesos', texto: 'Miel cruda, sin mezclar ni sobrecalentar ni pasteurizar.' },
+              ].map((paso, i) => (
+                <motion.div
+                  key={paso.titulo}
+                  initial={{ opacity: 0, y: 20 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, margin: '-40px' }}
+                  transition={{ duration: 0.45, delay: i * 0.08, ease: [0.22, 1, 0.36, 1] }}
+                  className="card relative p-5"
+                >
+                  <span className="absolute right-4 top-3 font-display text-3xl font-black text-honey/20">{i + 1}</span>
+                  <span className="text-3xl" aria-hidden="true">{paso.emoji}</span>
+                  <h4 className="mt-3 font-display text-base font-bold text-cream">{paso.titulo}</h4>
+                  <p className="mt-1.5 text-sm leading-relaxed text-husk">{paso.texto}</p>
+                </motion.div>
+              ))}
+            </div>
+          </div>
+
+          {(() => {
+            const fotos = products
+              .filter((p) => p.activo && p.imageUrl && (p.categoria === 'Productos naturales' || p.categoria === 'Material biológico'))
+              .slice(0, 6);
+            if (fotos.length < 3) return null;
+            return (
+              <div className="mt-12">
+                <div className="flex items-center gap-3">
+                  <span className="h-px w-8 bg-honey/60" />
+                  <p className="tick-label">DEL APIARIO</p>
+                </div>
+                <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
+                  {fotos.map((p, i) => (
+                    <motion.button
+                      key={p.id}
+                      type="button"
+                      onClick={() => goToTab('tienda')}
+                      initial={{ opacity: 0, scale: 0.96 }}
+                      whileInView={{ opacity: 1, scale: 1 }}
+                      viewport={{ once: true, margin: '-30px' }}
+                      transition={{ duration: 0.4, delay: i * 0.06, ease: [0.22, 1, 0.36, 1] }}
+                      whileTap={{ scale: 0.97 }}
+                      className={`group relative overflow-hidden rounded-2xl border border-honey/15 text-left ${i === 0 ? 'col-span-2 aspect-[16/9] sm:col-span-1 sm:aspect-[4/3]' : 'aspect-[4/3]'}`}
+                    >
+                      <StoreImage
+                        src={p.imageUrl}
+                        alt={p.nombre}
+                        emoji="🍯"
+                        className="h-full w-full"
+                        imgClassName="transition-transform duration-500 group-hover:scale-105"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-ink/85 via-transparent to-transparent" aria-hidden="true" />
+                      <p className="absolute inset-x-0 bottom-0 p-3 font-display text-sm font-bold text-cream">{p.nombre}</p>
+                    </motion.button>
+                  ))}
+                </div>
+              </div>
+            );
+          })()}
+
+          <div className="mt-12">
             <div className="flex items-center gap-3">
               <span className="h-px w-8 bg-honey/60" />
               <p className="tick-label">CALENDARIO APÍCOLA DE LA ZONA</p>
