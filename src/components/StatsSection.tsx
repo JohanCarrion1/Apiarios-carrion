@@ -453,8 +453,8 @@ export default function StatsSection({
     });
   }, [inspections, currentYear]);
 
-  const cardCls = 'bg-[#1a140d] rounded-2xl p-4 sm:p-6 border border-yellow-900/30 shadow-lg';
-  const kpiCls = 'bg-[#1a140d] rounded-2xl p-4 border border-yellow-900/30 shadow-lg';
+  const cardCls = 'bg-[#1a140d]/80 backdrop-blur-[1px] rounded-2xl p-4 sm:p-6 border border-yellow-900/30 shadow-lg';
+  const kpiCls = 'bg-[#1a140d]/80 backdrop-blur-[1px] rounded-2xl p-4 border border-yellow-900/30 shadow-lg';
   const titleCls = 'font-display text-lg sm:text-xl font-bold text-honey';
 
   return (

@@ -170,7 +170,7 @@ export function HiveTechCard({ hive, inspections, queen }: { hive: Hive; inspect
 function TCard({ title, children, note }: { title: string; children: ReactNode; note?: ReactNode }) {
   return (
     <motion.div
-      className="rounded-2xl border border-yellow-900/30 bg-[#1a140d] p-4 shadow-lg sm:p-6"
+      className="rounded-2xl border border-yellow-900/30 bg-[#1a140d]/80 p-4 shadow-lg sm:p-6"
       initial={{ opacity: 0, y: 16 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: '-40px' }}
