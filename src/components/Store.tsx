@@ -1501,6 +1501,51 @@ export default function Store() {
 
               <HoneyDrips />
 
+              {(() => {
+                const destacados = products.filter((p) => p.activo && p.imageUrl).slice(0, 8);
+                if (destacados.length < 3) return null;
+                return (
+                  <section className="w-full px-4 sm:px-6 lg:px-12 xl:px-16 pb-6 sm:pb-10">
+                    <div className="mb-5 text-center">
+                      <p className="tick-label mb-2">DEL APIARIO A TU MESA</p>
+                      <h2 className="font-display text-2xl font-black tracking-tight text-cream sm:text-3xl">
+                        Lo que cosechamos
+                      </h2>
+                    </div>
+                    <div className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-4 sm:gap-4 sm:overflow-visible sm:px-0 lg:grid-cols-8">
+                      {destacados.map((p, i) => (
+                        <motion.button
+                          key={p.id}
+                          type="button"
+                          onClick={() => goToTab('tienda')}
+                          initial={{ opacity: 0, y: 16 }}
+                          whileInView={{ opacity: 1, y: 0 }}
+                          viewport={{ once: true, margin: '-30px' }}
+                          transition={{ duration: 0.4, delay: i * 0.05, ease: EASE }}
+                          whileTap={{ scale: 0.97 }}
+                          className="group relative aspect-[3/4] w-[44%] shrink-0 snap-start overflow-hidden rounded-2xl border border-honey/15 text-left sm:w-auto"
+                        >
+                          <StoreImage
+                            src={p.imageUrl}
+                            alt={p.nombre}
+                            emoji="🍯"
+                            className="h-full w-full"
+                            imgClassName="transition-transform duration-500 group-hover:scale-105"
+                          />
+                          <div className="absolute inset-0 bg-gradient-to-t from-ink/90 via-ink/10 to-transparent" aria-hidden="true" />
+                          <div className="absolute inset-x-0 bottom-0 p-3">
+                            <p className="font-display text-sm font-bold leading-tight text-cream">{p.nombre}</p>
+                            {!p.consultarPrecio && (
+                              <p className="mt-0.5 font-mono text-xs font-bold text-honey">S/ {p.precio}</p>
+                            )}
+                          </div>
+                        </motion.button>
+                      ))}
+                    </div>
+                  </section>
+                );
+              })()}
+
               <CifrasApiario />
 
               <section className="w-full px-4 sm:px-6 lg:px-12 xl:px-16 py-10 sm:py-14">
