@@ -26,25 +26,61 @@ const mensajeGps = (error: GeolocationPositionError): string => {
   }
 };
 
-const pedirPosicion = (opciones: PositionOptions): Promise<GeolocationPosition> =>
-  new Promise((resolve, reject) => navigator.geolocation.getCurrentPosition(resolve, reject, opciones));
+const PRECISION_OBJETIVO_M = 15;
+const PRECISION_MAXIMA_M = 300;
+const ESPERA_MAXIMA_MS = 20000;
 
-export async function getCurrentPosition(): Promise<GeolocationPosition> {
-  if (!navigator.geolocation) {
-    throw { code: 'NOT_SUPPORTED', message: 'Tu navegador no soporta geolocalización' };
-  }
-  try {
-    return await pedirPosicion({ enableHighAccuracy: true, timeout: 12000, maximumAge: 0 });
-  } catch (primero) {
-    const e1 = primero as GeolocationPositionError;
-    if (e1.code === e1.PERMISSION_DENIED) throw { code: String(e1.code), message: mensajeGps(e1) };
-    try {
-      return await pedirPosicion({ enableHighAccuracy: false, timeout: 15000, maximumAge: 120000 });
-    } catch (segundo) {
-      const e2 = segundo as GeolocationPositionError;
-      throw { code: String(e2.code), message: mensajeGps(e2) };
+export function getCurrentPosition(): Promise<GeolocationPosition> {
+  return new Promise((resolve, reject) => {
+    if (!navigator.geolocation) {
+      reject({ code: 'NOT_SUPPORTED', message: 'Tu navegador no soporta geolocalización' });
+      return;
     }
-  }
+    let mejor: GeolocationPosition | null = null;
+    let hecho = false;
+    let watchId: number | null = null;
+    let timer: number | null = null;
+
+    const cerrar = () => {
+      hecho = true;
+      if (watchId != null) navigator.geolocation.clearWatch(watchId);
+      if (timer != null) window.clearTimeout(timer);
+    };
+    const terminar = () => {
+      if (hecho) return;
+      cerrar();
+      if (mejor && mejor.coords.accuracy <= PRECISION_MAXIMA_M) {
+        resolve(mejor);
+      } else if (mejor) {
+        reject({
+          code: 'LOW_ACCURACY',
+          message: `Señal GPS débil (±${Math.round(mejor.coords.accuracy)} m). Sal a un lugar abierto, activa la ubicación precisa del teléfono y vuelve a intentar.`,
+        });
+      } else {
+        reject({ code: 'TIMEOUT', message: mensajeGps({ code: 3, TIMEOUT: 3, PERMISSION_DENIED: 1, POSITION_UNAVAILABLE: 2 } as GeolocationPositionError) });
+      }
+    };
+
+    watchId = navigator.geolocation.watchPosition(
+      (pos) => {
+        if (hecho) return;
+        if (!mejor || pos.coords.accuracy <= mejor.coords.accuracy) mejor = pos;
+        if (pos.coords.accuracy <= PRECISION_OBJETIVO_M) {
+          cerrar();
+          resolve(pos);
+        }
+      },
+      (err) => {
+        if (hecho) return;
+        if (err.code === err.PERMISSION_DENIED || !mejor) {
+          cerrar();
+          reject({ code: String(err.code), message: mensajeGps(err) });
+        }
+      },
+      { enableHighAccuracy: true, maximumAge: 0, timeout: ESPERA_MAXIMA_MS },
+    );
+    timer = window.setTimeout(terminar, ESPERA_MAXIMA_MS);
+  });
 }
 
 export async function reverseGeocode(lat: number, lng: number): Promise<string> {

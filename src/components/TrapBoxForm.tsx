@@ -139,7 +139,7 @@ export default function TrapBoxForm({
       const pos = await getCurrentPosition();
       applyCoords(pos.coords.latitude, pos.coords.longitude);
       setShowMapPicker(true);
-      onShowToast?.('Coordenadas capturadas.');
+      onShowToast?.('Coordenadas capturadas.', `Precisión ±${Math.round(pos.coords.accuracy)} m`);
     } catch (err) {
       const msg = (err as { message?: string } | undefined)?.message || 'Inténtalo de nuevo.';
       onShowToast?.('No se pudo obtener la ubicación', msg, 'error');
