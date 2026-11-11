@@ -1,3 +1,4 @@
+import DatosEnvioForm, { aClientePedido, datosEnvioVacios, validarDatosEnvio, type DatosEnvio, type ErroresEnvio } from './DatosEnvioForm';
 import { useEffect, useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { modalVariants, backdropVariants } from '../lib/motion';
@@ -24,10 +25,9 @@ interface Props {
 export default function PagoMercadoPagoModal({
   open, onClose, lines, total, userEmail, userId, initialNombre, onUsarYape,
 }: Props) {
-  const [nombre, setNombre] = useState('');
-  const [telefono, setTelefono] = useState('');
-  const [direccion, setDireccion] = useState('');
-  const [errores, setErrores] = useState<{ nombre?: string; telefono?: string; direccion?: string; general?: string }>({});
+  const [datos, setDatos] = useState<DatosEnvio>(() => datosEnvioVacios());
+  const [erroresEnvio, setErroresEnvio] = useState<ErroresEnvio>({});
+  const [errores, setErrores] = useState<{ general?: string }>({});
   const [trabajando, setTrabajando] = useState(false);
   const [configurado, setConfigurado] = useState<boolean | null>(null);
 
@@ -35,9 +35,8 @@ export default function PagoMercadoPagoModal({
 
   useEffect(() => {
     if (!open) return;
-    setNombre((prev) => prev || initialNombre || '');
-    setTelefono('');
-    setDireccion('');
+    setDatos((prev) => ({ ...prev, nombre: prev.nombre || initialNombre || '' }));
+    setErroresEnvio({});
     setErrores({});
     setTrabajando(false);
     setConfigurado(null);
@@ -66,13 +65,11 @@ export default function PagoMercadoPagoModal({
 
   const validar = (): boolean => {
     const next: typeof errores = {};
-    if (!nombre.trim()) next.nombre = 'Escribe tu nombre.';
-    if (!telefono.trim()) next.telefono = 'Escribe tu teléfono.';
-    else if (!/^\+?[\d\s()-]{7,20}$/.test(telefono.trim())) next.telefono = 'El teléfono no parece válido.';
-    if (!direccion.trim()) next.direccion = 'Escribe tu dirección.';
+    const envio = validarDatosEnvio(datos);
+    setErroresEnvio(envio);
     if (!(total > 0)) next.general = 'El total del pedido es S/ 0. Escríbenos por WhatsApp para cotizarlo.';
     setErrores(next);
-    return Object.keys(next).length === 0;
+    return Object.keys(next).length === 0 && Object.keys(envio).length === 0;
   };
 
   const pagar = async () => {
@@ -84,7 +81,7 @@ export default function PagoMercadoPagoModal({
         {
           clienteUid: userId,
           clienteEmail: userEmail || undefined,
-          cliente: { nombre: nombre.trim(), telefono: telefono.trim(), correo: userEmail || undefined, direccion: direccion.trim() },
+          cliente: { ...aClientePedido(datos), correo: userEmail || datos.correo.trim() || undefined },
           productos,
           total,
           metodoPago: 'mercadopago',
@@ -169,21 +166,7 @@ export default function PagoMercadoPagoModal({
                       </p>
                     </div>
 
-                    <div>
-                      <label className="mb-1 block text-xs font-mono uppercase tracking-wider text-husk">Nombre completo</label>
-                      <input className={inputCls(errores.nombre)} value={nombre} onChange={(e) => setNombre(e.target.value)} autoComplete="name" />
-                      {errores.nombre && <p className="mt-1 text-xs text-coral">{errores.nombre}</p>}
-                    </div>
-                    <div>
-                      <label className="mb-1 block text-xs font-mono uppercase tracking-wider text-husk">Teléfono / WhatsApp</label>
-                      <input className={inputCls(errores.telefono)} value={telefono} onChange={(e) => setTelefono(e.target.value)} inputMode="tel" autoComplete="tel" placeholder="+51 999 999 999" />
-                      {errores.telefono && <p className="mt-1 text-xs text-coral">{errores.telefono}</p>}
-                    </div>
-                    <div>
-                      <label className="mb-1 block text-xs font-mono uppercase tracking-wider text-husk">Dirección de entrega</label>
-                      <input className={inputCls(errores.direccion)} value={direccion} onChange={(e) => setDireccion(e.target.value)} autoComplete="street-address" />
-                      {errores.direccion && <p className="mt-1 text-xs text-coral">{errores.direccion}</p>}
-                    </div>
+                    <DatosEnvioForm datos={datos} errores={erroresEnvio} onChange={(c) => setDatos((d) => ({ ...d, ...c }))} />
 
                     {errores.general && (
                       <p className="rounded-lg border border-coral/30 bg-coral/10 p-3 text-xs text-coral">{errores.general}</p>

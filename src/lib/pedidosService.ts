@@ -102,6 +102,12 @@ function limpiarPedido(input: NuevoPedidoInput): NuevoPedidoInput {
       nombre: sanitizeText(input.cliente?.nombre, 120),
       telefono: sanitizeText(input.cliente?.telefono, 30),
       direccion: sanitizeText(input.cliente?.direccion, 240),
+      ...(input.cliente?.documento ? { documento: sanitizeText(input.cliente.documento, 20) } : {}),
+      ...(input.cliente?.razonSocial ? { razonSocial: sanitizeText(input.cliente.razonSocial, 120) } : {}),
+      ...(input.cliente?.provincia ? { provincia: sanitizeText(input.cliente.provincia, 60) } : {}),
+      ...(input.cliente?.distrito ? { distrito: sanitizeText(input.cliente.distrito, 60) } : {}),
+      ...(input.cliente?.referencia ? { referencia: sanitizeText(input.cliente.referencia, 140) } : {}),
+      ...(input.cliente?.agenciaSede ? { agenciaSede: sanitizeText(input.cliente.agenciaSede, 120) } : {}),
     },
     productos: (input.productos || []).map((p) => ({
       ...p,

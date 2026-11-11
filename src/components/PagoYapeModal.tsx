@@ -16,6 +16,8 @@ import {
   crearPedido,
 } from '../lib/pedidosService';
 import { useScrollLock } from '../hooks/useScrollLock';
+import DatosEnvioForm, { aClientePedido, datosEnvioVacios, validarDatosEnvio, type DatosEnvio, type ErroresEnvio } from './DatosEnvioForm';
+import { verificarComprobante, type ResultadoVerificacion } from '../services/verificarComprobante';
 
 interface PagoYapeModalProps {
   open: boolean;
@@ -48,14 +50,13 @@ export default function PagoYapeModal({
   const yapeNumero = WHATSAPP_LABEL || '';
   const yapeNumeroLimpio = yapeNumero.replace(/\s+/g, '');
 
-  const [nombre, setNombre] = useState('');
-  const [telefono, setTelefono] = useState('');
-  const [direccion, setDireccion] = useState('');
-  const [correo, setCorreo] = useState('');
+  const [datos, setDatos] = useState<DatosEnvio>(() => datosEnvioVacios());
+  const [erroresEnvio, setErroresEnvio] = useState<ErroresEnvio>({});
+  const [verificacion, setVerificacion] = useState<ResultadoVerificacion | null>(null);
   const [file, setFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
 
-  const [errores, setErrores] = useState<{ nombre?: string; telefono?: string; direccion?: string; file?: string }>({});
+  const [errores, setErrores] = useState<{ file?: string }>({});
   const [guardando, setGuardando] = useState(false);
   const [exito, setExito] = useState<Pedido | null>(null);
   const [copiado, setCopiado] = useState(false);
@@ -64,10 +65,9 @@ export default function PagoYapeModal({
 
   useEffect(() => {
     if (!open) return;
-    setNombre((prev) => prev || initialNombre || '');
-    setCorreo((prev) => prev || userEmail || '');
-    setTelefono('');
-    setDireccion('');
+    setDatos((prev) => ({ ...datosEnvioVacios(prev.nombre || initialNombre || '', prev.correo || userEmail || ''), documentoTipo: prev.documentoTipo, documento: prev.documento, telefono: prev.telefono, departamento: prev.departamento, provincia: prev.provincia, distrito: prev.distrito, direccion: prev.direccion, referencia: prev.referencia }));
+    setErroresEnvio({});
+    setVerificacion(null);
     setErrores({});
     setFile(null);
 
@@ -126,14 +126,12 @@ export default function PagoYapeModal({
 
   const validar = (): boolean => {
     const next: typeof errores = {};
-    if (!nombre.trim()) next.nombre = 'Escribe tu nombre.';
-    if (!telefono.trim()) next.telefono = 'Escribe tu teléfono.';
-    else if (!/^\+?[\d\s()-]{7,20}$/.test(telefono.trim())) next.telefono = 'El teléfono no parece válido.';
-    if (!direccion.trim()) next.direccion = 'Escribe tu dirección.';
+    const envio = validarDatosEnvio(datos);
+    setErroresEnvio(envio);
     if (!totalValido) next.file = 'El total del pedido es S/ 0. Escríbenos por WhatsApp para cotizarlo.';
     if (!file) next.file = next.file || 'Sube la captura del comprobante Yape.';
     setErrores(next);
-    return Object.keys(next).length === 0;
+    return Object.keys(next).length === 0 && Object.keys(envio).length === 0;
   };
 
   const confirmarPago = async () => {
@@ -145,21 +143,18 @@ export default function PagoYapeModal({
       const pedido = await crearPedido(
         {
           clienteUid: userId,
-          clienteEmail: userEmail || correo.trim() || undefined,
-          cliente: {
-            nombre: nombre.trim(),
-            telefono: telefono.trim(),
-            correo: correo.trim() || undefined,
-            direccion: direccion.trim(),
-          },
+          clienteEmail: userEmail || datos.correo.trim() || undefined,
+          cliente: aClientePedido(datos),
           productos,
           total,
           comprobantePago: comprobante,
         },
         numero
       );
+      const resultado = await verificarComprobante(pedido.numero);
+      setVerificacion(resultado);
       setExito(pedido);
-      onCompletado(pedido.numero);
+      if (resultado.estado !== 'rechazado') onCompletado(pedido.numero);
     } catch (err) {
       console.error('[YAPE] Error al confirmar el pago:', err);
       const msg = (err as Error)?.message || 'No se pudo registrar el pago. Intenta de nuevo.';
@@ -247,17 +242,33 @@ export default function PagoYapeModal({
                     transition={tIn}
                     className="font-display text-2xl font-bold text-cream"
                   >
-                    ¡Pedido registrado!
+                    {verificacion?.estado === 'rechazado' ? 'No pudimos validar tu pago' : '¡Pedido registrado!'}
                   </motion.h3>
+                  {verificacion?.estado === 'rechazado' && (
+                    <p className="rounded-xl border border-coral/40 bg-coral/10 p-3 text-sm text-coral">
+                      {verificacion.mensaje || 'El comprobante no coincide con el pedido.'} Revisa que el monto sea exacto, que pagues a la cuenta indicada y vuelve a intentarlo con tu captura real, o escríbenos por WhatsApp.
+                    </p>
+                  )}
+                  {verificacion?.estado === 'revisar' && (
+                    <p className="rounded-xl border border-honey/30 bg-honey/10 p-3 text-sm text-honey">
+                      Validaremos tu comprobante manualmente y te avisamos.
+                    </p>
+                  )}
                   <motion.p
                     initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ ...tIn, delay: 0.1 }}
                     className="text-sm text-husk"
                   >
-                    Tu pedido <span className="font-mono font-bold text-honey">{exito.numero}</span> está en{' '}
-                    <span className="text-cream">pendiente de pago</span>. En cuanto confirmemos tu comprobante
-                    Yape lo preparamos y te contactamos.
+                    {verificacion?.estado === 'rechazado' ? (
+                      <>El pedido <span className="font-mono font-bold text-honey">{exito.numero}</span> quedó rechazado.</>
+                    ) : (
+                      <>
+                        Tu pedido <span className="font-mono font-bold text-honey">{exito.numero}</span> está en{' '}
+                        <span className="text-cream">pendiente de pago</span>. En cuanto confirmemos tu comprobante
+                        Yape lo preparamos y te contactamos.
+                      </>
+                    )}
                   </motion.p>
                   <motion.div
                     initial={{ opacity: 0, y: 10 }}
@@ -343,49 +354,7 @@ export default function PagoYapeModal({
                     <h3 className="mb-3 font-display text-sm font-bold uppercase tracking-wide text-cream">
                       Tus datos
                     </h3>
-                    <div className="space-y-3">
-                      <div>
-                        <input
-                          className={inputCls(errores.nombre)}
-                          placeholder="Nombre completo *"
-                          value={nombre}
-                          onChange={(e) => setNombre(e.target.value)}
-                          maxLength={80}
-                        />
-                        {errores.nombre && <p className="mt-1 text-xs text-coral">{errores.nombre}</p>}
-                      </div>
-                      <div>
-                        <input
-                          className={inputCls(errores.telefono)}
-                          placeholder="Teléfono de contacto *"
-                          inputMode="tel"
-                          value={telefono}
-                          onChange={(e) => setTelefono(e.target.value)}
-                          maxLength={20}
-                        />
-                        {errores.telefono && <p className="mt-1 text-xs text-coral">{errores.telefono}</p>}
-                      </div>
-                      <div>
-                        <input
-                          className={inputCls(errores.direccion)}
-                          placeholder="Dirección de entrega *"
-                          value={direccion}
-                          onChange={(e) => setDireccion(e.target.value)}
-                          maxLength={140}
-                        />
-                        {errores.direccion && <p className="mt-1 text-xs text-coral">{errores.direccion}</p>}
-                      </div>
-                      <div>
-                        <input
-                          className={inputCls()}
-                          placeholder="Correo (opcional)"
-                          type="email"
-                          value={correo}
-                          onChange={(e) => setCorreo(e.target.value)}
-                          maxLength={120}
-                        />
-                      </div>
-                    </div>
+                    <DatosEnvioForm datos={datos} errores={erroresEnvio} onChange={(c) => setDatos((d) => ({ ...d, ...c }))} />
                   </div>
 
                   <div className="mt-4 rounded-xl border border-line bg-ink/30 p-4">

@@ -18,11 +18,41 @@ export const METODO_PAGO_LABEL: Record<MetodoPago, string> = {
   mercadopago: 'Mercado Pago',
 };
 
+export type DocumentoTipo = 'DNI' | 'CE' | 'RUC';
+export type EnvioMetodo = 'agencia' | 'delivery_huaraz' | 'recojo';
+
+export const ENVIO_LABEL: Record<EnvioMetodo, string> = {
+  agencia: 'Envío por agencia',
+  delivery_huaraz: 'Delivery en Huaraz',
+  recojo: 'Recojo en tienda',
+};
+
 export interface PedidoCliente {
   nombre: string;
   telefono: string;
   correo?: string;
   direccion: string;
+  documentoTipo?: DocumentoTipo;
+  documento?: string;
+  razonSocial?: string;
+  departamento?: string;
+  provincia?: string;
+  distrito?: string;
+  referencia?: string;
+  envioMetodo?: EnvioMetodo;
+  agencia?: string;
+  agenciaSede?: string;
+}
+
+export interface VerificacionComprobante {
+  estado: 'ok' | 'revisar' | 'rechazado';
+  motivos: string[];
+  monto: number | null;
+  destinatario: string | null;
+  fecha: string | null;
+  operacion: string | null;
+  duplicado?: boolean;
+  verificadoAt?: string;
 }
 
 export interface PedidoProducto {
@@ -58,6 +88,7 @@ export interface Pedido {
   productos: PedidoProducto[];
   total: number;
   comprobantePago?: ComprobantePago;
+  verificacion?: VerificacionComprobante;
   metodoPago: MetodoPago;
   mpPaymentId?: string;
   mpStatus?: string;

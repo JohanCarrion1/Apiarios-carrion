@@ -8,6 +8,7 @@ import { useAuth } from '../context/AuthContext';
 import { useScrollToTopOnMount } from '../hooks/useScrollToTopOnMount';
 import { useAdminList, isEmailAdmin } from '../lib/adminAccess';
 import { saveUltimaVista } from '../utils/lastView';
+import { ENVIO_LABEL } from '../types/pedidos';
 import { usePedidos, actualizarEstadoPedido, ESTADOS_ADMIN } from '../lib/pedidosService';
 import {
   PEDIDO_ESTADO_LABEL,
@@ -344,9 +345,28 @@ export default function AdminPedidos() {
                           <Mail className="h-3.5 w-3.5" /> {detalle.cliente.correo}
                         </p>
                       )}
+                      {detalle.cliente.documento && (
+                        <p className="font-mono">
+                          {detalle.cliente.documentoTipo || 'DOC'}: {detalle.cliente.documento}
+                          {detalle.cliente.razonSocial ? ` · ${detalle.cliente.razonSocial}` : ''}
+                        </p>
+                      )}
                       <p className="flex items-start gap-1.5">
                         <MapPin className="mt-0.5 h-3.5 w-3.5" /> {detalle.cliente.direccion}
                       </p>
+                      {(detalle.cliente.distrito || detalle.cliente.provincia || detalle.cliente.departamento) && (
+                        <p className="pl-5">
+                          {[detalle.cliente.distrito, detalle.cliente.provincia, detalle.cliente.departamento].filter(Boolean).join(', ')}
+                        </p>
+                      )}
+                      {detalle.cliente.referencia && <p className="pl-5">Ref.: {detalle.cliente.referencia}</p>}
+                      {detalle.cliente.envioMetodo && (
+                        <p className="text-cream">
+                          {ENVIO_LABEL[detalle.cliente.envioMetodo]}
+                          {detalle.cliente.agencia ? ` · ${detalle.cliente.agencia}` : ''}
+                          {detalle.cliente.agenciaSede ? ` · ${detalle.cliente.agenciaSede}` : ''}
+                        </p>
+                      )}
                       {detalle.clienteEmail && (
                         <p className="flex items-center gap-1.5">
                           <span className="font-mono">👤</span> {detalle.clienteEmail}
@@ -411,6 +431,30 @@ export default function AdminPedidos() {
                         </span>
                       </span>
                     </button>
+                    {detalle.verificacion && (
+                      <div
+                        className={`mt-2 rounded-lg border p-2.5 text-xs ${
+                          detalle.verificacion.estado === 'ok'
+                            ? 'border-emerald-400/40 bg-emerald-400/10 text-emerald-300'
+                            : detalle.verificacion.estado === 'revisar'
+                              ? 'border-honey/40 bg-honey/10 text-honey'
+                              : 'border-coral/40 bg-coral/10 text-coral'
+                        }`}
+                      >
+                        <p className="font-bold">
+                          {detalle.verificacion.estado === 'ok' ? 'IA: datos coinciden' : detalle.verificacion.estado === 'revisar' ? 'IA: revisar a mano' : 'IA: no coincide'}
+                        </p>
+                        <p className="mt-1 font-mono text-[11px] opacity-90">
+                          Monto {detalle.verificacion.monto != null ? `S/ ${detalle.verificacion.monto.toFixed(2)}` : '—'} · Destino {detalle.verificacion.destinatario || '—'} · Fecha {detalle.verificacion.fecha || '—'} · Op. {detalle.verificacion.operacion || '—'}
+                        </p>
+                        {detalle.verificacion.motivos.length > 0 && (
+                          <ul className="mt-1 list-disc pl-4">
+                            {detalle.verificacion.motivos.map((m, i) => <li key={i}>{m}</li>)}
+                          </ul>
+                        )}
+                        <p className="mt-1 opacity-80">Confirma siempre el número de operación en tu app de Yape antes de aprobar.</p>
+                      </div>
+                    )}
                     {detalle.comprobantePago?.nombre && (
                       <p className="mt-1.5 truncate font-mono text-[11px] text-husk">
                         {detalle.comprobantePago.nombre} ·{' '}
