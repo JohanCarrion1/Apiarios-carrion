@@ -1,7 +1,7 @@
 
 
 import { useEffect, useRef, useState } from 'react';
-import { MapContainer, Marker, TileLayer, Circle, useMap, useMapEvents } from 'react-leaflet';
+import { MapContainer, Marker, TileLayer, Circle, CircleMarker, useMap, useMapEvents } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { getCurrentPosition } from '../services/geolocation';
@@ -139,30 +139,68 @@ export default function MapPicker({
     onLocationSelect(c);
   };
 
+  const watchRef = useRef<number | null>(null);
+  const timerRef = useRef<number | null>(null);
+  const [device, setDevice] = useState<LatLng | null>(null);
+
+  const stopWatch = () => {
+    if (watchRef.current != null) navigator.geolocation.clearWatch(watchRef.current);
+    if (timerRef.current != null) window.clearTimeout(timerRef.current);
+    watchRef.current = null;
+    timerRef.current = null;
+  };
+
+  useEffect(() => stopWatch, []);
+
   const handleLocate = async () => {
-    try {
-      setLocating(true);
-      setNote(null);
-      const position = await getCurrentPosition();
-      const next = {
-        lat: position.coords.latitude,
-        lng: position.coords.longitude,
-      };
-      const acc = position.coords.accuracy;
-      pick(next, { accuracy: acc, fromGps: true });
-      if (acc && acc > 100) {
-        setNote(`Precisión aproximada (±${Math.round(acc)} m). Arrastra el marcador para afinar.`);
-      } else {
-        setNote('Ubicación actual marcada en el mapa.');
-      }
-    } catch (err) {
-      setNote(
-        (err as { message?: string } | undefined)?.message ||
-          'No se pudo obtener la ubicación.',
-      );
-    } finally {
-      setLocating(false);
+    if (!navigator.geolocation) {
+      setNote('Este dispositivo no permite obtener la ubicación.');
+      return;
     }
+    stopWatch();
+    setLocating(true);
+    setNote('Buscando señal GPS… quédate unos segundos al aire libre.');
+    let best = Infinity;
+    const finish = (msg: string) => {
+      stopWatch();
+      setLocating(false);
+      setNote(msg);
+    };
+    watchRef.current = navigator.geolocation.watchPosition(
+      (position) => {
+        const acc = position.coords.accuracy;
+        const next = { lat: position.coords.latitude, lng: position.coords.longitude };
+        setDevice(next);
+        if (acc <= best) {
+          best = acc;
+          pick(next, { accuracy: acc, fromGps: true });
+        }
+        if (acc <= 15) finish(`Ubicación precisa (±${Math.round(acc)} m).`);
+        else setNote(`Afinando… precisión actual ±${Math.round(acc)} m.`);
+      },
+      async (err) => {
+        stopWatch();
+        try {
+          const position = await getCurrentPosition();
+          const next = { lat: position.coords.latitude, lng: position.coords.longitude };
+          setDevice(next);
+          pick(next, { accuracy: position.coords.accuracy, fromGps: true });
+          finish(`Precisión aproximada (±${Math.round(position.coords.accuracy)} m).`);
+        } catch (e) {
+          finish((e as { message?: string })?.message || (err.code === 1 ? 'Permiso de ubicación denegado.' : 'No se pudo obtener la ubicación.'));
+        }
+      },
+      { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 },
+    );
+    timerRef.current = window.setTimeout(() => {
+      finish(
+        best === Infinity
+          ? 'No llegó señal GPS. Sal a un lugar abierto o activa la ubicación precisa del teléfono.'
+          : best > 100
+            ? `Mejor precisión lograda: ±${Math.round(best)} m (poca señal GPS). Arrastra el marcador para afinar.`
+            : `Ubicación marcada (±${Math.round(best)} m).`,
+      );
+    }, 25000);
   };
 
   const center = pos ?? defaultCenter ?? FALLBACK_CENTER;
@@ -192,6 +230,13 @@ export default function MapPicker({
                 fillOpacity: 0.15,
                 weight: 1.5,
               }}
+            />
+          )}
+          {device && (
+            <CircleMarker
+              center={[device.lat, device.lng]}
+              radius={8}
+              pathOptions={{ color: '#ffffff', weight: 3, fillColor: '#2b7fff', fillOpacity: 1 }}
             />
           )}
           {pos && (
