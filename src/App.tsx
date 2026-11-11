@@ -746,7 +746,13 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
   const [showAddNucleusModal, setShowAddNucleusModal] = useState(false);
   const [editingNucleus, setEditingNucleus] = useState<Hive | null>(null);
   const [toasts, setToasts] = useState<Toast[]>([]);
-  const [activeSection, setActiveSection] = useState<ViewSection>("panel");
+  const [activeSection, setActiveSection] = useState<ViewSection>(() => {
+    if (initialSection) return initialSection;
+    if (!user?.uid) return "panel";
+    const guardada = loadDashboardUltimaVista(user.uid);
+    const candidata = guardada && isViewSection(guardada.section) ? guardada.section : loadLastView(user.uid);
+    return isViewSection(candidata) ? candidata : "panel";
+  });
   const [showSettingsPage, setShowSettingsPage] = useState(false);
 
   const [focusAnchor, setFocusAnchor] = useState<string | null>(null);
