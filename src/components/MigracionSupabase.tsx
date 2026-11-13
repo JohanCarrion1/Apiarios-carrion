@@ -34,7 +34,7 @@ export default function MigracionSupabase() {
         className="w-full rounded-lg border border-sage bg-sage/20 p-4 font-medium text-sage transition-colors hover:bg-sage/30 disabled:opacity-60"
         onClick={() => void pasarFotos()}
       >
-        Pasar fotos antiguas de Cloudinary a Supabase
+        Pasar fotos antiguas (Cloudinary) a Supabase, incluidos los productos de la tienda
       </motion.button>
       {mensaje && <p className="text-xs text-cream/80">{mensaje}</p>}
       {error && <p className="text-xs text-coral">{error}</p>}

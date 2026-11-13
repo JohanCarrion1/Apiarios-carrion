@@ -70,7 +70,7 @@ export async function migrarFotosASupabase(avance: (m: string) => void): Promise
         const r = await fetch(url);
         if (!r.ok) throw new Error(`HTTP ${r.status}`);
         const blob = await r.blob();
-        const nuevo = await subirFotoSupabase(blob, 'migradas', dueno, await hash(url));
+        const nuevo = await subirFotoSupabase(blob, 'migradas', propio, await hash(url));
         mapa.set(url, nuevo);
         resumen.copiadas += 1;
       } catch (e) {
@@ -99,6 +99,39 @@ export async function migrarFotosASupabase(avance: (m: string) => void): Promise
     const { error } = await supabase.from('user_data').update({ value: reemplazar(r.value, mapa) }).eq('user_id', r.user_id).eq('key', r.key);
     if (error) throw new Error(error.message);
     resumen.filasActualizadas += 1;
+  }
+
+  if (admin === true) {
+    avance('Buscando fotos de los productos de la tienda…');
+    const pr = await supabase.from('app_docs').select('id,data').eq('collection', 'products');
+    if (pr.error) throw new Error(pr.error.message);
+    const urlsProd = new Set<string>();
+    (pr.data ?? []).forEach((r) => recolectar(r.data, urlsProd));
+    resumen.encontradas += urlsProd.size;
+    const mapaProd = new Map<string, string>();
+    let n = 0;
+    for (const url of urlsProd) {
+      n += 1;
+      avance(`Copiando foto de producto ${n} de ${urlsProd.size}…`);
+      try {
+        const r = await fetch(url);
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        const blob = await r.blob();
+        mapaProd.set(url, await subirFotoSupabase(blob, 'productos', propio, await hash(url)));
+        resumen.copiadas += 1;
+      } catch (e) {
+        resumen.fallidas.push(`${url.slice(-40)} (${e instanceof Error ? e.message : 'error'})`);
+      }
+    }
+    for (const r of pr.data ?? []) {
+      const s2 = new Set<string>();
+      recolectar(r.data, s2);
+      if (![...s2].some((u) => mapaProd.has(u))) continue;
+      const nuevo = { ...(reemplazar(r.data, mapaProd) as Record<string, unknown>), updatedAt: new Date().toISOString() };
+      const { error } = await supabase.from('app_docs').update({ data: nuevo }).eq('collection', 'products').eq('id', r.id);
+      if (error) throw new Error(error.message);
+      resumen.filasActualizadas += 1;
+    }
   }
   return resumen;
 }
