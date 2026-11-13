@@ -113,16 +113,23 @@ export function useAdminList(): AdminListSnapshot {
   return useSnapshot();
 }
 
-async function refrescarAdminsSupabase(): Promise<void> {
-  if (!supabase) return;
-  const { data, error } = await supabase.rpc('admin_listar');
-  if (error || !data) return;
-  const lista = data as { emails?: string[]; owner?: string };
-  emails = normalizeEmails([...(lista.emails || []), ...envSeed]);
-  ownerEmail = (lista.owner || '').trim().toLowerCase() || envOwner || DEFAULT_OWNER_EMAIL;
-  docExists = true;
-  status = 'ready';
-  emit();
+async function refrescarAdminsSupabase(): Promise<boolean> {
+  if (!supabase) return false;
+  for (let intento = 0; intento < 2; intento++) {
+    const { data, error } = await supabase.rpc('admin_listar');
+    if (!error && data) {
+      const lista = data as { emails?: string[]; owner?: string };
+      emails = normalizeEmails([...(lista.emails || []), ...envSeed]);
+      ownerEmail = (lista.owner || '').trim().toLowerCase() || envOwner || DEFAULT_OWNER_EMAIL;
+      docExists = true;
+      status = 'ready';
+      emit();
+      return true;
+    }
+    if (error?.code === '42501') break;
+    if (intento === 0) await new Promise((r) => setTimeout(r, 800));
+  }
+  return false;
 }
 
 export function setupAdminAccess(user: AdminUserRef | null): void {
@@ -135,10 +142,15 @@ export function setupAdminAccess(user: AdminUserRef | null): void {
     emails = [...envSeed];
     if (correo === DEFAULT_OWNER_EMAIL && !emails.includes(correo)) emails = normalizeEmails([...emails, correo]);
     ownerEmail = envOwner || DEFAULT_OWNER_EMAIL;
-    status = 'ready';
+    const yaEsAdmin = emails.includes(correo);
+    status = yaEsAdmin ? 'ready' : 'loading';
     errorMessage = null;
     emit();
-    void refrescarAdminsSupabase();
+    void refrescarAdminsSupabase().then((ok) => {
+      if (boundUserId !== userKey || ok || status === 'ready') return;
+      status = 'ready';
+      emit();
+    });
     return;
   }
 
