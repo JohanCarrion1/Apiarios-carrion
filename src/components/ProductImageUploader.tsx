@@ -30,6 +30,8 @@ export default function ProductImageUploader({
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+  const [cargaFallida, setCargaFallida] = useState(false);
+  const previewRef = useRef<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const cameraRef = useRef<HTMLInputElement>(null);
   const successTimerRef = useRef<number | null>(null);
@@ -37,8 +39,15 @@ export default function ProductImageUploader({
   useEffect(() => {
     return () => {
       if (successTimerRef.current) window.clearTimeout(successTimerRef.current);
+      if (previewRef.current) URL.revokeObjectURL(previewRef.current);
     };
   }, []);
+
+  const soltarPreview = () => {
+    if (previewRef.current) URL.revokeObjectURL(previewRef.current);
+    previewRef.current = null;
+    setPreview(null);
+  };
 
   const showSuccess = (msg: string) => {
     setSuccess(msg);
@@ -59,8 +68,11 @@ export default function ProductImageUploader({
 
     setError(null);
     setSuccess(null);
+    if (previewRef.current) URL.revokeObjectURL(previewRef.current);
     const objectUrl = URL.createObjectURL(file);
+    previewRef.current = objectUrl;
     setPreview(objectUrl);
+    setCargaFallida(false);
     setUploading(true);
 
     try {
@@ -70,15 +82,14 @@ export default function ProductImageUploader({
     } catch (err) {
       console.error('[PRODUCT IMAGE] Error al subir la imagen:', err);
       setError(err instanceof Error && err.message ? err.message : 'No se pudo subir la imagen');
+      soltarPreview();
     } finally {
       setUploading(false);
-      setPreview(null);
-      URL.revokeObjectURL(objectUrl);
     }
   };
 
   const displayed = preview ?? (value ? normalizeProductImageUrl(value) : '');
-  const showPlaceholder = !displayed;
+  const showPlaceholder = !displayed || (cargaFallida && !preview);
 
   return (
     <div>
@@ -94,13 +105,11 @@ export default function ProductImageUploader({
         ) : (
           <img
             src={displayed}
+            key={displayed}
             alt="Vista previa"
-            loading="lazy"
-            decoding="async"
             className="h-full w-full object-cover object-center"
-            onError={(e) => {
-              (e.currentTarget as HTMLImageElement).style.visibility = 'hidden';
-            }}
+            onLoad={() => setCargaFallida(false)}
+            onError={() => setCargaFallida(true)}
           />
         )}
 
@@ -176,7 +185,10 @@ export default function ProductImageUploader({
         {value && !uploading && (
           <button
             type="button"
-            onClick={() => onChange('')}
+            onClick={() => {
+              soltarPreview();
+              onChange('');
+            }}
             disabled={disabled}
             aria-label="Quitar imagen"
             className="flex w-11 items-center justify-center rounded-xl border border-coral/40 bg-coral/10 px-3 text-coral transition-colors hover:bg-coral/20 disabled:opacity-50"
@@ -190,6 +202,12 @@ export default function ProductImageUploader({
         Se guarda en tu almacenamiento (carpeta productos). Si el producto se queda sin imagen se
         muestra un placeholder local.
       </p>
+
+      {cargaFallida && !preview && value && (
+        <p className="mt-1.5 text-[11px] text-honey">
+          La imagen actual no carga (puede haberse borrado). Súbela de nuevo con «Cambiar» o «Cámara».
+        </p>
+      )}
 
       <AnimatePresence>
         {success && (
