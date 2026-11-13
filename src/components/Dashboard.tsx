@@ -12,6 +12,7 @@ import { getWeatherEmoji } from "../services/weather";
 import RemindersWidget from "./RemindersWidget";
 import type { Reminder } from "../types/reminders";
 import Portal from './Portal';
+import { fechaLocal } from '../utils/fechaLocal';
 
 const kgFmt = (kg: number) => {
   const k = Math.round((Number(kg) || 0) * 10) / 10;
@@ -143,7 +144,7 @@ export default function Dashboard({
     const desde = hoy.getTime() - 30 * dia;
     const hasta = hoy.getTime() + dia;
     const total = harvests.reduce((sum, h) => {
-      const f = typeof h.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(h.date) ? new Date(`${h.date}T12:00:00`) : new Date(h.date);
+      const f = typeof h.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(h.date) ? new Date(`${h.date}T12:00:00`) : fechaLocal(h.date);
       const t = f.getTime();
       return t >= desde && t <= hasta ? sum + (Number(h.honeyKg) || 0) : sum;
     }, 0);
@@ -151,7 +152,7 @@ export default function Dashboard({
   }, [harvests]);
 
   const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
-  const inspectionsThisWeek = inspections.filter(i => new Date(i.date) >= weekAgo).length;
+  const inspectionsThisWeek = inspections.filter(i => fechaLocal(i.date) >= weekAgo).length;
 
   const nextHarvestDate = useMemo(() => {
     const hoy = (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; })();
@@ -202,7 +203,7 @@ export default function Dashboard({
       const hive = hives.find(h => h.id === i.hiveId);
       activities.push({
         type: 'inspection',
-        date: new Date(i.date),
+        date: fechaLocal(i.date),
         message: `Inspección registrada en ${hive?.code || 'colmena'}`,
         icon: '📝'
       });
@@ -212,7 +213,7 @@ export default function Dashboard({
       const hive = hives.find(hv => hv.id === h.hiveId);
       activities.push({
         type: 'harvest',
-        date: new Date(h.date),
+        date: fechaLocal(h.date),
         message: `Cosecha de ${kgFmt(h.honeyKg)} kg en ${hive?.code || 'colmena'}`,
         icon: '🍯'
       });
@@ -237,11 +238,11 @@ export default function Dashboard({
   const upcomingTasks = tasks
     .filter(t => !t.completed && t.dueDate)
     .filter(t => {
-      const dueDate = new Date(t.dueDate);
+      const dueDate = fechaLocal(t.dueDate);
       const diff = dueDate.getTime() - now.getTime();
       return diff >= 0 && diff <= 7 * 24 * 60 * 60 * 1000;
     })
-    .sort((a, b) => new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime())
+    .sort((a, b) => fechaLocal(a.dueDate).getTime() - fechaLocal(b.dueDate).getTime())
     .slice(0, 5);
 
   const MONTH_SHORT_ES = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
@@ -249,7 +250,7 @@ export default function Dashboard({
   const productionData = Array.from({ length: 6 }, (_, i) => {
     const d = new Date(nowRef.getFullYear(), nowRef.getMonth() - (5 - i), 1);
     const inMonth = harvests.filter(h => {
-      const hd = new Date(h.date);
+      const hd = fechaLocal(h.date);
       return hd.getFullYear() === d.getFullYear() && hd.getMonth() === d.getMonth();
     });
     const kg = inMonth.reduce((sum, h) => sum + (Number(h.honeyKg) || 0), 0);

@@ -29,6 +29,7 @@ import {
 import { useScrollLock } from "../hooks/useScrollLock";
 import { backdropVariants, modalVariants } from "../lib/motion";
 import Portal from './Portal';
+import { hoyLocal } from '../utils/fechaLocal';
 
 interface Props {
   items: InventoryItem[];
@@ -798,7 +799,7 @@ function MovementModal({
 }) {
   const [tipo, setTipo] = useState<InventoryMovementType>('entrada');
   const [cantidad, setCantidad] = useState('');
-  const [fecha, setFecha] = useState(() => new Date().toISOString().split('T')[0]);
+  const [fecha, setFecha] = useState(() => hoyLocal());
   const [nota, setNota] = useState('');
   const [proveedor, setProveedor] = useState('');
   const disp = inventoryDisponible(item);

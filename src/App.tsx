@@ -125,6 +125,7 @@ import CuadernoDiario from "./components/CuadernoDiario";
 import type { BreedingLot, CuadernoEntry } from "./types/breeding";
 import type { Fecundador } from "./types/fecundador";
 import { differenceInDays } from "date-fns";
+import { hoyLocal } from './utils/fechaLocal';
 
 const NAV = [
   { id: "panel", label: "Panel", icon: IconPanel },
@@ -1636,7 +1637,7 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
         d.varroa >= 3.0
           ? `varroa ${d.varroa.toFixed(1)}%`
           : `miel ${d.honey} cuadro${d.honey === 1 ? '' : 's'}`;
-      const today = new Date().toISOString().slice(0, 10);
+      const today = hoyLocal();
       setTasks(prev => {
         const alreadyPending = prev.some(
           t => t.hiveId === d.hiveId && !t.completed && t.title.startsWith('⚠️ Revisar')

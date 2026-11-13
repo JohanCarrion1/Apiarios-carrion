@@ -14,6 +14,7 @@ import { HiveTechCard } from './TechPanels';
 import { collectInspectionPhotos } from '../services/inspectionPhotos';
 import type { PhotoData } from '../services/photos';
 import Portal from './Portal';
+import { hoyLocal } from '../utils/fechaLocal';
 
 interface Props {
   hive: Hive;
@@ -96,7 +97,7 @@ export default function HiveDetail({
   const [isMoving, setIsMoving] = useState(false);
   const [moveDestApiaryId, setMoveDestApiaryId] = useState('');
   const [moveMotivo, setMoveMotivo] = useState('');
-  const [moveFecha, setMoveFecha] = useState(() => new Date().toISOString().slice(0, 10));
+  const [moveFecha, setMoveFecha] = useState(() => hoyLocal());
 
   useScrollLock(showDeleteModal || showConvertModal || showMoveModal);
 
@@ -186,7 +187,7 @@ export default function HiveDetail({
     }
     setMoveDestApiaryId(availableApiaries[0].id);
     setMoveMotivo('');
-    setMoveFecha(new Date().toISOString().slice(0, 10));
+    setMoveFecha(hoyLocal());
     setShowMoveModal(true);
   };
 

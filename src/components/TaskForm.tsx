@@ -3,6 +3,7 @@ import { motion } from "framer-motion";
 import { IconX } from "../ui";
 import type { Hive } from "../types/hive";
 import { getEntityType } from "../types/hive";
+import { hoyLocal } from '../utils/fechaLocal';
 
 export interface TaskFormData {
   title: string;
@@ -32,7 +33,7 @@ const PRIORITIES: { value: TaskFormData['priority']; label: string }[] = [
 
 const RECURRENCIA_OPTIONS = [7, 3, 30, 21];
 
-const today = () => new Date().toISOString().split('T')[0];
+const today = () => hoyLocal();
 
 const inputClass =
   'w-full rounded-xl border border-[#4A3A24] bg-[#1F1811] px-4 py-3 text-sm text-[#F5EFE0] placeholder:text-[#B8A888]/60 focus:border-[#F5A623]';

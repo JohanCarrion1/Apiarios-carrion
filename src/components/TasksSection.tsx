@@ -6,6 +6,7 @@ import type { Task, Hive } from "../types/hive";
 import { IconCheck, IconPlus, IconCalendar } from "../ui";
 import TaskForm, { type TaskFormData } from "./TaskForm";
 import Portal from './Portal';
+import { hoyLocal } from '../utils/fechaLocal';
 
 interface Props {
   tasks: Task[];
@@ -74,7 +75,7 @@ export default function TasksSection({ tasks, hives, onToggle, onSaveTask, onDel
     if (!title) return;
     const ok = onSaveTask({
       title,
-      dueDate: new Date().toISOString().split('T')[0],
+      dueDate: hoyLocal(),
       priority: 'media',
       tipo: 'simple',
     });

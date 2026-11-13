@@ -7,6 +7,7 @@ import { backdropVariants, modalVariants } from '../lib/motion';
 import { IconCalendar, IconEdit, IconFlower, IconNote, IconTrash, IconX } from '../ui';
 import type { Hive } from '../types/hive';
 import Portal from './Portal';
+import { aISOLocal } from '../utils/fechaLocal';
 import type {
   ContratoPolinizacion,
   PolinizacionEstado,
@@ -21,7 +22,7 @@ import {
 function isoInDays(days: number): string {
   const d = new Date();
   d.setDate(d.getDate() + days);
-  return d.toISOString().slice(0, 10);
+  return aISOLocal(d);
 }
 
 function formatFecha(iso?: string): string {

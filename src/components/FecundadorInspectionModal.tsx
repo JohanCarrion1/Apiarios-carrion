@@ -14,6 +14,7 @@ import InspectionPhotoUploader, {
   type InspectionPhotoUploaderHandle,
 } from './InspectionPhotoUploader';
 import Portal from './Portal';
+import { hoyLocal } from '../utils/fechaLocal';
 
 export interface FecundadorInspectionDraft {
 
@@ -36,7 +37,7 @@ interface FecundadorInspectionModalProps {
   onSubmit: (d: FecundadorInspectionDraft) => void;
 }
 
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => hoyLocal();
 
 const EXIT_MS = Math.ceil(DUR_OUT * 1000) + 60;
 

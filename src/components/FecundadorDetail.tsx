@@ -13,6 +13,7 @@ import type { Fecundador, FecundadorQueenState } from '../types/fecundador';
 import { QrCode } from 'lucide-react';
 import QrUnidadModal from './QrUnidadModal';
 import Portal from './Portal';
+import { hoyLocal } from '../utils/fechaLocal';
 import {
   FECUNDADOR_STATE_LABELS,
   FECUNDADOR_STATE_COLORS,
@@ -86,7 +87,7 @@ export default function FecundadorDetail({
   const [isMoving, setIsMoving] = useState(false);
   const [moveDestApiaryId, setMoveDestApiaryId] = useState('');
   const [moveMotivo, setMoveMotivo] = useState('');
-  const [moveFecha, setMoveFecha] = useState(() => new Date().toISOString().slice(0, 10));
+  const [moveFecha, setMoveFecha] = useState(() => hoyLocal());
   const [showQr, setShowQr] = useState(false);
 
   useScrollLock(showMoveModal);
@@ -107,7 +108,7 @@ export default function FecundadorDetail({
     }
     setMoveDestApiaryId(availableApiaries[0].id);
     setMoveMotivo('');
-    setMoveFecha(new Date().toISOString().slice(0, 10));
+    setMoveFecha(hoyLocal());
     setShowMoveModal(true);
   };
 

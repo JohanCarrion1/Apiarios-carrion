@@ -7,6 +7,7 @@ import type { Hive, HiveStatus, EntityType } from '../types/hive';
 import { HIVE_STATUS_LABELS } from '../types/hive';
 import { hiveTypeLabel } from '../types/apiary';
 import Portal from './Portal';
+import { hoyLocal } from '../utils/fechaLocal';
 
 interface AddHiveModalProps {
   open: boolean;
@@ -109,11 +110,11 @@ export default function AddHiveModal({ open, hive, existingCodes, existingLocati
         setName('');
         setLocation('');
         setStatus('saludable');
-        setLastInspection(new Date().toISOString().split('T')[0]);
+        setLastInspection(hoyLocal());
         setNotes('');
         setHiveType(tiposApiario[0] ?? '');
         setColonyOrigin('');
-        setInstalledAt(new Date().toISOString().split('T')[0]);
+        setInstalledAt(hoyLocal());
         setEntranceFacing('');
         setAutoCode(true);
       }

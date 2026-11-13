@@ -22,6 +22,7 @@ import { STATUS_COLORS } from '../types/hive';
 import { MONTHS } from '../data';
 import { TechStatsCards } from './TechPanels';
 import { getCurrentUserId, loadHives, loadHarvests, loadApiaries } from '../utils/storage';
+import { fechaLocal } from '../utils/fechaLocal';
 
 interface Harvest {
   id: string;
@@ -155,11 +156,11 @@ export default function StatsSection({
 
     const currentMonth = now.getMonth();
     const inspectionsThisMonth = inspections.filter(i => {
-      const d = new Date(i.date);
+      const d = fechaLocal(i.date);
       return d.getMonth() === currentMonth && d.getFullYear() === currentYear;
     }).length;
     const harvestsThisMonth = harvests.filter(h => {
-      const d = new Date(h.date);
+      const d = fechaLocal(h.date);
       return d.getMonth() === currentMonth && d.getFullYear() === currentYear;
     }).length;
     const pendingTasks = tasks.filter(t => !t.completed).length;
@@ -184,7 +185,7 @@ export default function StatsSection({
   const rankingData = useMemo(() => {
     const counts: Record<string, { total: number; count: number }> = {};
     harvests.forEach(h => {
-      const d = new Date(h.date);
+      const d = fechaLocal(h.date);
       if (d.getTime() >= periodStart.getTime()) {
         counts[h.hiveId] = counts[h.hiveId] || { total: 0, count: 0 };
         counts[h.hiveId].total += h.honeyKg || 0;
@@ -207,7 +208,7 @@ export default function StatsSection({
   const totalesPorColmena = useMemo(() => {
     const m: Record<string, number> = {};
     harvests.forEach(h => {
-      if (new Date(h.date).getFullYear() !== currentYear) return;
+      if (fechaLocal(h.date).getFullYear() !== currentYear) return;
       m[h.hiveId] = (m[h.hiveId] || 0) + (Number(h[prod.campo]) || 0);
     });
     return m;
@@ -231,7 +232,7 @@ export default function StatsSection({
     return MONTHS.map((month, index) => {
       const total = harvests
         .filter(h => {
-          const d = new Date(h.date);
+          const d = fechaLocal(h.date);
           return h.hiveId === selectedColony.id && d.getMonth() === index && d.getFullYear() === currentYear;
         })
         .reduce((sum, h) => sum + (Number(h[prod.campo]) || 0), 0);
@@ -242,7 +243,7 @@ export default function StatsSection({
   const selectedSeasonHarvests = useMemo(() => {
     if (!selectedColony) return [];
     return harvests.filter(h => {
-      const d = new Date(h.date);
+      const d = fechaLocal(h.date);
       return h.hiveId === selectedColony.id && d.getFullYear() === currentYear && (Number(h[prod.campo]) || 0) > 0;
     });
   }, [selectedColony, harvests, currentYear, prod.campo]);
@@ -254,7 +255,7 @@ export default function StatsSection({
 
   const apiarySeasonHarvests = useMemo(() => {
     return harvests.filter(h => {
-      const d = new Date(h.date);
+      const d = fechaLocal(h.date);
       return d.getFullYear() === currentYear && (Number(h[prod.campo]) || 0) > 0;
     });
   }, [harvests, currentYear, prod.campo]);
@@ -287,7 +288,7 @@ export default function StatsSection({
 
   const healthMonthAgo = useMemo(() => {
     const cutoff = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
-    const oldInspections = inspections.filter(i => new Date(i.date).getTime() < cutoff.getTime());
+    const oldInspections = inspections.filter(i => fechaLocal(i.date).getTime() < cutoff.getTime());
     if (oldInspections.length === 0) return null;
 
     const byHive: Record<string, Inspection[]> = {};
@@ -299,7 +300,7 @@ export default function StatsSection({
     let healthy = 0;
     let evaluated = 0;
     Object.values(byHive).forEach(list => {
-      const last = [...list].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())[
+      const last = [...list].sort((a, b) => fechaLocal(a.date).getTime() - fechaLocal(b.date).getTime())[
         list.length - 1
       ];
       evaluated += 1;
@@ -319,7 +320,7 @@ export default function StatsSection({
   const inspectionsPerColonyWeek = useMemo(() => {
     if (colonies.length === 0) return null;
     const since = now.getTime() - 30 * 24 * 60 * 60 * 1000;
-    const recent = inspections.filter(i => new Date(i.date).getTime() >= since).length;
+    const recent = inspections.filter(i => fechaLocal(i.date).getTime() >= since).length;
     return (recent / colonies.length) / (30 / 7);
   }, [colonies, inspections, now]);
 
@@ -327,7 +328,7 @@ export default function StatsSection({
     return SEASONS.map(s => {
       const total = harvests
         .filter(h => {
-          const d = new Date(h.date);
+          const d = fechaLocal(h.date);
           return d.getFullYear() === currentYear && s.months.includes(d.getMonth());
         })
         .reduce((sum, h) => sum + (h.honeyKg || 0), 0);
@@ -341,7 +342,7 @@ export default function StatsSection({
         round(
           harvests
             .filter(h => {
-              const d = new Date(h.date);
+              const d = fechaLocal(h.date);
               return d.getMonth() === index && d.getFullYear() === year;
             })
             .reduce((sum, h) => sum + (h.honeyKg || 0), 0)
@@ -359,7 +360,7 @@ export default function StatsSection({
       const kg = round(
         harvests
           .filter(h => {
-            const d = new Date(h.date);
+            const d = fechaLocal(h.date);
             return d.getFullYear() === currentYear && d.getMonth() === index;
           })
           .reduce((sum, h) => sum + (h.honeyKg || 0), 0)
@@ -373,12 +374,12 @@ export default function StatsSection({
 
   const currentYearTotal = round(
     harvests
-      .filter(h => new Date(h.date).getFullYear() === currentYear)
+      .filter(h => fechaLocal(h.date).getFullYear() === currentYear)
       .reduce((sum, h) => sum + (h.honeyKg || 0), 0)
   );
   const prevYearTotal = round(
     harvests
-      .filter(h => new Date(h.date).getFullYear() === prevYear)
+      .filter(h => fechaLocal(h.date).getFullYear() === prevYear)
       .reduce((sum, h) => sum + (h.honeyKg || 0), 0)
   );
   const hasPrevYear = prevYearTotal > 0;
@@ -412,7 +413,7 @@ export default function StatsSection({
     return MONTHS.map((month, index) => {
       const total = harvests
         .filter(h => {
-          const d = new Date(h.date);
+          const d = fechaLocal(h.date);
           return d.getMonth() === index && d.getFullYear() === currentYear;
         })
         .reduce((sum, h) => sum + (h.honeyKg || 0), 0);
@@ -421,12 +422,12 @@ export default function StatsSection({
   }, [harvests, currentYear]);
 
   const yearlyData = useMemo(() => {
-    const years = [...new Set(harvests.map(h => new Date(h.date).getFullYear()))].sort();
+    const years = [...new Set(harvests.map(h => fechaLocal(h.date).getFullYear()))].sort();
     const lastYears = years.slice(-3);
     return lastYears.map(year => {
       const total = round(
         harvests
-          .filter(h => new Date(h.date).getFullYear() === year)
+          .filter(h => fechaLocal(h.date).getFullYear() === year)
           .reduce((sum, h) => sum + (h.honeyKg || 0), 0)
       );
       return { año: year.toString(), produccion: total };
@@ -435,10 +436,10 @@ export default function StatsSection({
 
   const varroaData = useMemo(() => {
     const sorted = [...inspections].sort(
-      (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime()
+      (a, b) => fechaLocal(a.date).getTime() - fechaLocal(b.date).getTime()
     );
     return sorted.slice(-10).map(i => ({
-      fecha: new Date(i.date).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }),
+      fecha: fechaLocal(i.date).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }),
       varroa: i.varroa || 0,
     }));
   }, [inspections]);
@@ -446,7 +447,7 @@ export default function StatsSection({
   const inspectionsData = useMemo(() => {
     return MONTHS.map((month, index) => {
       const count = inspections.filter(i => {
-        const d = new Date(i.date);
+        const d = fechaLocal(i.date);
         return d.getMonth() === index && d.getFullYear() === currentYear;
       }).length;
       return { mes: month, inspecciones: count };
