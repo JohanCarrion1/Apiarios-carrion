@@ -8,6 +8,7 @@ import type { Hive } from '../types/hive';
 import { useScrollLock } from '../hooks/useScrollLock';
 import { backdropVariants, modalVariants } from '../lib/motion';
 import Portal from './Portal';
+import { fechaLocal } from '../utils/fechaLocal';
 
 interface EventFormProps {
   isOpen: boolean;
@@ -70,7 +71,7 @@ export default function EventForm({
         type: event.type,
         title: event.title,
         description: event.description || '',
-        date: format(new Date(event.date), 'yyyy-MM-dd'),
+        date: format(fechaLocal(event.date), 'yyyy-MM-dd'),
         time: event.time || '',
         hiveId: event.hiveId || '',
         priority: event.priority,
@@ -113,7 +114,7 @@ export default function EventForm({
       type: formData.type,
       title: formData.title,
       description: formData.description || undefined,
-      date: new Date(formData.date).toISOString(),
+      date: fechaLocal(formData.date).toISOString(),
       time: formData.time || undefined,
       hiveId: formData.hiveId || undefined,
       priority: formData.priority,

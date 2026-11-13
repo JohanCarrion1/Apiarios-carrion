@@ -3,6 +3,7 @@ import { format, isSameMonth } from 'date-fns';
 import { es } from 'date-fns/locale';
 import type { CuadernoEntry } from '../types/breeding';
 import { IconSearch, IconTrash } from '../ui';
+import { fechaLocal } from '../utils/fechaLocal';
 
 const CATEGORIAS = [
   { id: 'observacion', label: 'Observación', color: 'text-honey' },
@@ -44,14 +45,14 @@ export default function CuadernoDiario({ entries, colonias, onAdd, onDelete }: P
       .filter((e) => e.type !== 'inspection')
       .filter((e) => (vista === 'todo' ? true : vista === 'notas' ? esNota(e) : !esNota(e)))
       .filter((e) => !q || e.text.toLowerCase().includes(q) || (codigo(e.colonyId) ?? '').toLowerCase().includes(q))
-      .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+      .sort((a, b) => fechaLocal(b.date).getTime() - fechaLocal(a.date).getTime());
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [entries, vista, busca, colonias]);
 
   const grupos = useMemo(() => {
     const m = new Map<string, CuadernoEntry[]>();
     lista.forEach((e) => {
-      const k = format(new Date(e.date), 'yyyy-MM-dd');
+      const k = format(fechaLocal(e.date), 'yyyy-MM-dd');
       m.set(k, [...(m.get(k) ?? []), e]);
     });
     return [...m.entries()];
@@ -59,7 +60,7 @@ export default function CuadernoDiario({ entries, colonias, onAdd, onDelete }: P
 
   const propias = entries.filter((e) => e.type === 'general');
   const automaticas = entries.filter((e) => e.type === 'breeding');
-  const esteMes = propias.filter((e) => isSameMonth(new Date(e.date), new Date())).length;
+  const esteMes = propias.filter((e) => isSameMonth(fechaLocal(e.date), new Date())).length;
 
   const guardar = () => {
     const t = texto.trim();

@@ -280,7 +280,7 @@ export default function Dashboard({
   };
 
   const formatDueDate = (dateStr: string): string => {
-    const date = new Date(dateStr);
+    const date = fechaLocal(dateStr);
     const diff = date.getTime() - now.getTime();
     const days = Math.floor(diff / (1000 * 60 * 60 * 24));
 

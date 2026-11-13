@@ -20,6 +20,7 @@ import { useScrollLock } from '../hooks/useScrollLock';
 import { useClosingPanel } from '../hooks/useClosingPanel';
 import { backdropVariants, modalVariants } from '../lib/motion';
 import Portal from './Portal';
+import { fechaLocal } from '../utils/fechaLocal';
 
 interface BreedingSectionProps {
   hives: Hive[];
@@ -116,7 +117,7 @@ export default function BreedingSection({
   const activeLots = useMemo(() =>
     breedingLots
       .filter(l => l.estado !== 'perdidas' && (l.estado !== 'aceptadas' || pendingAssign(l)))
-      .sort((a, b) => new Date(b.fechaInicio).getTime() - new Date(a.fechaInicio).getTime()),
+      .sort((a, b) => fechaLocal(b.fechaInicio).getTime() - fechaLocal(a.fechaInicio).getTime()),
     [breedingLots, pendingAssign],
   );
 
@@ -125,7 +126,7 @@ export default function BreedingSection({
     return breedingLots
       .filter(l => (l.estado === 'perdidas' || (l.estado === 'aceptadas' && !pendingAssign(l))))
       .filter(l => isAfter(parseISO(l.fechaInicio), threeMonthsAgo))
-      .sort((a, b) => new Date(b.fechaInicio).getTime() - new Date(a.fechaInicio).getTime());
+      .sort((a, b) => fechaLocal(b.fechaInicio).getTime() - fechaLocal(a.fechaInicio).getTime());
   }, [breedingLots, pendingAssign, today]);
 
   const fecundandoCount = breedingLots.filter(l => l.estado === 'fecundando').length;

@@ -1,5 +1,6 @@
 import { loadHives, loadInspections, loadTasks, loadHarvests } from './storage';
 import type { Hive, Inspection, Task } from '../types/hive';
+import { fechaLocal } from '../utils/fechaLocal';
 
 interface Harvest {
   id: string;
@@ -51,12 +52,12 @@ export const calculateBasicStats = () => {
   const currentMonth = new Date().getMonth();
   const currentYear = new Date().getFullYear();
   const inspectionsThisMonth = inspections.filter(i => {
-    const date = new Date(i.date);
+    const date = fechaLocal(i.date);
     return date.getMonth() === currentMonth && date.getFullYear() === currentYear;
   }).length;
 
   const harvestsThisMonth = harvests.filter(h => {
-    const date = new Date(h.date);
+    const date = fechaLocal(h.date);
     return date.getMonth() === currentMonth && date.getFullYear() === currentYear;
   }).length;
 
@@ -85,7 +86,7 @@ export const getMonthlyProductionData = () => {
   
   const monthlyData = months.map((month, index) => {
     const monthHarvests = harvests.filter(h => {
-      const date = new Date(h.date);
+      const date = fechaLocal(h.date);
       return date.getMonth() === index && date.getFullYear() === currentYear;
     });
     
@@ -107,13 +108,13 @@ export const getYearlyComparisonData = () => {
     return [];
   }
 
-  const years = [...new Set(harvests.map(h => new Date(h.date).getFullYear()))].sort();
+  const years = [...new Set(harvests.map(h => fechaLocal(h.date).getFullYear()))].sort();
   
   const lastYears = years.slice(-3);
   
   const yearlyData = lastYears.map(year => {
     const yearHarvests = harvests.filter(h => 
-      new Date(h.date).getFullYear() === year
+      fechaLocal(h.date).getFullYear() === year
     );
     
     const totalKg = yearHarvests.reduce((sum, h) => sum + (h.honeyKg || 0), 0);
@@ -164,13 +165,13 @@ export const getVarroaEvolutionData = () => {
   }
 
   const sortedInspections = [...inspections].sort((a, b) => 
-    new Date(a.date).getTime() - new Date(b.date).getTime()
+    fechaLocal(a.date).getTime() - fechaLocal(b.date).getTime()
   );
 
   const lastInspections = sortedInspections.slice(-10);
 
   return lastInspections.map(inspection => {
-    const date = new Date(inspection.date);
+    const date = fechaLocal(inspection.date);
     return {
       fecha: date.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }),
       varroa: inspection.varroa || 0,
@@ -222,7 +223,7 @@ export const getInspectionsByMonthData = () => {
   
   const monthlyData = months.map((month, index) => {
     const monthInspections = inspections.filter(i => {
-      const date = new Date(i.date);
+      const date = fechaLocal(i.date);
       return date.getMonth() === index && date.getFullYear() === currentYear;
     });
     

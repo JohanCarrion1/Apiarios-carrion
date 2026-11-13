@@ -125,7 +125,7 @@ import CuadernoDiario from "./components/CuadernoDiario";
 import type { BreedingLot, CuadernoEntry } from "./types/breeding";
 import type { Fecundador } from "./types/fecundador";
 import { differenceInDays } from "date-fns";
-import { hoyLocal } from './utils/fechaLocal';
+import { fechaLocal, hoyLocal } from './utils/fechaLocal';
 
 const NAV = [
   { id: "panel", label: "Panel", icon: IconPanel },
@@ -1416,7 +1416,7 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
       pushToast('El apiario destino debe ser diferente al actual', undefined, 'error');
       return false;
     }
-    if (!fecha || Number.isNaN(new Date(fecha).getTime())) {
+    if (!fecha || Number.isNaN(fechaLocal(fecha).getTime())) {
       pushToast('La fecha del traslado no es válida', undefined, 'error');
       return false;
     }
@@ -1493,7 +1493,7 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
       pushToast('El apiario destino debe ser diferente al actual', undefined, 'error');
       return false;
     }
-    if (!fecha || Number.isNaN(new Date(fecha).getTime())) {
+    if (!fecha || Number.isNaN(fechaLocal(fecha).getTime())) {
       pushToast('La fecha del traslado no es válida', undefined, 'error');
       return false;
     }
@@ -1719,7 +1719,7 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
     setInspections((prev) => prev.filter((i) => i.id !== inspectionId));
     const detalle = [
       target.hiveId,
-      new Date(target.date).toLocaleDateString('es-PE', { day: '2-digit', month: 'short', year: 'numeric' }),
+      fechaLocal(target.date).toLocaleDateString('es-PE', { day: '2-digit', month: 'short', year: 'numeric' }),
     ].join(' · ');
     pushToast('Inspección eliminada', detalle);
   };
@@ -1991,7 +1991,7 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
 
   const breedingAlertCount = breedingLots.filter((lot) => {
     if (lot.estado !== 'enRealeras' && lot.estado !== 'enjauladas') return false;
-    const days = differenceInDays(new Date(lot.fechaEnjauladoEstimada), new Date());
+    const days = differenceInDays(fechaLocal(lot.fechaEnjauladoEstimada), new Date());
     return days >= 0 && days <= 1;
   }).length;
 

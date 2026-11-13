@@ -21,13 +21,14 @@ import {
   saveData,
 } from '../utils/storage';
 import { sortByEntityCode } from '../utils/entityCode';
+import { fechaLocal } from '../utils/fechaLocal';
 
 const registerId = (): string => uid();
 
 export const loadTransferHistory = (userId: string): TransferRecord[] => {
   try {
     const records = loadData<TransferRecord[]>('transferHistory', [], { userId });
-    return [...records].sort((a, b) => new Date(b.fecha).getTime() - new Date(a.fecha).getTime());
+    return [...records].sort((a, b) => fechaLocal(b.fecha).getTime() - fechaLocal(a.fecha).getTime());
   } catch (error) {
     console.error('[TRANSFERS] Error al leer historial de transferencias:', error);
     return [];
@@ -36,7 +37,7 @@ export const loadTransferHistory = (userId: string): TransferRecord[] => {
 
 export const saveTransferHistory = (userId: string, records: TransferRecord[]): void => {
   try {
-    const sorted = [...records].sort((a, b) => new Date(b.fecha).getTime() - new Date(a.fecha).getTime());
+    const sorted = [...records].sort((a, b) => fechaLocal(b.fecha).getTime() - fechaLocal(a.fecha).getTime());
 
     saveData('transferHistory', sorted, { userId });
   } catch (error) {

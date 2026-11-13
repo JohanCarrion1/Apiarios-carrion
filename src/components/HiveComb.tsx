@@ -11,6 +11,7 @@ import {
 } from "../types/hive";
 import { IconAlert, IconCrown } from '../ui';
 import AnimatedTabs from './AnimatedTabs';
+import { fechaLocal } from '../utils/fechaLocal';
 
 interface Props {
   hives: Hive[];
@@ -45,7 +46,7 @@ const EMPTY_COMPARE: string[] = [];
 
 function shortDays(date: string | null): string {
   if (!date) return "—";
-  const d = Math.floor((Date.now() - new Date(date).getTime()) / 86400000);
+  const d = Math.floor((Date.now() - fechaLocal(date).getTime()) / 86400000);
   if (d <= 0) return "hoy";
   if (d === 1) return "1d";
   return `${d}d`;

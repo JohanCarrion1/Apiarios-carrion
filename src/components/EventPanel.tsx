@@ -8,6 +8,7 @@ import type { Hive } from '../types/hive';
 import { formatHourFromTime } from '../utils/formatTime';
 import { useScrollLock } from '../hooks/useScrollLock';
 import Portal from './Portal';
+import { fechaLocal } from '../utils/fechaLocal';
 
 interface EventPanelProps {
   selectedDate: Date | null;
@@ -85,7 +86,7 @@ export default function EventPanel({
   if (!selectedDate) return null;
 
   const dayEvents = events.filter(event => {
-    const eventDate = new Date(event.date);
+    const eventDate = fechaLocal(event.date);
     return eventDate.toDateString() === selectedDate.toDateString();
   });
 

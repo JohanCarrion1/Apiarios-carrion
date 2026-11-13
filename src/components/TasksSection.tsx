@@ -6,7 +6,7 @@ import type { Task, Hive } from "../types/hive";
 import { IconCheck, IconPlus, IconCalendar } from "../ui";
 import TaskForm, { type TaskFormData } from "./TaskForm";
 import Portal from './Portal';
-import { hoyLocal } from '../utils/fechaLocal';
+import { fechaLocal, hoyLocal } from '../utils/fechaLocal';
 
 interface Props {
   tasks: Task[];
@@ -103,14 +103,14 @@ export default function TasksSection({ tasks, hives, onToggle, onSaveTask, onDel
     }
 
     if (a.dueDate && b.dueDate) {
-      return new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime();
+      return fechaLocal(a.dueDate).getTime() - fechaLocal(b.dueDate).getTime();
     }
     return 0;
   });
 
   const formatDueDate = (dateStr: string | null): string => {
     if (!dateStr) return "Sin fecha";
-    const date = new Date(dateStr);
+    const date = fechaLocal(dateStr);
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     const diff = Math.floor((date.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
@@ -125,7 +125,7 @@ export default function TasksSection({ tasks, hives, onToggle, onSaveTask, onDel
 
   const isOverdue = (dateStr: string | null): boolean => {
     if (!dateStr) return false;
-    const date = new Date(dateStr);
+    const date = fechaLocal(dateStr);
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     return date < today;

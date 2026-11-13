@@ -36,6 +36,7 @@ import TreatmentForm from './TreatmentForm';
 import { treatmentStatus, daysUntilSafeHarvest } from '../utils/treatments';
 import { useSettings } from '../context/SettingsContext';
 import { formatHour, formatHourFromTime } from '../utils/formatTime';
+import { fechaLocal } from '../utils/fechaLocal';
 
 const uid = () => Math.random().toString(36).slice(2, 11);
 
@@ -188,8 +189,8 @@ export default function CalendarSection({
 
     baseEvents.forEach(event => {
       if (event.recurrence && event.recurrence.type !== 'none') {
-        const startDate = new Date(event.date);
-        let currentDate = new Date(startDate);
+        const startDate = fechaLocal(event.date);
+        let currentDate = fechaLocal(startDate);
         let count = 0;
         const maxInstances = 12;
 
@@ -215,7 +216,7 @@ export default function CalendarSection({
               break;
           }
 
-          if (isAfter(currentDate, startDate) && (!event.recurrence.endDate || isBefore(currentDate, new Date(event.recurrence.endDate)))) {
+          if (isAfter(currentDate, startDate) && (!event.recurrence.endDate || isBefore(currentDate, fechaLocal(event.recurrence.endDate)))) {
             allEvents.push({
               ...event,
               id: `${event.id}_${count}`,
@@ -293,28 +294,28 @@ export default function CalendarSection({
   const overdueEvents = useMemo(() => {
     const today = new Date();
     return filteredEvents.filter(e =>
-      !e.completed && isBefore(new Date(e.date), today)
+      !e.completed && isBefore(fechaLocal(e.date), today)
     );
   }, [filteredEvents]);
 
   const stats = useMemo(() => {
     const thisMonth = filteredEvents.filter(e => {
-      const eventDate = new Date(e.date);
+      const eventDate = fechaLocal(e.date);
       return eventDate.getMonth() === currentDate.getMonth() &&
              eventDate.getFullYear() === currentDate.getFullYear();
     });
 
     const completed = thisMonth.filter(e => e.completed).length;
     const nextEvent = filteredEvents
-      .filter(e => isAfter(new Date(e.date), new Date()))
-      .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())[0];
+      .filter(e => isAfter(fechaLocal(e.date), new Date()))
+      .sort((a, b) => fechaLocal(a.date).getTime() - fechaLocal(b.date).getTime())[0];
 
     return {
       thisMonth: thisMonth.length,
       completed,
       completionRate: thisMonth.length > 0 ? Math.round((completed / thisMonth.length) * 100) : 0,
       nextEvent,
-      daysUntilNext: nextEvent ? differenceInDays(new Date(nextEvent.date), new Date()) : null,
+      daysUntilNext: nextEvent ? differenceInDays(fechaLocal(nextEvent.date), new Date()) : null,
     };
   }, [filteredEvents, currentDate]);
 
@@ -366,7 +367,7 @@ export default function CalendarSection({
       };
       onEventsChange(prev => (prev.some(e => e.id === newEvent.id) ? prev : [...prev, newEvent]));
 
-      setSelectedDate(new Date(newEvent.date));
+      setSelectedDate(fechaLocal(newEvent.date));
     }
     setShowEventForm(false);
     setEditingEvent(null);
@@ -474,7 +475,7 @@ export default function CalendarSection({
   const handleShareEvent = (event: CalendarEvent) => {
     const hive = hives.find(h => h.id === event.hiveId);
     const text = `📅 ${EVENT_LABELS[event.type]}${hive ? ` - Colmena ${hive.code}` : ''}
-📆 Fecha: ${format(new Date(event.date), 'dd/MM/yyyy', { locale: es })}${event.time ? ` ${formatHourFromTime(event.time)}` : ''}
+📆 Fecha: ${format(fechaLocal(event.date), 'dd/MM/yyyy', { locale: es })}${event.time ? ` ${formatHourFromTime(event.time)}` : ''}
 📝 ${event.title}
 ${event.description ? `📋 ${event.description}` : ''}`;
 
@@ -490,7 +491,7 @@ ${event.description ? `📋 ${event.description}` : ''}`;
         'VERSION:2.0',
         'PRODID:-//Apiarios Carrion//PANAL//ES',
         ...filteredEvents.map(event => {
-          const startDate = new Date(event.date);
+          const startDate = fechaLocal(event.date);
           const endDate = addDays(startDate, 1);
           return [
             'BEGIN:VEVENT',
@@ -520,7 +521,7 @@ ${event.description ? `📋 ${event.description}` : ''}`;
         ...filteredEvents.map(event => {
           const hive = hives.find(h => h.id === event.hiveId);
           return [
-            format(new Date(event.date), 'yyyy-MM-dd'),
+            format(fechaLocal(event.date), 'yyyy-MM-dd'),
             event.time ? formatHourFromTime(event.time) : '',
             EVENT_LABELS[event.type],
             `"${event.title}"`,
@@ -542,7 +543,7 @@ ${event.description ? `📋 ${event.description}` : ''}`;
   };
 
   const getEventsForDate = (date: Date) => {
-    return filteredEvents.filter(e => isSameDay(new Date(e.date), date));
+    return filteredEvents.filter(e => isSameDay(fechaLocal(e.date), date));
   };
 
   const renderMonthView = () => {
@@ -972,7 +973,7 @@ ${event.description ? `📋 ${event.description}` : ''}`;
                 <div key={event.id} className="flex items-center gap-3 p-3 rounded-lg bg-coral/10 border border-coral/30">
                   <div className="flex-1">
                     <p className="font-medium text-cream">{event.title}</p>
-                    <p className="text-xs text-husk">{format(new Date(event.date), 'd MMM yyyy')}</p>
+                    <p className="text-xs text-husk">{format(fechaLocal(event.date), 'd MMM yyyy')}</p>
                   </div>
                   <button
                     onClick={() => handleToggleComplete(event.id)}

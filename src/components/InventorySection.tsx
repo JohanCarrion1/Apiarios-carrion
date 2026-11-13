@@ -29,7 +29,7 @@ import {
 import { useScrollLock } from "../hooks/useScrollLock";
 import { backdropVariants, modalVariants } from "../lib/motion";
 import Portal from './Portal';
-import { hoyLocal } from '../utils/fechaLocal';
+import { fechaLocal, hoyLocal } from '../utils/fechaLocal';
 
 interface Props {
   items: InventoryItem[];
@@ -213,7 +213,7 @@ export default function InventorySection({ items, onChange, onShowToast }: Props
 
     const movimiento: InventoryMovement = {
       id: uid(),
-      fecha: form.fecha ? new Date(form.fecha).toISOString() : new Date().toISOString(),
+      fecha: form.fecha ? fechaLocal(form.fecha).toISOString() : new Date().toISOString(),
       tipo: form.tipo,
       cantidad,
       nota: form.nota.trim() || undefined,

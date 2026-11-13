@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { fetchWeatherData, getWeatherAlerts, getWeatherIcon, getWeatherDescription, type WeatherData, type WeatherAlert } from '../services/weather';
+import { fechaLocal } from '../utils/fechaLocal';
 
 interface WeatherWidgetProps {
   location?: {
@@ -298,7 +299,7 @@ export default function WeatherWidget({ location }: WeatherWidgetProps) {
         <p className="text-white/60 text-xs mb-3">PRONÓSTICO 5 DÍAS</p>
         <div className="flex gap-2 overflow-x-auto pb-2">
           {weather.daily.map((day, index) => {
-            const date = new Date(day.date);
+            const date = fechaLocal(day.date);
             const dayName = date.toLocaleDateString('es-ES', { weekday: 'short' });
             const dayIcon = getWeatherIcon(day.weatherCode);
 

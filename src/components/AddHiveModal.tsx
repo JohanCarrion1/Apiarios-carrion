@@ -7,7 +7,7 @@ import type { Hive, HiveStatus, EntityType } from '../types/hive';
 import { HIVE_STATUS_LABELS } from '../types/hive';
 import { hiveTypeLabel } from '../types/apiary';
 import Portal from './Portal';
-import { hoyLocal } from '../utils/fechaLocal';
+import { fechaLocal, hoyLocal } from '../utils/fechaLocal';
 
 interface AddHiveModalProps {
   open: boolean;
@@ -159,7 +159,7 @@ export default function AddHiveModal({ open, hive, existingCodes, existingLocati
       ...queenSync,
       notes: notes.trim() || undefined,
       entityType: entityType,
-      updatedAt: lastInspection ? new Date(lastInspection).toISOString() : new Date().toISOString(),
+      updatedAt: lastInspection ? fechaLocal(lastInspection).toISOString() : new Date().toISOString(),
     });
   };
 

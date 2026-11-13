@@ -1,4 +1,5 @@
 import type { PhotoData } from './photos';
+import { fechaLocal } from '../utils/fechaLocal';
 
 export const MAX_INSPECTION_PHOTOS = 5;
 
@@ -11,7 +12,7 @@ interface InspectionPhotoLike {
 export function collectInspectionPhotos(ins?: InspectionPhotoLike): PhotoData[] {
   if (!ins) return [];
   const legacy = ins.fotos || [];
-  const base = ins.date ? new Date(ins.date).getTime() : Date.now();
+  const base = ins.date ? fechaLocal(ins.date).getTime() : Date.now();
   const remote = (ins.photos || []).map((url, idx) => ({
     id: url,
     data: url,

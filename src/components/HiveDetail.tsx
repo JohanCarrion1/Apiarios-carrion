@@ -14,7 +14,7 @@ import { HiveTechCard } from './TechPanels';
 import { collectInspectionPhotos } from '../services/inspectionPhotos';
 import type { PhotoData } from '../services/photos';
 import Portal from './Portal';
-import { hoyLocal } from '../utils/fechaLocal';
+import { fechaLocal, hoyLocal } from '../utils/fechaLocal';
 
 interface Props {
   hive: Hive;
@@ -50,7 +50,7 @@ interface Props {
 }
 
 function daysAgo(date: string): string {
-  const d = Math.floor((Date.now() - new Date(date).getTime()) / 86400000);
+  const d = Math.floor((Date.now() - fechaLocal(date).getTime()) / 86400000);
   if (d <= 0) return 'hoy';
   if (d === 1) return 'hace 1 día';
   return `hace ${d} días`;
@@ -205,7 +205,7 @@ export default function HiveDetail({
 
   const handleConfirmMove = async () => {
     if (isMoving || !onTransfer || !moveDestApiaryId) return;
-    if (!moveFecha || Number.isNaN(new Date(moveFecha).getTime())) {
+    if (!moveFecha || Number.isNaN(fechaLocal(moveFecha).getTime())) {
       onShowToast('La fecha del traslado no es válida', 'error');
       return;
     }

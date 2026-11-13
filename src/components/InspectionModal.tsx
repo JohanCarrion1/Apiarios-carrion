@@ -7,6 +7,7 @@ import InspectionPhotoUploader, {
   type InspectionPhotoUploaderHandle,
 } from './InspectionPhotoUploader';
 import Portal from './Portal';
+import { fechaLocal } from '../utils/fechaLocal';
 
 export interface InspectionDraft {
   hiveId: string;
@@ -317,7 +318,7 @@ export default function InspectionModal({ open, hives, inspections = [], initial
                 <div className="flex-1 space-y-6 overflow-y-auto px-6 py-6 sm:px-8">
                 {baseFecha && (
                   <p className="rounded-lg border border-honey/30 bg-honey/10 px-3 py-2 text-xs text-honey">
-                    Partiendo de la última inspección guardada ({new Date(baseFecha).toLocaleDateString('es-PE', { day: '2-digit', month: 'short' })}). Ajusta lo que haya cambiado.
+                    Partiendo de la última inspección guardada ({fechaLocal(baseFecha).toLocaleDateString('es-PE', { day: '2-digit', month: 'short' })}). Ajusta lo que haya cambiado.
                   </p>
                 )}
                 <div className="space-y-4">

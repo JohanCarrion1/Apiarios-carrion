@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import type { Hive, Inspection, Task } from "../types/hive";
 import { IconCheck, IconClipboard, IconPlus } from "../ui";
+import { fechaLocal } from '../utils/fechaLocal';
 
 const PRIORITY_COLOR: Record<Task['priority'], string> = {
   alta: "#f4552b",
@@ -51,7 +52,7 @@ export default function Panels({ inspections, hives, tasks, onToggle, onAdd }: P
                     {hives.find(h => h.id === i.hiveId)?.code || '—'}
                   </span>
                   <span className="font-mono text-[10px] uppercase tracking-wider text-husk">
-                    {new Date(i.date).toLocaleDateString('es-ES')}
+                    {fechaLocal(i.date).toLocaleDateString('es-ES')}
                   </span>
                   {i.queenSeen && (
                     <span className="ml-auto font-mono text-[10px] uppercase tracking-wider text-sage">
@@ -108,8 +109,8 @@ export default function Panels({ inspections, hives, tasks, onToggle, onAdd }: P
                       {t.priority}
                     </span>
                     {t.dueDate && (
-                      <span className={new Date(t.dueDate) < new Date() && !t.completed ? "text-coral" : ""}>
-                        {new Date(t.dueDate).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })}
+                      <span className={fechaLocal(t.dueDate) < new Date() && !t.completed ? "text-coral" : ""}>
+                        {fechaLocal(t.dueDate).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })}
                       </span>
                     )}
                   </span>

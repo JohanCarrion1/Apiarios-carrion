@@ -14,6 +14,7 @@ import type { Movimiento } from './finanzas';
 import type { TrapBox } from '../types/trapBox';
 import type { ContratoPolinizacion } from '../types/polinizacion';
 import type { TransferRecord } from '../types/transfer';
+import { fechaLocal } from '../utils/fechaLocal';
 
 export interface DatosApp {
   apiario: { nombre: string; ubicacion: string; temporada: string; tipos?: string[] };
@@ -329,7 +330,7 @@ export function construirContextoGlobal(d: DatosApp, ahora: Date = new Date()): 
   const movs = d.finanzas ?? [];
   if (movs.length) {
     const anioF = ahora.getFullYear();
-    const delAnio = movs.filter((m) => new Date(m.fecha).getFullYear() === anioF);
+    const delAnio = movs.filter((m) => fechaLocal(m.fecha).getFullYear() === anioF);
     const suma = (l: Movimiento[], t: 'ingreso' | 'egreso') => l.filter((m) => m.tipo === t).reduce((s, m) => s + num(m.monto), 0);
     const porCat = new Map<string, number>();
     for (const m of delAnio) if (m.tipo === 'egreso') porCat.set(m.categoria, (porCat.get(m.categoria) ?? 0) + num(m.monto));

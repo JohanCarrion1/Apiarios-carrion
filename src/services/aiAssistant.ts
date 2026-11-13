@@ -3,6 +3,7 @@ import type { Hive, Inspection } from '../types/hive';
 import type { Fecundador } from '../types/fecundador';
 import { HIVE_STATUS_LABELS } from '../types/hive';
 import { FECUNDADOR_STATE_LABELS } from '../types/fecundador';
+import { fechaLocal } from '../utils/fechaLocal';
 
 export const AI_MODEL = 'gemini-3.6-flash';
 
@@ -223,7 +224,7 @@ export function produccionDesdeCosechas(
   const anio = fecha.getFullYear();
   const codigoPorId = new Map(hives.map((h) => [h.id, h.code]));
   const delAnio = cosechas
-    .filter((c) => (c.date ? new Date(c.date).getFullYear() === anio : true))
+    .filter((c) => (c.date ? fechaLocal(c.date).getFullYear() === anio : true))
     .map((c) => ({
       fecha: formatearFecha(c.date || ''),
       kg: Number(c.honeyKg) || 0,

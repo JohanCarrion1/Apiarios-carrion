@@ -7,6 +7,7 @@ import { loadHarvests, saveHarvests, loadHarvestUnit, saveHarvestUnit, loadAnnua
 import { useScrollLock } from '../hooks/useScrollLock';
 import { backdropVariants, modalVariants } from '../lib/motion';
 import Portal from './Portal';
+import { fechaLocal } from '../utils/fechaLocal';
 
 const HONEY_TYPES = [
   { id: 'milflores', name: 'Multifloral', icon: '🌸', color: '#ffa90a' },
@@ -134,16 +135,16 @@ export default function Production({ hives, suffix = '', harvests: harvestsProp,
 
     const monthStats: Record<number, number> = {};
     filteredHarvests.forEach(h => {
-      const month = new Date(h.date).getMonth();
+      const month = fechaLocal(h.date).getMonth();
       monthStats[month] = (monthStats[month] || 0) + h.honeyKg;
     });
     const mostProductiveMonth = Object.entries(monthStats).sort((a, b) => b[1] - a[1])[0];
 
-    const lastHarvest = [...filteredHarvests].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())[0];
-    const daysSinceLast = lastHarvest ? differenceInDays(new Date(), new Date(lastHarvest.date)) : null;
+    const lastHarvest = [...filteredHarvests].sort((a, b) => fechaLocal(b.date).getTime() - fechaLocal(a.date).getTime())[0];
+    const daysSinceLast = lastHarvest ? differenceInDays(new Date(), fechaLocal(lastHarvest.date)) : null;
 
     const currentYear = new Date().getFullYear();
-    const yearHarvests = harvests.filter(h => new Date(h.date).getFullYear() === currentYear);
+    const yearHarvests = harvests.filter(h => fechaLocal(h.date).getFullYear() === currentYear);
     const yearTotal = Math.round(yearHarvests.reduce((sum, h) => sum + h.honeyKg, 0) * 10) / 10;
     const goalProgress = annualGoal > 0 ? (yearTotal / annualGoal) * 100 : 0;
 
@@ -175,7 +176,7 @@ export default function Production({ hives, suffix = '', harvests: harvestsProp,
     if (harvests.length < 3) return null;
 
     const last6Months = harvests.filter(h => {
-      const date = new Date(h.date);
+      const date = fechaLocal(h.date);
       const sixMonthsAgo = subMonths(new Date(), 6);
       return isAfter(date, sixMonthsAgo);
     });
@@ -195,9 +196,9 @@ export default function Production({ hives, suffix = '', harvests: harvestsProp,
       if (hive.createdAt && !isBefore(new Date(hive.createdAt), threeMonthsAgo)) return;
       const lastHarvest = harvests
         .filter(h => h.hiveId === hive.id)
-        .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())[0];
+        .sort((a, b) => fechaLocal(b.date).getTime() - fechaLocal(a.date).getTime())[0];
 
-      if (!lastHarvest || isBefore(new Date(lastHarvest.date), threeMonthsAgo)) {
+      if (!lastHarvest || isBefore(fechaLocal(lastHarvest.date), threeMonthsAgo)) {
         alertList.push(`⚠️ ${hive.code} no ha producido en 3 meses`);
       }
     });
@@ -205,7 +206,7 @@ export default function Production({ hives, suffix = '', harvests: harvestsProp,
     const currentMonth = new Date().getMonth();
     const currentYear = new Date().getFullYear();
     const thisMonth = harvests.filter(h => {
-      const date = new Date(h.date);
+      const date = fechaLocal(h.date);
       return date.getMonth() === currentMonth && date.getFullYear() === currentYear;
     });
     const thisMonthTotal = thisMonth.reduce((sum, h) => sum + h.honeyKg, 0);
@@ -295,7 +296,7 @@ export default function Production({ hives, suffix = '', harvests: harvestsProp,
   const handleShareHarvest = (harvest: Harvest) => {
     const hive = hives.find(h => h.id === harvest.hiveId);
     const type = HONEY_TYPES.find(t => t.id === harvest.type);
-    const text = `🍯 Cosecha ${hive?.code || ''}: ${kgFmt(harvest.honeyKg)} kg de miel ${type?.name.toLowerCase() || ''} - ${format(new Date(harvest.date), 'dd/MM/yyyy')}`;
+    const text = `🍯 Cosecha ${hive?.code || ''}: ${kgFmt(harvest.honeyKg)} kg de miel ${type?.name.toLowerCase() || ''} - ${format(fechaLocal(harvest.date), 'dd/MM/yyyy')}`;
     navigator.clipboard.writeText(text);
     alert('Cosecha copiada al portapapeles');
   };
@@ -310,7 +311,7 @@ export default function Production({ hives, suffix = '', harvests: harvestsProp,
           const price = h.pricePerKg || basePrice;
           const totalValue = h.honeyKg * price;
           return [
-            format(new Date(h.date), 'yyyy-MM-dd'),
+            format(fechaLocal(h.date), 'yyyy-MM-dd'),
             hive?.code || '',
             type?.name || '',
             h.honeyKg,
@@ -618,7 +619,7 @@ export default function Production({ hives, suffix = '', harvests: harvestsProp,
                           </span>
                         )}
                         <span className="font-mono text-[10px] uppercase tracking-wider text-husk">
-                          {format(new Date(harvest.date), 'dd/MM/yyyy')}
+                          {format(fechaLocal(harvest.date), 'dd/MM/yyyy')}
                         </span>
                       </div>
                       <div className="flex flex-wrap gap-4 mb-2">

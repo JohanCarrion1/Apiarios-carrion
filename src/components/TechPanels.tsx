@@ -8,6 +8,7 @@ import type { Queen } from '../types/queen';
 import { QUEEN_YEAR_COLORS } from '../types/queen';
 import type { BreedingLot } from '../types/breeding';
 import { BREEDING_STATUS_LABELS } from '../types/breeding';
+import { fechaLocal } from '../utils/fechaLocal';
 
 export const VARROA_THRESHOLD = 3;
 
@@ -41,7 +42,7 @@ export function latestByHive(inspections: Inspection[]): Map<string, Inspection>
   const m = new Map<string, Inspection>();
   inspections.forEach((i) => {
     const prev = m.get(i.hiveId);
-    if (!prev || new Date(i.date).getTime() > new Date(prev.date).getTime()) m.set(i.hiveId, i);
+    if (!prev || fechaLocal(i.date).getTime() > fechaLocal(prev.date).getTime()) m.set(i.hiveId, i);
   });
   return m;
 }
@@ -100,14 +101,14 @@ function TechBadge() {
 
 export function HiveTechCard({ hive, inspections, queen }: { hive: Hive; inspections: Inspection[]; queen?: Queen | null }) {
   const mine = useMemo(
-    () => inspections.filter((i) => i.hiveId === hive.id).sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime()),
+    () => inspections.filter((i) => i.hiveId === hive.id).sort((a, b) => fechaLocal(a.date).getTime() - fechaLocal(b.date).getTime()),
     [inspections, hive.id],
   );
   const last = mine[mine.length - 1];
   const frames = framesOf(last);
   const maxF = capacidadDe(hive, last);
 
-  const queenYear = queen?.fechaNacimiento ? new Date(queen.fechaNacimiento).getFullYear() : hive.queenYear;
+  const queenYear = queen?.fechaNacimiento ? fechaLocal(queen.fechaNacimiento).getFullYear() : hive.queenYear;
   const queenAge = queenYear ? new Date().getFullYear() - queenYear : undefined;
   const mark = queenYear ? markColorByYear(queenYear) : undefined;
 

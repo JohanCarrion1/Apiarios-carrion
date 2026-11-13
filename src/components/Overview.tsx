@@ -1,6 +1,7 @@
 import { motion } from 'framer-motion';
 import { STATUS_COLORS, STATUS_ORDER, type Hive, type Task } from "../types/hive";
 import { useCountUp, useReveal } from "../hooks";
+import { fechaLocal } from '../utils/fechaLocal';
 
 function Card({ children, className = "", delay = 0 }: { children: React.ReactNode; className?: string; delay?: number }) {
   const { ref, inView } = useReveal();
@@ -122,7 +123,7 @@ export default function Overview({ hives, tasks }: { hives: Hive[]; tasks: Task[
             <p className="text-sm text-cream truncate">{nextTask.title}</p>
             {nextTask.dueDate && (
               <p className="mt-1 font-mono text-[10px] uppercase text-honey">
-                {new Date(nextTask.dueDate).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' })}
+                {fechaLocal(nextTask.dueDate).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' })}
               </p>
             )}
           </motion.div>

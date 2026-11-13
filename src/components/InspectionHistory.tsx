@@ -12,6 +12,7 @@ import DetailSheet from './DetailSheet';
 import { useScrollLock } from '../hooks/useScrollLock';
 import { backdropVariants, modalVariants, lightboxImageVariants } from '../lib/motion';
 import Portal from './Portal';
+import { fechaLocal } from '../utils/fechaLocal';
 
 export interface InspectionHistoryItem {
   id: string;
@@ -49,7 +50,7 @@ const CALM_LABELS: Record<number, string> = { 1: 'Mansa', 2: 'Normal', 3: 'Nervi
 const PAGE_SIZE = 20;
 
 function daysAgo(date: string): string {
-  const d = Math.floor((Date.now() - new Date(date).getTime()) / 86400000);
+  const d = Math.floor((Date.now() - fechaLocal(date).getTime()) / 86400000);
   if (d <= 0) return 'hoy';
   if (d === 1) return 'hace 1 día';
   return `hace ${d} días`;
@@ -94,7 +95,7 @@ export default function InspectionHistory({
   useScrollLock(!!lightbox || !!inspectionToDelete);
 
   const sorted = useMemo(
-    () => inspections.slice().sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()),
+    () => inspections.slice().sort((a, b) => fechaLocal(b.date).getTime() - fechaLocal(a.date).getTime()),
     [inspections],
   );
 

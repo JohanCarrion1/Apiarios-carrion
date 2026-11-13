@@ -16,6 +16,7 @@ import {
 import { es } from 'date-fns/locale';
 import type { CalendarEvent } from '../types/calendar';
 import { EVENT_COLORS } from '../types/calendar';
+import { fechaLocal } from '../utils/fechaLocal';
 
 interface CalendarViewProps {
   events: CalendarEvent[];
@@ -42,7 +43,7 @@ export default function CalendarView({ events, onDateSelect, selectedDate }: Cal
   }, [currentMonth]);
 
   const getEventsForDay = (date: Date) => {
-    return events.filter(event => isSameDay(new Date(event.date), date));
+    return events.filter(event => isSameDay(fechaLocal(event.date), date));
   };
 
   const weekDays = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
