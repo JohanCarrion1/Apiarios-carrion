@@ -15,7 +15,7 @@ export default function PhotoUploader({
   photos,
   onPhotosChange,
   maxPhotos = 5,
-  maxFileSizeMB = 10,
+  maxFileSizeMB = 100,
 }: PhotoUploaderProps) {
   console.log('📸 [PHOTO] PhotoUploader renderizado con', photos.length, 'fotos');
   

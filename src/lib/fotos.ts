@@ -4,7 +4,7 @@ import { subirFotoSupabase, miniaturaSupabase, esUrlFotoSupabase } from './fotos
 export const CARPETA_INSPECCIONES = 'inspections';
 export const CARPETA_PRODUCTOS = 'productos';
 
-export const MAX_FOTO_MB = 10;
+export const MAX_FOTO_MB = 100;
 
 const esUrlCloudinaryAntigua = (url: string): boolean =>
   url.trim().toLowerCase().startsWith('https://res.cloudinary.com/');
