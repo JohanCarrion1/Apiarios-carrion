@@ -119,9 +119,9 @@ function Slider({
 export default function InspectionModal({ open, hives, inspections = [], initialHive, onClose, onSubmit }: InspectionModalProps) {
   const [hiveId, setHiveId] = useState(initialHive || '');
   const [queenSeen, setQueenSeen] = useState(true);
-  const [brood, setBrood] = useState(5);
-  const [honey, setHoney] = useState(4);
-  const [varroa, setVarroa] = useState(1);
+  const [brood, setBrood] = useState(0);
+  const [honey, setHoney] = useState(0);
+  const [varroa, setVarroa] = useState(0);
   const [calm, setCalm] = useState<1 | 2 | 3>(2);
   const [note, setNote] = useState('');
   const [photos, setPhotos] = useState<string[]>([]);
@@ -155,9 +155,9 @@ export default function InspectionModal({ open, hives, inspections = [], initial
     setOrphanColony(unidad?.hasQueen === false);
     if (ultima) {
       setQueenSeen(!!ultima.queenSeen);
-      setBrood(numero(ultima.brood, 5));
-      setHoney(numero(ultima.honey, 4));
-      setVarroa(numero(ultima.varroa, 1));
+      setBrood(numero(ultima.brood, 0));
+      setHoney(numero(ultima.honey, 0));
+      setVarroa(numero(ultima.varroa, 0));
       setCalm(ultima.calm === 1 || ultima.calm === 3 ? ultima.calm : 2);
       setFramesMounted(numero(ultima.framesMounted, 0));
       setFramesWorked(numero(ultima.framesWorked, 0));
@@ -167,13 +167,14 @@ export default function InspectionModal({ open, hives, inspections = [], initial
       setHoneyArc(!!ultima.honeyArc);
       setBaseFecha(ultima.date);
     } else {
-      setQueenSeen(true);
-      setBrood(5);
-      setHoney(4);
-      setVarroa(1);
+      setQueenSeen(unidad?.hasQueen !== false);
+      setBrood(0);
+      setHoney(0);
+      setVarroa(0);
       setCalm(2);
       setFramesMounted(0);
       setFramesWorked(0);
+      setFramesWithBees(0);
       setBroodPattern('uniforme');
       setHasSupers(false);
       setHoneyArc(false);
