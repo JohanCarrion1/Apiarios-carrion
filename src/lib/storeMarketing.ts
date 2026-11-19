@@ -46,7 +46,7 @@ export const CIFRAS_DEMO: Cifra[] = [
     id: 'altitud',
     valor: 3052,
     titulo: 'metros de altitud',
-    detalle: 'Atipayán, al pie de la Cordillera Blanca',
+    detalle: 'Huaraz, al pie de la Cordillera Blanca',
   },
   {
     id: 'colmenas',

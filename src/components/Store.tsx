@@ -674,7 +674,7 @@ const OFICIO_CARDS = [
     titulo: 'Apiario familiar y artesanal',
     emoji: '🏡',
     texto:
-      'Una operación familiar, hecha a mano cuadro por cuadro. Atipayán, Independencia, Áncash — a unos 3,050 msnm, al pie del macizo de la Cordillera Blanca.',
+      'Una operación familiar, hecha a mano cuadro por cuadro. Huaraz, Áncash — a unos 3,050 msnm, al pie del macizo de la Cordillera Blanca.',
   },
 ];
 
@@ -1709,7 +1709,7 @@ href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(WA_MENSAJE_CON
             />
             <div className="absolute inset-0 bg-gradient-to-t from-ink/90 via-ink/20 to-transparent" aria-hidden="true" />
             <div className="absolute inset-x-0 bottom-0 p-4 sm:p-6">
-              <p className="tick-label mb-1">ATIPAYÁN · INDEPENDENCIA · ÁNCASH</p>
+              <p className="tick-label mb-1">HUARAZ · ÁNCASH</p>
               <p className="font-display text-lg font-bold text-cream sm:text-2xl">A unos 3,050 msnm, al pie de la Cordillera Blanca</p>
             </div>
           </motion.div>
