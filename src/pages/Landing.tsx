@@ -50,7 +50,7 @@ export default function Landing() {
       <LivingHive bees="desktop" />
 
       <div className="relative z-10">
-        <header className="flex w-full items-center justify-between px-4 sm:px-6 pt-5">
+        <header className="flex w-full items-center justify-between px-4 sm:px-6 lg:px-12 xl:px-16 pt-5">
           <Link to="/" className="flex items-center gap-2" aria-label="Apiarios Carrión - inicio">
             <AppLogo size="sm" />
             <span className="font-display text-sm font-black tracking-tight text-cream">
@@ -65,7 +65,7 @@ export default function Landing() {
           </Link>
         </header>
 
-        <section className="w-full px-4 sm:px-6 pt-16 pb-14 text-center sm:pt-24 sm:pb-20">
+        <section className="w-full px-4 sm:px-6 lg:px-12 xl:px-16 pt-16 pb-14 text-center sm:pt-24 sm:pb-20">
           <motion.div
             initial={{ opacity: 0, y: 24 }}
             animate={{ opacity: 1, y: 0 }}
@@ -101,7 +101,7 @@ export default function Landing() {
           </motion.div>
         </section>
 
-        <section id="funciones" className="w-full border-t border-honey/10 bg-[#14100a] px-4 sm:px-6 py-14 sm:py-20">
+        <section id="funciones" className="w-full border-t border-honey/10 bg-[#14100a] px-4 sm:px-6 lg:px-12 xl:px-16 py-14 sm:py-20">
           <div className="mx-auto max-w-5xl">
             <p className="tick-label mb-3 text-center">Funciones principales</p>
             <h2 className="mb-10 text-center font-display text-2xl font-black tracking-tight sm:text-3xl">
@@ -126,7 +126,7 @@ export default function Landing() {
           </div>
         </section>
 
-        <section className="w-full px-4 sm:px-6 py-14 sm:py-20">
+        <section className="w-full px-4 sm:px-6 lg:px-12 xl:px-16 py-14 sm:py-20">
           <div className="mx-auto max-w-3xl text-center">
             <p className="tick-label mb-3">Cómo funciona</p>
             <h2 className="mb-10 font-display text-2xl font-black tracking-tight sm:text-3xl">
@@ -153,7 +153,7 @@ export default function Landing() {
           </div>
         </section>
 
-        <section className="w-full border-t border-honey/10 bg-[#14100a] px-4 sm:px-6 py-14 text-center sm:py-16">
+        <section className="w-full border-t border-honey/10 bg-[#14100a] px-4 sm:px-6 lg:px-12 xl:px-16 py-14 text-center sm:py-16">
           <div className="mx-auto max-w-lg">
             <h2 className="font-display text-2xl font-black tracking-tight sm:text-3xl">
               ¿Listo para profesionalizar tu apicultura?
@@ -171,7 +171,7 @@ export default function Landing() {
         </section>
 
         <footer className="border-t border-honey/10">
-          <div className="w-full px-4 sm:px-6 py-8">
+          <div className="w-full px-4 sm:px-6 lg:px-12 xl:px-16 py-8">
             <div className="flex flex-col items-center gap-4 sm:flex-row sm:justify-between">
               <div className="flex items-center gap-2">
                 <AppLogo size="sm" />
