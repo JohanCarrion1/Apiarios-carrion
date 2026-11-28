@@ -509,7 +509,7 @@ export default function Cotizaciones() {
   return (
     <div className="relative min-h-screen">
       <PanalBackdrop />
-      <div className="relative z-10 mx-auto w-full max-w-6xl px-4 sm:px-6 pb-28 pt-6">
+      <div className="relative z-10 mx-auto w-full max-w-5xl px-4 sm:px-6 pb-28 pt-6">
 
         <header className="mb-6 flex flex-wrap items-center gap-3">
           <button

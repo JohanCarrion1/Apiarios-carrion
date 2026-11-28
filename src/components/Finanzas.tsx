@@ -571,7 +571,7 @@ export default function Finanzas() {
       <SelectionBackdrop fixed />
       <LivingHive bees="desktop" />
 
-      <div className="relative z-10 mx-auto w-full max-w-6xl px-4 pb-28 pt-6 sm:px-6">
+      <div className="relative z-10 mx-auto w-full max-w-5xl px-4 pb-28 pt-6 sm:px-6">
 
         <header className="mb-5 flex items-center gap-3">
           <button
