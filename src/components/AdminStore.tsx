@@ -886,7 +886,7 @@ export default function AdminStore() {
     <div className="relative min-h-screen bg-ink tienda-opaca">
       <SelectionBackdrop fixed />
       <LivingHive bees="desktop" />
-      <div className="relative z-10 w-full px-4 sm:px-6 lg:px-12 xl:px-16 pb-28">
+      <div className="relative z-10 mx-auto w-full max-w-6xl px-4 sm:px-6 pb-28">
 
         <header className="flex flex-wrap items-center justify-between gap-3 py-5">
           <div className="flex min-w-0 items-center gap-3">
