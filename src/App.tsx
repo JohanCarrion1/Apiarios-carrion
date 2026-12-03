@@ -83,6 +83,7 @@ import AppLogo from "./components/AppLogo";
 import UserWelcomeModal from "./components/UserWelcomeModal";
 import { hiveTypeLabel, apiaryHiveTypes as tiposDelApiario } from "./types/apiary";
 import { useAdminList, isEmailAdmin } from "./lib/adminAccess";
+import { estadoPlan, puedeAgregarColonia, mensajeLimiteColonias } from "./lib/planes";
 import { useProfile, profileNeedsOnboarding } from "./services/profileService";
 import type { Hive, HiveStatus, Inspection, Task, Equipamiento, Treatment } from "./types/hive";
 import { HIVE_STATUS_LABELS } from "./types/hive";
@@ -659,6 +660,7 @@ function ColdStartRestore() {
 function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSection?: ViewSection }) {
   console.log('🟣 [DASHBOARD] Dashboard renderizado');
   const { user } = useAuth();
+  const { status: estadoAdmins } = useAdminList();
   const navigate = useNavigate();
   if (import.meta.env.DEV) console.log('🟣 [DASHBOARD] User en Dashboard:', user ? user.uid : 'null');
   if (import.meta.env.DEV) console.log('🟣 [DASHBOARD] Apiario ID:', apiaryId);
@@ -1724,7 +1726,16 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
     pushToast('Inspección eliminada', detalle);
   };
 
+  const planAdmin = estadoPlan(estadoAdmins === 'loading' || (!!user && isEmailAdmin(user.email)));
+
+  const permitirNuevaColonia = (): boolean => {
+    if (puedeAgregarColonia(planAdmin, hives.length + nuclei.length)) return true;
+    pushToast('Plan gratis', mensajeLimiteColonias, 'error');
+    return false;
+  };
+
   const handleAddNucleus = () => {
+    if (!permitirNuevaColonia()) return;
     setShowAddNucleusModal(true);
   };
 
@@ -2191,7 +2202,7 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
                   inspections={inspections}
                   harvests={harvests}
                   onNavigate={(section) => navigateToSection(section as ViewSection)}
-                  onAddHive={() => setShowAddHiveModal(true)}
+                  onAddHive={() => { if (permitirNuevaColonia()) setShowAddHiveModal(true); }}
                   onAddInspection={() => setModalHive(selectedId || hives[0]?.id || null)}
                   onAddTask={() => {
                     navigateToSection('tareas');
@@ -2267,7 +2278,7 @@ queenAlerts={{
                   }}
                   focusFecundadorId={focusFecundadorId}
                   onFocusFecundadorConsumed={consumeFocusFecundador}
-                  onAddHive={() => setShowAddHiveModal(true)}
+                  onAddHive={() => { if (permitirNuevaColonia()) setShowAddHiveModal(true); }}
                   onAddNucleus={handleAddNucleus}
                   onEditHive={(hive: Hive) => setEditingHive(hive)}
                   onEditNucleus={(nucleus: Hive) => setEditingNucleus(nucleus)}

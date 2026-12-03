@@ -30,3 +30,5 @@ export function parseEmails(raw: string | undefined): string[] {
     .map((s) => s.trim().toLowerCase())
     .filter(Boolean);
 }
+
+export const PLANES_ACTIVOS: boolean = env.VITE_PLANES_ACTIVOS === 'true';
