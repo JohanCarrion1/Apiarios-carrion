@@ -1,6 +1,6 @@
 const KEY = 'panal_crumbs';
 const MAX_CRUMBS = 40;
-const PASOS_INCONCLUSOS = ['insp:guardar', 'insp:guardado', 'ia:inicio', 'ia:fin', 'ia:aplicado'];
+const PASOS_INCONCLUSOS = ['insp:guardar'];
 
 interface Crumb {
   paso: string;
