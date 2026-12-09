@@ -43,6 +43,19 @@ Sistema integral de gestión apícola para el control y administración de apiar
 - Sección de cajas trampa
 
 
+## Verificar cambios
+
+Con Node.js 24, ejecuta:
+
+```sh
+npm ci
+npm test
+npm run typecheck
+npm run build
+```
+
+GitHub Actions ejecuta las mismas comprobaciones al abrir un pull request o actualizar `main`.
+
 ## 📄 Licencia
 
 Proyecto privado — Todos los derechos reservados.
