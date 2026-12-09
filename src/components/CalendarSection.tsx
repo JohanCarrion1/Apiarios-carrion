@@ -1,3 +1,4 @@
+import { filaCSV } from '../utils/csv';
 import { useState, useEffect, useMemo, type Dispatch, type SetStateAction } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -486,6 +487,10 @@ ${event.description ? `📋 ${event.description}` : ''}`;
   const handleExportCalendar = (exportFormat: 'ics' | 'csv') => {
     if (exportFormat === 'ics') {
 
+      const textoICS = (valor: string) => valor
+        .replace(/\\/g, '\\\\')
+        .replace(/\r\n|\r|\n/g, '\\n')
+        .replace(/[,;]/g, '\\$&');
       const icsContent = [
         'BEGIN:VCALENDAR',
         'VERSION:2.0',
@@ -495,12 +500,12 @@ ${event.description ? `📋 ${event.description}` : ''}`;
           const endDate = addDays(startDate, 1);
           return [
             'BEGIN:VEVENT',
-            `UID:${event.id}@apiarioscarrion.com`,
+            `UID:${textoICS(event.id)}@apiarioscarrion.com`,
             `DTSTAMP:${format(new Date(), 'yyyyMMdd\'T\'HHmmss\'Z\'')}`,
             `DTSTART:${format(startDate, 'yyyyMMdd\'T\'HHmmss')}`,
             `DTEND:${format(endDate, 'yyyyMMdd\'T\'HHmmss')}`,
-            `SUMMARY:${event.title}`,
-            event.description ? `DESCRIPTION:${event.description}` : '',
+            `SUMMARY:${textoICS(event.title)}`,
+            event.description ? `DESCRIPTION:${textoICS(event.description)}` : '',
             'END:VEVENT',
           ].filter(Boolean).join('\r\n');
         }),
@@ -517,18 +522,18 @@ ${event.description ? `📋 ${event.description}` : ''}`;
     } else if (exportFormat === 'csv') {
 
       const csvContent = [
-        ['Fecha', 'Hora', 'Tipo', 'Título', 'Descripción', 'Colmena', 'Completado'].join(','),
+        filaCSV(['Fecha', 'Hora', 'Tipo', 'Título', 'Descripción', 'Colmena', 'Completado']),
         ...filteredEvents.map(event => {
           const hive = hives.find(h => h.id === event.hiveId);
-          return [
+          return filaCSV([
             format(fechaLocal(event.date), 'yyyy-MM-dd'),
             event.time ? formatHourFromTime(event.time) : '',
             EVENT_LABELS[event.type],
-            `"${event.title}"`,
-            `"${event.description || ''}"`,
+            event.title,
+            event.description,
             hive?.code || '',
             event.completed ? 'Sí' : 'No',
-          ].join(',');
+          ]);
         }),
       ].join('\n');
 

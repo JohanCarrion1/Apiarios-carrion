@@ -1,3 +1,4 @@
+import { filaCSV } from '../utils/csv';
 
 
 import { loadData, saveData } from '../utils/storage';
@@ -288,24 +289,16 @@ export function filtrarMovimientos(movs: Movimiento[], f: FiltrosMov): Movimient
   });
 }
 
-const csvCelda = (v: string | number): string => {
-  const s = String(v);
-  return /[",\n;]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-};
-
 export function movimientosACSV(movs: Movimiento[]): string {
   const cab = ['Fecha', 'Tipo', 'Categoría', 'Descripción', 'Método de pago', 'Monto (S/)'];
   const filas = movs.map((m) =>
-    [
+    filaCSV([
       m.fecha,
       m.tipo === 'ingreso' ? 'Ingreso' : 'Egreso',
       m.categoria,
       m.descripcion,
       METODOS_PAGO.find((x) => x.id === m.metodoPago)?.label ?? m.metodoPago,
-      (m.tipo === 'ingreso' ? m.monto : -m.monto).toFixed(2),
-    ]
-      .map(csvCelda)
-      .join(',')
+    ]) + ',' + (m.tipo === 'ingreso' ? m.monto : -m.monto).toFixed(2)
   );
-  return '﻿' + [cab.join(','), ...filas].join('\r\n');
+  return '﻿' + [filaCSV(cab), ...filas].join('\r\n');
 }

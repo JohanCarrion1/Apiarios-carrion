@@ -1,7 +1,7 @@
 
 
 import {
-  mpConfigurado, siteUrl, leerJson, uidDelToken, leerPedido, itemsDesdeCatalogo, crearPreferencia,
+  env, mpConfigurado, siteUrl, leerJson, bearerToken, uidDelToken, leerPedido, itemsDesdeCatalogo, crearPreferencia,
 } from './_mercadopago.js';
 
 export const config = { maxDuration: 30 };
@@ -10,14 +10,14 @@ export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
 
   if (req.method === 'GET') {
-    res.status(200).json({ configurado: mpConfigurado() });
+    res.status(200).json({ configurado: mpConfigurado() && Boolean(env('MP_WEBHOOK_SECRET')) });
     return;
   }
   if (req.method !== 'POST') {
     res.status(405).json({ error: 'Method not allowed' });
     return;
   }
-  if (!mpConfigurado()) {
+  if (!mpConfigurado() || !env('MP_WEBHOOK_SECRET')) {
     res.status(503).json({ error: 'no_configurado', mensaje: 'Mercado Pago aún no está activo en esta tienda.' });
     return;
   }
@@ -29,7 +29,7 @@ export default async function handler(req, res) {
     return;
   }
 
-  const idToken = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+  const idToken = bearerToken(req);
   const uid = await uidDelToken(idToken);
   if (!uid) {
     res.status(401).json({ error: 'sin_sesion', mensaje: 'Inicia sesión para pagar.' });
@@ -48,7 +48,8 @@ export default async function handler(req, res) {
     }
 
     const { items, total } = await itemsDesdeCatalogo(pedido.productos);
-    if (Math.abs(total - Number(pedido.total)) > 0.01) {
+    const totalPedido = Number(pedido.total);
+    if (!Number.isFinite(totalPedido) || Math.round(total * 100) !== Math.round(totalPedido * 100)) {
       res.status(409).json({
         error: 'total_distinto',
         mensaje: 'Los precios cambiaron desde que armaste el carrito. Vuelve a armar el pedido.',
@@ -56,7 +57,7 @@ export default async function handler(req, res) {
       return;
     }
 
-    const base = siteUrl(req);
+    const base = siteUrl();
     if (!base) {
       res.status(500).json({ error: 'sin_sitio', mensaje: 'No se pudo determinar la URL del sitio (SITE_URL).' });
       return;

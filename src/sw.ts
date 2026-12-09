@@ -55,5 +55,5 @@ registerRoute(
         return Response.error();
       }
     }
-  }, { denylist: [/^\/api\//] })
+  }, { denylist: [/^\/(?:api|sb)(?:\/|$)/] })
 );

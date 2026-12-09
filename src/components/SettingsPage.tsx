@@ -1,3 +1,4 @@
+import { filaCSV } from '../utils/csv';
 import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { useTranslation } from '../context/LanguageContext';
@@ -101,8 +102,8 @@ export default function SettingsPage({ onClose }: SettingsPageProps) {
   const handleExportCSV = () => {
     const hives = loadHives();
     const csv = [
-      ['Código', 'Nombre', 'Estado', 'Reina', 'Ubicación', 'Notas'].join(','),
-      ...hives.map((h: any) => [h.code, h.name, h.status, h.queenYear, h.location, h.notes].join(','))
+      filaCSV(['Código', 'Nombre', 'Estado', 'Reina', 'Ubicación', 'Notas']),
+      ...hives.map((h) => filaCSV([h.code, h.name, h.status, h.queenYear, h.location, h.notes]))
     ].join('\n');
 
     const blob = new Blob([csv], { type: 'text/csv' });

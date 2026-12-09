@@ -113,3 +113,9 @@ test('filtrarMovimientos ignora tildes y mayúsculas; CSV escapa comas', () => {
   assert.ok(csv.startsWith('﻿Fecha,Tipo'));
   assert.ok(csv.includes('-10.00'));
 });
+
+test('CSV conserva la descripción como texto y los importes negativos como números', () => {
+  const csv = F.movimientosACSV([mov({ descripcion: ' =1+1', monto: '10.50' })]);
+  assert.ok(csv.includes("'=1+1"));
+  assert.ok(csv.endsWith(',-10.50'));
+});

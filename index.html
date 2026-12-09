@@ -73,27 +73,7 @@
       @keyframes bootp{0%,100%{transform:scale(1);opacity:.72}50%{transform:scale(1.07);opacity:1}}
     </style>
     <div id="root"><div id="boot" aria-busy="true"><img src="/icon-192x192.png" alt="" /><p>Cargando...</p></div></div>
-    <script>
-      setTimeout(function () {
-        var root = document.getElementById('root');
-        if (root && !root.querySelector('#boot')) return;
-        try {
-          var last = Number(sessionStorage.getItem('ac_blank_reload') || 0);
-          if (Date.now() - last < 60000) return;
-          sessionStorage.setItem('ac_blank_reload', String(Date.now()));
-        } catch (e) {}
-        var limpiar = Promise.resolve();
-        if ('caches' in window) limpiar = caches.keys().then(function (k) { return Promise.all(k.map(function (n) { return caches.delete(n); })); });
-        limpiar
-          .then(function () {
-            return 'serviceWorker' in navigator
-              ? navigator.serviceWorker.getRegistrations().then(function (r) { return Promise.all(r.map(function (x) { return x.unregister(); })); })
-              : null;
-          })
-          .catch(function () {})
-          .then(function () { location.reload(); });
-      }, 6000);
-    </script>
+    <script src="/boot.js" defer></script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

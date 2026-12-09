@@ -1,3 +1,4 @@
+import { filaCSV } from '../utils/csv';
 import { useState, useMemo, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { format, subMonths, isAfter, isBefore, differenceInDays } from "date-fns";
@@ -304,13 +305,13 @@ export default function Production({ hives, suffix = '', harvests: harvestsProp,
   const handleExportReport = (exportFormat: 'csv' | 'pdf') => {
     if (exportFormat === 'csv') {
       const csvContent = [
-        ['Fecha', 'Colmena', 'Tipo', 'Miel (kg)', 'Polen (g)', 'Cera (kg)', 'Propóleo (g)', 'Precio/kg', 'Valor Total', 'Notas'].join(','),
+        filaCSV(['Fecha', 'Colmena', 'Tipo', 'Miel (kg)', 'Polen (g)', 'Cera (kg)', 'Propóleo (g)', 'Precio/kg', 'Valor Total', 'Notas']),
         ...filteredHarvests.map(h => {
           const hive = hives.find(hv => hv.id === h.hiveId);
           const type = HONEY_TYPES.find(t => t.id === h.type);
           const price = h.pricePerKg || basePrice;
           const totalValue = h.honeyKg * price;
-          return [
+          return filaCSV([
             format(fechaLocal(h.date), 'yyyy-MM-dd'),
             hive?.code || '',
             type?.name || '',
@@ -320,8 +321,8 @@ export default function Production({ hives, suffix = '', harvests: harvestsProp,
             h.propolisG || 0,
             price,
             totalValue,
-            `"${h.notes || ''}"`,
-          ].join(',');
+            h.notes,
+          ]);
         }),
       ].join('\n');
 
