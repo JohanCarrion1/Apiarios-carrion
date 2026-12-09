@@ -2,11 +2,12 @@ import { cleanupOutdatedCaches, createHandlerBoundToURL, precacheAndRoute } from
 import { NavigationRoute, registerRoute } from "workbox-routing";
 import { NetworkFirst } from "workbox-strategies";
 import { ExpirationPlugin } from "workbox-expiration";
-import { skipWaiting } from "workbox-core";
+import { clientsClaim, skipWaiting } from "workbox-core";
 
 declare let self: any;
 
 skipWaiting();
+clientsClaim();
 
 self.addEventListener("message", (event: MessageEvent) => {
   if (event.data && event.data.type === "SKIP_WAITING") self.skipWaiting();

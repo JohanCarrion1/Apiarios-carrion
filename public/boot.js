@@ -1,4 +1,5 @@
 setTimeout(function () {
+  if (!navigator.onLine) return;
   var root = document.getElementById('root');
   if (root && !root.querySelector('#boot')) return;
   try {

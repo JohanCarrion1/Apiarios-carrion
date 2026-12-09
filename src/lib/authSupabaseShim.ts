@@ -1,5 +1,5 @@
 import type { Session } from '@supabase/supabase-js';
-import { supabase } from './supabaseCliente';
+import { claveSesionSupabase, supabase } from './supabaseCliente';
 
 export interface UsuarioCompat {
   uid: string;
@@ -45,10 +45,25 @@ const aplicar = (s: Session | null) => {
   });
 };
 
+function sesionLocalSinRed(): Session | null {
+  if (typeof navigator === 'undefined' || navigator.onLine || !claveSesionSupabase) return null;
+  try {
+    const sesion = JSON.parse(localStorage.getItem(claveSesionSupabase) ?? 'null') as Session | null;
+    return sesion?.user?.id && sesion.refresh_token ? sesion : null;
+  } catch {
+    return null;
+  }
+}
+
 if (supabase) {
-  supabase.auth.onAuthStateChange((_evento, sesion) => aplicar(sesion));
+  // This identity unlocks only device data. Supabase still authenticates every network request.
+  const local = sesionLocalSinRed();
+  if (local) aplicar(local);
+  supabase.auth.onAuthStateChange((evento, sesion) => {
+    aplicar(evento === 'INITIAL_SESSION' ? sesion ?? sesionLocalSinRed() : sesion);
+  });
   void supabase.auth.getSession().then(({ data }) => {
-    if (!listo) aplicar(data.session);
+    if (!listo) aplicar(data.session ?? sesionLocalSinRed());
   });
 }
 

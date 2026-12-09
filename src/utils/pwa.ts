@@ -14,6 +14,7 @@ export function isStandalone(): boolean {
 
 export function runCacheRefresh(): void {
   if (typeof window === 'undefined' || typeof localStorage === 'undefined') return;
+  if (!navigator.onLine) return;
   try {
     if (localStorage.getItem(SEEN_VERSION_KEY) === PWA_CACHE_VERSION) return;
 

@@ -17,7 +17,8 @@ const hasLocalCache = (userId: string): boolean => {
   const ids = apiaries.filter((a) => a && a.id).map((a) => String(a.id));
   if (ids.length === 0) return false;
 
-  return ids.some((id) => loadData<any[]>('hives', [], { userId, apiaryId: id }).length > 0);
+  return ids.some((id) => ['hives', 'nuclei', 'fecundadores'].some((entity) =>
+    loadData<unknown[]>(entity, [], { userId, apiaryId: id }).length > 0));
 };
 
 export default function DataHydrationGate({
@@ -30,6 +31,10 @@ export default function DataHydrationGate({
   useLayoutEffect(() => {
     let alive = true;
     if (!user) {
+      setReady(true);
+      return;
+    }
+    if (mode === 'progressive' && !navigator.onLine && hasLocalCache(user.uid)) {
       setReady(true);
       return;
     }

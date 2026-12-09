@@ -4,6 +4,8 @@ import { reservaMielBaja } from "./utils/colonyHealth";
 import { analizarFotos, avisarHallazgos } from "./services/aiPhotoAnalysis";
 import { subscribeAiAlerts } from "./lib/aiAlertBus";
 import { collectInspectionPhotos } from "./services/inspectionPhotos";
+import { resolverFotosParaAnalisis } from "./services/inspectionPhotoStorage";
+import { trySaveData } from "./utils/storage";
 import { useCallback, useEffect, useState, useMemo, useRef, lazy, startTransition, Suspense, type ComponentType, type LazyExoticComponent, type ReactNode } from "react";
 import { BrowserRouter, Routes, Route, Navigate, useNavigate, useParams, useLocation } from "react-router-dom";
 import { motion, AnimatePresence, MotionConfig } from "framer-motion";
@@ -1321,8 +1323,20 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
     setFecundadores(prev => sortByEntityCode([...prev, f]));
   };
 
-  const updateFecundador = (f: Fecundador) => {
-    setFecundadores(prev => prev.map(x => x.id === f.id ? { ...f, updatedAt: new Date().toISOString() } : x));
+  const updateFecundador = (f: Fecundador, guardarInspeccion = false) => {
+    const actualizado = { ...f, updatedAt: new Date().toISOString() };
+    const aplicar = (lista: Fecundador[]) => lista.map(x => x.id === f.id ? actualizado : x);
+    if (guardarInspeccion) {
+      if (!user || !apiaryId) throw new Error('Abre el apiario antes de guardar la inspección.');
+      const lista = loadFecundadores(user.uid, apiaryId);
+      if (!lista.some((x) => x.id === f.id) ||
+          !trySaveData('fecundadores', aplicar(lista), { userId: user.uid, apiaryId })) {
+        throw new Error('No se pudo guardar la inspección en este dispositivo.');
+      }
+      setFecundadores(aplicar(lista));
+      return;
+    }
+    setFecundadores(aplicar);
 
     const uidFec = user?.uid;
     if (uidFec && apiaryId) {
@@ -1535,8 +1549,9 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
 
   const analizarInspeccionConIA = async (inspection: Inspection, d: InspectionDraft) => {
     const isAdminUser = !!user && isEmailAdmin(user.email);
-    if (!isAdminUser) { crumbFin(); return; }
-    const fotos = (collectInspectionPhotos(inspection) || []).map((f) => f.data).filter(Boolean);
+    if (!user || !isAdminUser || !navigator.onLine) { crumbFin(); return; }
+    const referencias = collectInspectionPhotos(inspection).map((f) => f.data).filter(Boolean);
+    const fotos = (await resolverFotosParaAnalisis(referencias, user.uid)).filter(Boolean);
     if (fotos.length === 0) { crumbFin(); return; }
     crumb('ia:inicio');
     const unidad = [...hives, ...nuclei].find((h) => h.id === inspection.hiveId);
@@ -1574,10 +1589,17 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
       pushToast('El análisis con IA solo está disponible para administradores');
       return;
     }
+    if (!navigator.onLine) {
+      pushToast('Conéctate a internet para analizar las fotos');
+      return;
+    }
     await analizarInspeccionConIA(inspection, inspection as unknown as InspectionDraft);
   };
 
   const handleInspection = (d: InspectionDraft) => {
+    if (!user || !apiaryId || !scopeKey || loadedScope !== scopeKey) {
+      throw new Error('Abre el apiario antes de guardar la inspección.');
+    }
     crumbInicio();
     let status: HiveStatus;
     if (d.orphanColony) {
@@ -1591,25 +1613,10 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
     }
 
     let note = d.note;
-    if (status === 'sin_reina') {
-
-      setHives(prev => prev.map(h => h.id === d.hiveId
-        ? { ...h, status, hasQueen: false, updatedAt: new Date().toISOString() }
-        : h));
-      setNuclei(prev => prev.map(n => n.id === d.hiveId
-        ? { ...n, status, hasQueen: false, updatedAt: new Date().toISOString() }
-        : n));
-      if (!note.includes('Colonia huérfana detectada')) {
-        note = note.trim() ? `${note}\nColonia huérfana detectada` : 'Colonia huérfana detectada';
-      }
-    } else {
-      setHives(prev => prev.map(h => h.id === d.hiveId
-        ? { ...h, status, updatedAt: new Date().toISOString() }
-        : h));
-      setNuclei(prev => prev.map(n => n.id === d.hiveId
-        ? { ...n, status, updatedAt: new Date().toISOString() }
-        : n));
+    if (status === 'sin_reina' && !note.includes('Colonia huérfana detectada')) {
+      note = note.trim() ? `${note}\nColonia huérfana detectada` : 'Colonia huérfana detectada';
     }
+
     const inspection: Inspection = {
       id: uid(),
       hiveId: d.hiveId,
@@ -1628,14 +1635,24 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
       hasSupers: d.hasSupers,
       honeyArc: d.honeyArc,
     };
-    setInspections(prev => [inspection, ...prev]);
+    const recientes = [inspection, ...loadInspections(`_${user.uid}_${apiaryId}`)];
+    if (!trySaveData('inspections', recientes, { userId: user.uid, apiaryId })) {
+      crumbFin();
+      throw new Error('No se pudo guardar la inspección en este dispositivo. Revisa el espacio disponible.');
+    }
+    setInspections(recientes);
+    const aplicarEstado = (colonia: Hive) => colonia.id === d.hiveId
+      ? { ...colonia, status, ...(status === 'sin_reina' ? { hasQueen: false } : {}), updatedAt: inspection.date }
+      : colonia;
+    setHives(prev => prev.map(aplicarEstado));
+    setNuclei(prev => prev.map(aplicarEstado));
     setTasks(prev => completarVisitas(prev, inspection.hiveId, fechaLocal(inspection.date)));
     crumb('insp:guardado');
     setModalHive(null);
     setModalNucleus(null);
-    pushToast("Inspección registrada", `${unitLabel(d.hiveId)} · ${d.queenSeen ? "reina vista" : "sin ver reina"} · varroa ${d.varroa.toFixed(1)}% · Estado: ${HIVE_STATUS_LABELS[status]}`);
+    pushToast(navigator.onLine ? "Inspección registrada" : "Inspección guardada sin conexión", `${unitLabel(d.hiveId)} · ${d.queenSeen ? "reina vista" : "sin ver reina"} · varroa ${d.varroa.toFixed(1)}% · Estado: ${HIVE_STATUS_LABELS[status]}`);
 
-    void analizarInspeccionConIA(inspection, d);
+    void analizarInspeccionConIA(inspection, d).catch(() => crumbFin());
 
     if (status === 'alerta') {
       const motivo =
@@ -1681,26 +1698,6 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
       });
     }
 
-    const statusUid = user?.uid;
-    if (statusUid && apiaryId) {
-      const isHive = hives.some(h => h.id === d.hiveId);
-      const isNucleus = nuclei.some(n => n.id === d.hiveId);
-      const entity = isHive ? 'hives' : isNucleus ? 'nuclei' : null;
-      const hasQueen = status === 'sin_reina' ? false : undefined;
-      if (entity) {
-        updateColonyStatus(statusUid, apiaryId, entity, d.hiveId, status, hasQueen)
-          .catch((error: any) => {
-            console.error('[SYNC] No se pudo persistir el estado:', error);
-            pushToast(
-              'Estado no guardado en la nube',
-              error?.code === 'permission-denied'
-                ? 'Solo el propietario de la colonia puede guardar su estado.'
-                : 'Se guardó solo en este dispositivo. Revisa tu conexión.',
-              'error'
-            );
-          });
-      }
-    }
   };
 
   const handleInspectNucleus = (id: string) => {

@@ -41,3 +41,6 @@ export function limpiarPendiente(userId: string, apiaryId: string, entity: strin
 export function hayPendiente(userId: string, apiaryId: string, entity: string): boolean {
   return leer(userId).includes(idEntidad(apiaryId, entity));
 }
+
+
+export const listarPendientes = (userId: string): string[] => leer(userId);

@@ -461,7 +461,7 @@ const writeToKey = <T>(storageKey: string, data: T, entity: string, force = fals
   }
 };
 
-export const saveData = <T>(key: string, data: T, opts: DataOpts = {}): void => {
+export const trySaveData = <T>(key: string, data: T, opts: DataOpts = {}): boolean => {
   const storageKey = entityKey(key, {
     userId: opts.userId,
     apiaryId: opts.apiaryId,
@@ -471,6 +471,11 @@ export const saveData = <T>(key: string, data: T, opts: DataOpts = {}): void => 
   if (ok && opts.sync !== false) {
     notifySync(key, Array.isArray(data) ? data : [data], opts);
   }
+  return ok;
+};
+
+export const saveData = <T>(key: string, data: T, opts: DataOpts = {}): void => {
+  trySaveData(key, data, opts);
 };
 
 export const saveToStorage = <T>(key: string, data: T, suffix: string = ''): void =>

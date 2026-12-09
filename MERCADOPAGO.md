@@ -13,6 +13,6 @@ Pruebas: `npm run test:mp`.
 
 ## Comprobantes de Yape
 
-Ejecuta `supabase/migrations/20261209042424_private_yape_receipts.sql` antes de desplegar la versión que sube comprobantes al nuevo bucket. Comprueba con una cuenta de cliente que puede subir su imagen y con una cuenta administradora que puede abrirla en **Pedidos**. El asistente de verificación usa la sesión del cliente para leer el archivo.
+Ejecuta `supabase/migrations/20261209043657_private_yape_receipts.sql` antes de desplegar la versión que sube comprobantes al nuevo bucket. Comprueba con una cuenta de cliente que puede subir su imagen y con una cuenta administradora que puede abrirla en **Pedidos**. El asistente de verificación usa la sesión del cliente para leer el archivo.
 
 Los comprobantes anteriores todavía se leen desde el bucket `fotos`. Para retirarlos de ese bucket, copia los archivos mediante la API de Storage, comprueba que cada pedido abra su comprobante privado y actualiza sus referencias antes de eliminar los objetos públicos. El bucket `fotos` también sirve imágenes del catálogo.

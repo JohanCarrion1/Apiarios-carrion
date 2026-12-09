@@ -57,7 +57,7 @@ interface HivesSectionProps {
   onFecundadorToast?: (title: string, desc?: string) => void;
   onAddFecundadorCuaderno?: (text: string) => void;
   onCreateFecundador?: (f: Fecundador) => void;
-  onUpdateFecundador?: (f: Fecundador) => void;
+  onUpdateFecundador?: (f: Fecundador, guardarInspeccion?: boolean) => void;
   onDeleteFecundador?: (id: string) => void;
   onPromoteFecundador?: (fecundador: Fecundador) => void;
   onAssignFecundadorQueen?: (fecundador: Fecundador, destinoId: string) => void;

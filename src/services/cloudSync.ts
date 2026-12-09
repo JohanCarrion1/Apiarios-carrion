@@ -32,6 +32,7 @@ import {
   loadSettings,
   loadData,
   saveData,
+  trySaveData,
   loadHydratedAt,
   saveHydratedAt,
   HYDRATION_TTL_MS,
@@ -41,7 +42,8 @@ import { pullProductsFromCloud, pushProductsToCloud } from './productsSync';
 import { STORE_SEED_PRODUCTS } from '../utils/storeSeed';
 import { normalizeStoreProduct } from '../types/store';
 import { prepararChatsParaNube, conservarFotosLocales } from '../lib/chatSync';
-import { sinUndefined, marcarPendiente, limpiarPendiente, hayPendiente } from '../lib/sinUndefined';
+import { sinUndefined, marcarPendiente, limpiarPendiente, hayPendiente, listarPendientes } from '../lib/sinUndefined';
+import { recorrerAdjuntosInspeccion, subirAdjuntosInspeccion, retirarAdjuntosLocales } from './inspectionPhotoStorage';
 
 const APIARIOS_COLLECTION = 'apiarios';
 const APIARIO_DATA_COLLECTION = 'apiarioData';
@@ -74,7 +76,7 @@ const USER_DOC_ENTITIES = new Set(['settings', 'harvestUnit', 'annualGoal', 'bas
 const suffixFor = (userId: string, apiaryId: string): string => `_${userId}_${apiaryId}`;
 
 const canSync = (userId?: string): boolean => {
-  return !!(auth.currentUser && userId && userId !== 'anonymous');
+  return !!userId && userId !== 'anonymous' && auth.currentUser?.uid === userId;
 };
 
 const saveToLocal = (
@@ -135,12 +137,22 @@ const upsertApiaryEntity = async (
   items: unknown[]
 ): Promise<void> => {
   if (!canSync(userId)) return;
-  try {
-    await sb.sbGuardarEntidad(userId, apiaryId, entity, sinUndefined(items) as unknown[]);
-    limpiarPendiente(userId, apiaryId, entity);
-  } catch (error) {
-    marcarPendiente(userId, apiaryId, entity);
-    throw error;
+  const conFotos = entity === 'inspections' || entity === 'fecundadores';
+  const subidas = conFotos ? await subirAdjuntosInspeccion(entity, items, userId) : new Map<string, string>();
+  if (!canSync(userId)) throw new Error('Cambió la sesión durante la sincronización.');
+  const reemplazar = (refs: string[]) => refs.map((ref) => subidas.get(ref) ?? ref);
+  const enviar = conFotos && subidas.size ? recorrerAdjuntosInspeccion(entity, items, reemplazar) : items;
+  await sb.sbGuardarEntidad(userId, apiaryId, entity, sinUndefined(enviar) as unknown[]);
+
+  if (conFotos && subidas.size && canSync(userId)) {
+    const actuales = loadFromLocal(entity, userId, apiaryId);
+    const actualizados = recorrerAdjuntosInspeccion(entity, actuales, reemplazar);
+    const guardados = JSON.stringify(actualizados) === JSON.stringify(actuales) ||
+      trySaveData(entity, actualizados, { userId, apiaryId, sync: false });
+    if (guardados) {
+      void retirarAdjuntosLocales(subidas.keys(), userId).catch(() => undefined);
+      notifyHydrated(userId);
+    }
   }
 };
 
@@ -235,19 +247,14 @@ export const hydrateEntity = async (
   apiaryId: string,
   entity: ApiaryEntity
 ): Promise<void> => {
-  const remote = { items: await sb.sbLeerEntidad(userId, apiaryId, entity) };
-
+  if (!enLinea()) return;
   if (hayPendiente(userId, apiaryId, entity)) {
-    const local = loadFromLocal(entity, userId, apiaryId);
-    if (Array.isArray(local)) {
-      try {
-        await upsertApiaryEntity(userId, apiaryId, entity, local);
-      } catch (error) {
-        console.warn(`[SYNC] Sigue pendiente de subir ${entity}/${apiaryId}:`, error);
-      }
-      return;
-    }
+    await encolarSync({ entity, userId, apiaryId, items: loadFromLocal(entity, userId, apiaryId) });
+    return;
   }
+
+  const remote = { items: await sb.sbLeerEntidad(userId, apiaryId, entity) };
+  if (hayPendiente(userId, apiaryId, entity)) return;
   if (remote && Array.isArray(remote.items)) {
     const localActual = loadFromLocal(entity, userId, apiaryId);
     if (Array.isArray(localActual) && localActual.length > 0 && (remote.items.length === 0 || (localActual.length >= 10 && remote.items.length < localActual.length / 2))) {
@@ -456,7 +463,7 @@ const hasLocalData = (userId: string): boolean => {
 };
 
 const hydrateUserData = async (userId: string, opts: { force?: boolean } = {}): Promise<void> => {
-  if (!canSync(userId)) return;
+  if (!canSync(userId) || !enLinea()) return;
 
   if (!opts.force && hasLocalData(userId) && Date.now() - loadHydratedAt(userId) < HYDRATION_TTL_MS) {
     console.log('[SYNC] Hidratación omitida: caché local fresca (<5 min)');
@@ -818,65 +825,89 @@ const activarTiempoReal = (userId: string): void => {
 let registered = false;
 
 const retryQueue = new Map<string, { evt: StoreSyncEvent; attempt: number }>();
+const enCurso = new Set<string>();
 let retryTimer: ReturnType<typeof setTimeout> | null = null;
 const MAX_RETRIES = 4;
 
+const enLinea = () => typeof navigator === 'undefined' || navigator.onLine !== false;
 const retryKey = (evt: StoreSyncEvent): string => `${evt.entity}|${evt.userId}|${evt.apiaryId || ''}`;
+const esEntidadApiario = (evt: StoreSyncEvent): evt is StoreSyncEvent & { apiaryId: string; entity: ApiaryEntity } =>
+  !!evt.apiaryId && (APIARY_ENTITIES as readonly string[]).includes(evt.entity);
 
-const attemptSync = async (evt: StoreSyncEvent, attempt: number): Promise<void> => {
+const enviarPendiente = async (key: string): Promise<void> => {
+  if (!enLinea() || enCurso.has(key)) return;
+  const pendiente = retryQueue.get(key);
+  if (!pendiente || !canSync(pendiente.evt.userId)) return;
+
+  enCurso.add(key);
+  const { evt } = pendiente;
+  const local = esEntidadApiario(evt);
   try {
-    await handleSyncEvent(evt);
-    retryQueue.delete(retryKey(evt));
+    const envio = local && !evt.removed ? { ...evt, items: loadFromLocal(evt.entity, evt.userId, evt.apiaryId) } : evt;
+    await handleSyncEvent(envio);
+    if (retryQueue.get(key) === pendiente && canSync(evt.userId)) {
+      if (esEntidadApiario(evt)) limpiarPendiente(evt.userId, evt.apiaryId, evt.entity);
+      retryQueue.delete(key);
+    }
   } catch (error) {
-    if (attempt >= MAX_RETRIES) {
-      retryQueue.delete(retryKey(evt));
-      console.error(
-        `[SYNC] Sin reintentos pendientes: "${evt.entity}" no llega al servidor (se agotaron ${MAX_RETRIES}).`,
-        error
-      );
-      return;
+    if (retryQueue.get(key) === pendiente) {
+      pendiente.attempt++;
+      if (pendiente.attempt > MAX_RETRIES) retryQueue.delete(key);
+      else if (!retryTimer && enLinea()) {
+        const delay = 1000 * 2 ** (pendiente.attempt - 1);
+        retryTimer = setTimeout(() => {
+          retryTimer = null;
+          void Promise.all(Array.from(retryQueue.keys(), enviarPendiente));
+        }, delay);
+      }
     }
-    const delay = Math.min(30_000, 1_000 * 2 ** attempt);
-    retryQueue.set(retryKey(evt), { evt, attempt: attempt + 1 });
-    if (!retryTimer) {
-      retryTimer = setTimeout(() => {
-        retryTimer = null;
-        void flushRetries();
-      }, delay);
-    }
-    console.warn(
-      `[SYNC] Falló "${evt.entity}" (intento ${attempt + 1}/${MAX_RETRIES + 1}); se reintenta en ${delay} ms`,
-      error
-    );
+    console.warn(`[SYNC] Sigue pendiente ${evt.entity}:`, error);
+  } finally {
+    enCurso.delete(key);
+    if (retryQueue.has(key) && retryQueue.get(key) !== pendiente) void enviarPendiente(key);
+  }
+};
+
+const encolarSync = (evt: StoreSyncEvent): Promise<void> => {
+  if (esEntidadApiario(evt)) marcarPendiente(evt.userId, evt.apiaryId, evt.entity);
+  const key = retryKey(evt);
+  retryQueue.set(key, { evt, attempt: 0 });
+  return enviarPendiente(key);
+};
+
+const restaurarPendientes = (userId: string) => {
+  for (const pendiente of listarPendientes(userId)) {
+    const [apiaryId, entity] = pendiente.split('|');
+    const evt = { apiaryId, entity, userId, items: [] };
+    const key = retryKey(evt);
+    if (esEntidadApiario(evt) && !retryQueue.has(key)) retryQueue.set(key, { evt, attempt: 0 });
   }
 };
 
 const flushRetries = async (): Promise<void> => {
-  if (retryTimer) {
-    clearTimeout(retryTimer);
-    retryTimer = null;
-  }
-  for (const { evt, attempt } of Array.from(retryQueue.values())) {
-    retryQueue.delete(retryKey(evt));
-    await attemptSync(evt, attempt);
-  }
+  const uid = auth.currentUser?.uid;
+  if (!uid || !enLinea()) return;
+  restaurarPendientes(uid);
+  await Promise.all(Array.from(retryQueue.keys(), enviarPendiente));
 };
 
 export const enableCloudSync = (): void => {
   if (registered) return;
   registered = true;
-  setSyncHandler((evt) => attemptSync(evt, 0));
-  if (auth && typeof auth.onAuthStateChanged === 'function') {
-    auth.onAuthStateChanged((fbUser) => {
-      if (fbUser && fbUser.uid && fbUser.uid !== 'anonymous') {
-        activarTiempoReal(fbUser.uid);
-      } else {
-        desactivarTiempoReal();
-      }
-    });
-  }
+  setSyncHandler(encolarSync);
+  auth.onAuthStateChanged((user) => {
+    if (user?.uid) {
+      activarTiempoReal(user.uid);
+      void flushRetries();
+    } else {
+      desactivarTiempoReal();
+    }
+  });
   if (typeof window !== 'undefined') {
-    window.addEventListener('online', () => void flushRetries());
+    window.addEventListener('online', () => {
+      if (retryTimer) { clearTimeout(retryTimer); retryTimer = null; }
+      void flushRetries();
+    });
   }
 };
 
