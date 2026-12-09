@@ -27,6 +27,8 @@ Sistema integral de gestión apícola para el control y administración de apiar
 - Calendario de actividades apícolas
 - Registro de floraciones
 - Notificaciones y alertas
+- Planificador en **Tareas** con prioridades, agenda por lotes y exportación CSV
+- Comparación de cría, reservas y varroa entre las dos últimas inspecciones de cada colonia
 
 ### 🛒 Tienda y Pedidos
 - Catálogo de productos (miel, reinas fecundadas, etc.)

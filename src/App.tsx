@@ -53,6 +53,8 @@ import Overview from "./components/Overview";
 import Production from "./components/Production";
 import SelectionScreen from "./components/SelectionScreen";
 import TasksSection from "./components/TasksSection";
+import PlanInspecciones from "./components/PlanInspecciones";
+import { agregarVisitas, completarVisitas } from "./utils/planInspecciones";
 import type { TaskFormData } from "./components/TaskForm";
 import InspectionModal, { type InspectionDraft } from "./components/InspectionModal";
 import ProtectedRoute from "./components/ProtectedRoute";
@@ -1627,6 +1629,7 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
       honeyArc: d.honeyArc,
     };
     setInspections(prev => [inspection, ...prev]);
+    setTasks(prev => completarVisitas(prev, inspection.hiveId, fechaLocal(inspection.date)));
     crumb('insp:guardado');
     setModalHive(null);
     setModalNucleus(null);
@@ -1740,9 +1743,12 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
   };
 
   const toggleTask = (id: string) => {
-    setTasks(prev => prev.map(t =>
-      t.id === id ? { ...t, completed: !t.completed } : t
-    ));
+    const ahora = new Date().toISOString();
+    setTasks(prev => prev.map(t => {
+      if (t.id !== id) return t;
+      const completed = !t.completed;
+      return { ...t, completed, estado: completed ? 'completada' : 'pendiente', completedAt: completed ? ahora : undefined };
+    }));
   };
 
   const handleDeleteTask = (id: string) => {
@@ -2447,6 +2453,20 @@ queenAlerts={{
                   kicker="Gestión de pendientes"
                   title="Tareas"
                   right={<p className="font-mono text-xs text-husk">{pending} pendientes</p>}
+                />
+                <PlanInspecciones
+                  key={scopeKey}
+                  colonias={allColonies}
+                  inspecciones={inspections}
+                  tareas={tasks}
+                  onInspeccionar={(colonia) => {
+                    if (nuclei.some((nucleo) => nucleo.id === colonia.id)) setModalNucleus(colonia.id);
+                    else setModalHive(colonia.id);
+                  }}
+                  onProgramar={(revisiones, fecha) => {
+                    const ahora = new Date();
+                    setTasks((prev) => agregarVisitas(prev, revisiones, fecha, ahora));
+                  }}
                 />
                 <TasksSection tasks={tasks} hives={allColonies} onToggle={toggleTask} onSaveTask={handleSaveTask} onDelete={handleDeleteTask} />
               </section>
