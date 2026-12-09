@@ -1,3 +1,5 @@
+import FotoDeApiario from './FotoDeApiario';
+import { useFotoInspeccion } from '../hooks/useFotoInspeccion';
 import { useState, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { compressImage, calculateTotalSize, formatBytes, generateId, getPhotosSerializedSize, wouldExceedStorageLimit, STORAGE_FULL_MESSAGE, type PhotoData } from '../services/photos';
@@ -22,6 +24,7 @@ export default function PhotoUploader({
   const [isUploading, setIsUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [lightboxPhoto, setLightboxPhoto] = useState<PhotoData | null>(null);
+  const fotoAmpliada = useFotoInspeccion(lightboxPhoto?.data);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useScrollLock(!!lightboxPhoto);
@@ -162,7 +165,7 @@ export default function PhotoUploader({
                 exit={{ opacity: 0, scale: 0.8 }}
                 className="relative aspect-square rounded-lg overflow-hidden group"
               >
-                <img
+                <FotoDeApiario
                   src={photo.data}
                   alt="Foto de inspección"
                   loading="lazy"
@@ -258,7 +261,7 @@ export default function PhotoUploader({
               initial={{ scale: 0.8 }}
               animate={{ scale: 1 }}
               exit={{ scale: 0.8 }}
-              src={lightboxPhoto.data}
+              src={fotoAmpliada}
               alt="Foto ampliada"
               className="max-w-full max-h-full object-contain"
             />
