@@ -44,8 +44,7 @@ export default async function handler(req, res) {
       p_monto: monto,
     });
     if (!r.configurado) {
-      console.warn(`[MP] Pago ${dataId} (${pago.status}) del pedido ${numero}: falta SUPABASE_SERVER_SECRET, confírmalo a mano en /admin/pedidos.`);
-      res.status(200).json({ ok: true, persistido: false });
+      res.status(503).json({ error: 'servidor_no_configurado' });
       return;
     }
     const resultado = r.valor;

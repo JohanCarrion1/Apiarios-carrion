@@ -6,7 +6,9 @@ export const MP_API = 'https://api.mercadopago.com';
 
 export const env = (k) => String(process.env[k] || '').trim();
 
-export const mpConfigurado = () => env('MP_ACCESS_TOKEN').length > 0;
+const clavePagoSupabase = () => env('SUPABASE_MP_SECRET_KEY');
+export const mpConfigurado = () => Boolean(env('MP_ACCESS_TOKEN') && env('MP_WEBHOOK_SECRET') &&
+  env('SUPABASE_SERVER_SECRET') && clavePagoSupabase().startsWith('sb_secret_'));
 
 export function siteUrl() {
   try {
@@ -57,13 +59,19 @@ export async function uidDelToken(idToken, fetchFn = fetch) {
   return (await datosDelToken(idToken, fetchFn))?.uid || null;
 }
 
-export async function rpcServidor(nombre, args, fetchFn = fetch) {
+export async function rpcServidor(nombre, args, idToken, fetchFn = fetch) {
   const { url, key } = supa();
   const secreto = env('SUPABASE_SERVER_SECRET');
-  if (!url || !key || !secreto) return { configurado: false };
+  const esPago = nombre === 'srv_confirmar_pago';
+  const apikey = esPago ? clavePagoSupabase() : key;
+  if (!url || !apikey || !secreto || (esPago ? !apikey.startsWith('sb_secret_') : !idToken)) {
+    return { configurado: false };
+  }
+  const headers = { 'Content-Type': 'application/json', apikey };
+  if (!esPago) headers.Authorization = `Bearer ${idToken}`;
   const r = await fetchFn(`${url}/rest/v1/rpc/${nombre}`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', apikey: key },
+    headers,
     body: JSON.stringify({ ...args, p_secret: secreto }),
     signal: AbortSignal.timeout(5000),
   });

@@ -1,3 +1,4 @@
+import { verificarClaveNueva } from './passwordSecurity';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
@@ -172,6 +173,7 @@ export const loginSupabaseCorreo = async (email: string, password: string): Prom
 
 export const registrarSupabaseCorreo = async (email: string, password: string): Promise<void> => {
   if (!supabase) throw new Error('Supabase no está configurado');
+  await verificarClaveNueva(password);
   const { error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: window.location.origin } });
   if (error) throw error;
 };

@@ -3,12 +3,33 @@ import { supabase } from './supabaseCliente';
 export const BUCKET_FOTOS = 'fotos';
 const LADO_MINIATURA = 480;
 
-const baseUrl = (): string => {
-  const url = (import.meta.env.VITE_SUPABASE_URL as string | undefined) || '';
-  return `${url.replace(/\/+$/, '')}/storage/v1/object/public/${BUCKET_FOTOS}/`;
-};
+const baseUrl = () => (import.meta.env.VITE_SUPABASE_URL as string | undefined)?.replace(/\/+$/, '');
 
-export const esUrlFotoSupabase = (url: string): boolean => !!url && url.startsWith(baseUrl());
+export const esRutaCatalogo = (ruta: string) => ruta.split('/')[1] === 'productos';
+
+export function rutaFotoSupabase(valor?: string): string | null {
+  const base = baseUrl();
+  if (!valor || !base || /%2f|%5c|\\/i.test(valor)) return null;
+  try {
+    const url = new URL(valor);
+    if (url.origin !== new URL(base).origin || url.username || url.password || url.search || url.hash) return null;
+    const match = /^\/storage\/v1\/object\/(?:public|authenticated)\/fotos\/(.+)$/.exec(url.pathname);
+    if (!match) return null;
+    const ruta = decodeURIComponent(match[1]);
+    return /^[a-zA-Z0-9_-]+(?:\/[a-zA-Z0-9_-]+)+\.(?:jpe?g|webp|png)$/i.test(ruta) ? ruta : null;
+  } catch {
+    return null;
+  }
+}
+
+export const esUrlFotoSupabase = (url: string): boolean => rutaFotoSupabase(url) !== null;
+
+export async function descargarFotoSupabase(ruta: string, signal?: AbortSignal): Promise<Blob> {
+  if (!supabase) throw new Error('Supabase no está configurado.');
+  const { data, error } = await supabase.storage.from(BUCKET_FOTOS).download(ruta, {}, { signal, cache: 'no-store' });
+  if (error) throw error;
+  return data;
+}
 
 export const miniaturaSupabase = (url: string): string =>
   esUrlFotoSupabase(url) && /\.(jpg|webp)$/i.test(url) && !/-thumb\.(jpg|webp)$/i.test(url)
@@ -114,12 +135,15 @@ export async function subirFotoPreparada(
   if (!supabase) throw new Error('Supabase no está configurado.');
   const ruta = `${dueno}/${carpeta}/${nombre}.${principal.ext}`;
   const tipo = principal.ext === 'webp' ? 'image/webp' : 'image/jpeg';
-  const opts = { contentType: tipo, upsert: true, cacheControl: '31536000' };
+  const publica = esRutaCatalogo(ruta);
+  const opts = { contentType: tipo, upsert: true, cacheControl: publica ? '3600' : '0' };
   const a = await supabase.storage.from(BUCKET_FOTOS).upload(ruta, principal.blob, opts);
   if (a.error) throw new Error(`No se pudo subir la foto: ${a.error.message}`);
   const b = await supabase.storage.from(BUCKET_FOTOS).upload(ruta.replace(/\.(jpg|webp)$/, '-thumb.$1'), miniatura.blob, opts);
   if (b.error) throw new Error(`No se pudo subir la miniatura: ${b.error.message}`);
-  return supabase.storage.from(BUCKET_FOTOS).getPublicUrl(ruta).data.publicUrl;
+  return publica
+    ? supabase.storage.from(BUCKET_FOTOS).getPublicUrl(ruta).data.publicUrl
+    : `${baseUrl()}/storage/v1/object/authenticated/${BUCKET_FOTOS}/${ruta}`;
 }
 
 

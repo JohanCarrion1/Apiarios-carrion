@@ -4,6 +4,7 @@ import tailwindcss from "@tailwindcss/vite";
 import { VitePWA } from "vite-plugin-pwa";
 
 import gemini from "./api/gemini.js";
+import catalogImage from "./api/catalog-image.js";
 import geocode from "./api/geocode.js";
 import mapTiles from "./api/map-tiles.js";
 
@@ -18,7 +19,7 @@ function securityHeaders() {
 }
 
 function apiPlugin(env) {
-  const rutas = { "/api/gemini": gemini, "/api/geocode": geocode, "/api/map-tiles": mapTiles };
+  const rutas = { "/api/gemini": gemini, "/api/geocode": geocode, "/api/map-tiles": mapTiles, "/api/catalog-image": catalogImage };
   const instalar = ({ middlewares }) => {
     // Vite loads .env for its config. Only expose these values to the local Node handlers.
     for (const name of [

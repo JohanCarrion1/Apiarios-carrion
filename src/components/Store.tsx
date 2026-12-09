@@ -16,7 +16,7 @@ import AnimatedTabs from './AnimatedTabs';
 import { useScrollToTopOnMount } from '../hooks/useScrollToTopOnMount';
 import { useDebouncedValue } from '../hooks/useDebouncedValue';
 import StoreImage from './StoreImage';
-import { normalizeProductImageUrl } from '../lib/fotos';
+import { productImageSrc } from '../lib/fotos';
 import { volarAlCarrito } from '../lib/volarAlCarrito';
 import Logo from './Logo';
 import QuantityInput from './QuantityInput';
@@ -194,7 +194,7 @@ function ProductCard({
     >
       <div className="relative">
         <StoreImage
-          src={normalizeProductImageUrl(product.imageUrl)}
+          src={productImageSrc(product.imageUrl)}
           alt={product.nombre}
           emoji={emoji}
           className="h-28 w-full rounded-t-[14px] sm:h-32"
@@ -415,7 +415,7 @@ function ProductDetailModal({
               {product && (
                 <div className="p-5">
                   <StoreImage
-                    src={normalizeProductImageUrl(product.imageUrl)}
+                    src={productImageSrc(product.imageUrl)}
                     alt={product.nombre}
                     emoji={catEmoji(product.categoria)}
                     className="aspect-[4/3] w-full rounded-xl border border-line"
@@ -564,7 +564,7 @@ function CartDrawer({
                     return (
                       <li key={l.productId} className="flex items-center gap-3 rounded-xl border border-line bg-ink/40 p-3">
                         <StoreImage
-                          src={normalizeProductImageUrl(p.imageUrl)}
+                          src={productImageSrc(p.imageUrl)}
                           alt={p.nombre}
                           emoji={catEmoji(p.categoria)}
                           className="h-16 w-16 flex-shrink-0 rounded-lg border border-line"

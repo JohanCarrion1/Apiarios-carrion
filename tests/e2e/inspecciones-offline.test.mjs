@@ -119,5 +119,5 @@ test('una inspección y su foto sobreviven al cierre sin red y se sincronizan al
   assert.equal(subidas.length, 2); // Foto y miniatura
   assert.equal(inspecciones.length, 1);
   assert.deepEqual(inspecciones[0].map(({ id }) => id), [inspeccion.id]);
-  assert.match(inspecciones[0][0].photos[0], /\/storage\/v1\/object\/public\/fotos\//);
+  assert.match(inspecciones[0][0].photos[0], /\/storage\/v1\/object\/authenticated\/fotos\//);
 });

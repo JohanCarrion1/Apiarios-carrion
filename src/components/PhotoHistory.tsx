@@ -1,3 +1,5 @@
+import FotoDeApiario from './FotoDeApiario';
+import { useFotoInspeccion } from '../hooks/useFotoInspeccion';
 import { useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { backdropVariants, modalVariants, lightboxImageVariants } from '../lib/motion';
@@ -58,6 +60,7 @@ export default function PhotoHistory({ photos, onDeletePhoto }: PhotoHistoryProp
   const groups = useMemo(() => groupByDate(photos), [photos]);
 
   const currentPhoto = lightboxGroup?.photos[lightboxIndex];
+  const fotoAmpliada = useFotoInspeccion(currentPhoto?.data);
 
   const handleOpenLightbox = (group: DateGroup, index: number) => {
     setLightboxGroup(group);
@@ -142,7 +145,7 @@ export default function PhotoHistory({ photos, onDeletePhoto }: PhotoHistoryProp
                           className="relative aspect-square rounded-lg overflow-hidden cursor-pointer group"
                           onClick={() => handleOpenLightbox(group, idx)}
                         >
-                          <img
+                          <FotoDeApiario
                             src={photo.data}
                             alt="Foto histórica"
                             loading="lazy"
@@ -226,7 +229,7 @@ export default function PhotoHistory({ photos, onDeletePhoto }: PhotoHistoryProp
               initial="hidden"
               animate="visible"
               exit="exit"
-              src={currentPhoto.data}
+              src={fotoAmpliada}
               alt="Foto ampliada"
               className="max-w-[90%] max-h-[80%] object-contain"
               onClick={(e) => e.stopPropagation()}
