@@ -9,7 +9,7 @@ import { join, resolve } from 'node:path';
 const root = resolve(import.meta.dirname, '..');
 async function carga(entrada) {
   const out = join(mkdtempSync(join(tmpdir(), 'apiar-')), 'm.mjs');
-  await build({ entryPoints: [join(root, entrada)], bundle: true, format: 'esm', platform: 'node', outfile: out, logLevel: 'silent' });
+  await build({ entryPoints: [join(root, entrada)], bundle: true, format: 'esm', platform: 'node', outfile: out, logLevel: 'silent', define: { 'import.meta.env': '{}' } });
   return import(out);
 }
 

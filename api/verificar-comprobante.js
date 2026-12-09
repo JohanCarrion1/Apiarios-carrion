@@ -17,11 +17,12 @@ function urlComprobante(valor, uid) {
         url.search || url.hash || url.username || url.password) return null;
     const privado = `/storage/v1/object/authenticated/comprobantes/${encodeURIComponent(uid)}/`;
     if (url.pathname.startsWith(privado) && /^[a-f0-9-]+\.(?:jpg|png|webp)$/i.test(url.pathname.slice(privado.length))) {
-      return { url: url.href, privado: true };
+      return url.href;
     }
     const publico = `/storage/v1/object/public/fotos/${encodeURIComponent(uid)}/comprobantes/`;
     if (url.pathname.startsWith(publico) && /^PED-\d+\/\d{4}-\d{2}-\d{2}\/[a-z0-9-]+\.(?:jpg|webp)$/i.test(url.pathname.slice(publico.length))) {
-      return { url: url.href, privado: false };
+      url.pathname = url.pathname.replace('/object/public/fotos/', '/object/authenticated/fotos/');
+      return url.href;
     }
     return null;
   } catch {
@@ -30,11 +31,11 @@ function urlComprobante(valor, uid) {
 }
 
 async function descargarComprobante(archivo, token) {
-  const headers = archivo.privado ? {
+  const headers = {
     apikey: env('VITE_SUPABASE_PUBLISHABLE_KEY') || env('SUPABASE_PUBLISHABLE_KEY'),
     Authorization: `Bearer ${token}`,
-  } : undefined;
-  const r = await fetch(archivo.url, { headers, redirect: 'error', signal: AbortSignal.timeout(12000) });
+  };
+  const r = await fetch(archivo, { headers, redirect: 'error', signal: AbortSignal.timeout(12000) });
   const mime = r.headers.get('content-type')?.split(';')[0].trim().toLowerCase();
   if (!r.ok || !MIMES.has(mime) || Number(r.headers.get('content-length')) > MAX_BYTES_IMAGEN || !r.body) {
     await r.body?.cancel();
@@ -125,7 +126,7 @@ export default async function handler(req, res) {
       return;
     }
 
-    const cupo = await rpcServidor('srv_consumir_cupo', { p_uid: `comp:${sesion.uid}`, p_max_min: 4, p_max_dia: 20 });
+    const cupo = await rpcServidor('srv_consumir_cupo', { p_uid: `comp:${sesion.uid}`, p_max_min: 4, p_max_dia: 20 }, idToken);
     if (!cupo.configurado || typeof cupo.valor !== 'boolean') {
       res.status(200).json({ estado: 'revisar', mensaje: 'Pedido registrado. Lo revisaremos manualmente.' });
       return;
@@ -170,7 +171,7 @@ export default async function handler(req, res) {
       p_verif: verificacion,
       p_rechazar: evaluacion.rechazar,
       p_motivo: motivoRechazo,
-    });
+    }, idToken);
     if (!guardado.configurado) {
       res.status(200).json({ estado: 'revisar', mensaje: 'Pedido registrado. Lo revisaremos manualmente.' });
       return;

@@ -1,3 +1,5 @@
+import FotoDeApiario from './FotoDeApiario';
+import { useFotoInspeccion } from '../hooks/useFotoInspeccion';
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import type { PhotoData } from '../services/photos';
@@ -10,6 +12,7 @@ interface PhotoGalleryProps {
 
 export default function PhotoGallery({ photos }: PhotoGalleryProps) {
   const [selectedPhoto, setSelectedPhoto] = useState<PhotoData | null>(null);
+  const fotoAmpliada = useFotoInspeccion(selectedPhoto?.data);
   const [currentIndex, setCurrentIndex] = useState(0);
 
   useScrollLock(!!selectedPhoto);
@@ -55,7 +58,7 @@ export default function PhotoGallery({ photos }: PhotoGalleryProps) {
               className="relative aspect-square rounded-lg overflow-hidden group cursor-pointer"
               onClick={() => handlePhotoClick(photo, index)}
             >
-              <img
+              <FotoDeApiario
                 src={photo.data}
                 alt={`Foto ${index + 1}`}
                 loading="lazy"
@@ -131,7 +134,7 @@ export default function PhotoGallery({ photos }: PhotoGalleryProps) {
               initial={{ scale: 0.8, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.8, opacity: 0 }}
-              src={selectedPhoto.data}
+              src={fotoAmpliada}
               alt="Foto ampliada"
               className="max-w-[90%] max-h-[90%] object-contain"
               onClick={(e) => e.stopPropagation()}

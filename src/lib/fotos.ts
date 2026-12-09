@@ -1,5 +1,5 @@
 import { auth } from './authSupabaseShim';
-import { subirFotoSupabase, miniaturaSupabase, esUrlFotoSupabase } from './fotosSupabase';
+import { subirFotoSupabase, miniaturaSupabase, esUrlFotoSupabase, rutaFotoSupabase, esRutaCatalogo } from './fotosSupabase';
 
 export const CARPETA_INSPECCIONES = 'inspections';
 export const CARPETA_PRODUCTOS = 'productos';
@@ -14,13 +14,20 @@ export function normalizeProductImageUrl(url: string | null | undefined): string
   if (!raw) return '';
   if (raw.startsWith('data:')) return raw;
   if (raw.startsWith('/')) return raw;
-  if (esUrlFotoSupabase(raw)) return raw;
+  const ruta = rutaFotoSupabase(raw);
+  if (ruta) return esRutaCatalogo(ruta) ? raw : '';
   if (esUrlCloudinaryAntigua(raw)) return getOptimizedImageUrl(raw);
   if (!/^https?:\/\//i.test(raw)) return '';
   console.warn(
     `[FOTOS] Se ignora la imagen externa "${raw.slice(0, 80)}" y se usa el placeholder local.`
   );
   return '';
+}
+
+export function productImageSrc(url: string | null | undefined): string {
+  const normalizada = normalizeProductImageUrl(url);
+  const ruta = rutaFotoSupabase(normalizada);
+  return ruta ? `/api/catalog-image?path=${encodeURIComponent(ruta)}` : normalizada;
 }
 
 const assertUploadable = (file: File): void => {

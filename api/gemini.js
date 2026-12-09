@@ -128,12 +128,12 @@ const DUENO_POR_DEFECTO = 'carrionvegajohanedinson@gmail.com';
 
 const listaEnv = (k) => env(k).toLowerCase().split(/[\s,;]+/).filter(Boolean);
 
-async function esAdministrador(email) {
+async function esAdministrador(email, idToken) {
   if (!email) return false;
   if (email === DUENO_POR_DEFECTO) return true;
   if (['ADMIN_EMAILS', 'VITE_ADMIN_EMAILS', 'VITE_OWNER_EMAILS'].some((k) => listaEnv(k).includes(email))) return true;
   try {
-    const r = await rpcServidor('srv_es_admin', { p_email: email });
+    const r = await rpcServidor('srv_es_admin', { p_email: email }, idToken);
     return r.configurado && r.valor === true;
   } catch {
     return false;
@@ -145,9 +145,9 @@ const MAX_POR_DIA = 200;
 const MAX_TURNOS = 60;
 const MAX_BYTES = 8 * 1024 * 1024;
 
-async function consumirCupo(uid) {
+async function consumirCupo(uid, idToken) {
   try {
-    const r = await rpcServidor('srv_consumir_cupo', { p_uid: uid, p_max_min: MAX_POR_MINUTO, p_max_dia: MAX_POR_DIA });
+    const r = await rpcServidor('srv_consumir_cupo', { p_uid: uid, p_max_min: MAX_POR_MINUTO, p_max_dia: MAX_POR_DIA }, idToken);
     return r.configurado && typeof r.valor === 'boolean' ? r.valor : null;
   } catch (e) {
     console.error('[IA] No se pudo comprobar el cupo:', e?.message);
@@ -407,7 +407,8 @@ export default async function handler(req, res) {
     return;
   }
 
-  const sesion = await datosDelToken(bearerToken(req));
+  const idToken = bearerToken(req);
+  const sesion = await datosDelToken(idToken);
   if (!sesion) {
     res.status(401).json({ error: 'sin_sesion', mensaje: 'Inicia sesión para usar el asistente.' });
     return;
@@ -435,8 +436,8 @@ export default async function handler(req, res) {
   const proveedor = entrada.proveedor === 'equipo' || Object.hasOwn(PROVEEDORES, entrada.proveedor)
     ? entrada.proveedor : 'gemini';
 
-  const admin = sesion.verificado && (await esAdministrador(sesion.email));
-  const puedeUsar = admin ? true : await consumirCupo(sesion.uid);
+  const admin = sesion.verificado && (await esAdministrador(sesion.email, idToken));
+  const puedeUsar = admin ? true : await consumirCupo(sesion.uid, idToken);
   if (puedeUsar === null) {
     res.status(503).json({ error: 'cupo_no_disponible', mensaje: 'El asistente no está disponible en este momento.' });
     return;

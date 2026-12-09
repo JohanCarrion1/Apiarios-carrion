@@ -1,3 +1,4 @@
+import { productImageSrc } from '../lib/fotos';
 
 
 import { PanalBackdrop } from './StoreFx';
@@ -254,7 +255,7 @@ function CatalogCell({
         {tieneFoto ? (
 
           <StoreImage
-            src={producto.imageUrl}
+            src={productImageSrc(producto.imageUrl)}
             alt={producto.nombre}
             emoji={catEmoji(producto.categoria)}
             className="h-full w-full"

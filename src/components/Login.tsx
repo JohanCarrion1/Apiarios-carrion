@@ -1,3 +1,4 @@
+import { MIN_REGISTRATION_PASSWORD } from '../lib/passwordSecurity';
 import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
@@ -326,7 +327,8 @@ export default function Login() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   required
-                  minLength={6}
+                  autoComplete={isRegistering ? 'new-password' : 'current-password'}
+                  minLength={isRegistering ? MIN_REGISTRATION_PASSWORD : undefined}
                   placeholder="••••••••"
                   className="w-full rounded-xl border border-line bg-ink pl-10 pr-11 py-3 text-sm text-cream placeholder:text-husk/60 transition-all duration-200 focus:border-honey/70 focus:shadow-[0_0_0_3px_rgba(255,169,10,.12)]"
                 />

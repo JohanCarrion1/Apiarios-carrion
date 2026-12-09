@@ -1,3 +1,4 @@
+import FotoDeApiario from './FotoDeApiario';
 import { ASISTENTE_NOMBRE } from '../utils/asistente';
 import {
   useEffect,
@@ -1255,7 +1256,7 @@ export default function AsistenteIA({
                                   activa ? 'border-honey' : 'border-transparent hover:border-honey/50'
                                 }`}
                               >
-                                <img
+                                <FotoDeApiario
                                   src={foto.photoUrl}
                                   alt={`Inspección ${foto.unidadNombre}`}
                                   loading="lazy"
@@ -1385,7 +1386,7 @@ function Compositor({
         <div className="mx-auto mb-2.5 flex w-full max-w-3xl flex-wrap gap-2">
           {adjuntos.map((img, i) => (
             <div key={`${img.url}-${i}`} className="relative">
-              <img
+              <FotoDeApiario
                 src={img.url}
                 alt={`Adjunto ${i + 1}`}
                 className={`h-16 w-16 rounded-lg border border-line object-cover ${
@@ -1599,7 +1600,7 @@ function Burbuja({
               onClick={() => setExpandida(abierta ? null : mensaje.id)}
               className="overflow-hidden rounded-xl border border-line"
             >
-              <img src={url} alt={`Adjunto ${i + 1}`} className="h-24 w-24 object-cover" />
+              <FotoDeApiario src={url} alt={`Adjunto ${i + 1}`} className="h-24 w-24 object-cover" />
             </button>
           ))}
         </div>
@@ -1651,7 +1652,7 @@ function Burbuja({
       {abierta && mensaje.imagenes && mensaje.imagenes.length > 0 && (
         <div className="mt-1 flex flex-wrap gap-2">
           {mensaje.imagenes.map((url, i) => (
-            <img
+            <FotoDeApiario
               key={`z-${url}-${i}`}
               src={url}
               alt={`Adjunto ampliado ${i + 1}`}

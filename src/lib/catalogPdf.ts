@@ -1,3 +1,4 @@
+import { productImageSrc } from './fotos';
 
 
 import { jsPDF } from 'jspdf';
@@ -1193,7 +1194,7 @@ export async function buildCatalogDoc(
   const thumbs = new Map<string, string | null>();
   for (const pg of paginas) {
     for (const p of pg.productos) {
-      if (!thumbs.has(p.id)) thumbs.set(p.id, await rasterize(p.imageUrl, thumbPx));
+      if (!thumbs.has(p.id)) thumbs.set(p.id, await rasterize(productImageSrc(p.imageUrl), thumbPx));
     }
   }
 

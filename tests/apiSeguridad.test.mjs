@@ -21,7 +21,7 @@ before(() => {
     if (url.endsWith('/auth/v1/user')) return json(usuario);
     if (url.includes('collection=eq.pedidos')) return json([{ data: pedido }]);
     if (url.endsWith('/rpc/srv_consumir_cupo')) return json(cupo);
-    if (url.includes('/storage/v1/object/authenticated/comprobantes/')) return new Response(null, { status: 404 });
+    if (/\/storage\/v1\/object\/authenticated\/(?:comprobantes|fotos)\//.test(url)) return new Response(null, { status: 404 });
     if (url.endsWith('/rpc/srv_pedido_verificacion')) return json({ resultado: 'guardado' });
     if (url.startsWith('https://generativelanguage.googleapis.com/')) return json({ candidates: [] });
     throw new Error('Llamada inesperada');
@@ -70,6 +70,8 @@ test('asistente reenvía solo los campos y límites admitidos', async () => {
   assert.equal(envio.generationConfig.maxOutputTokens, 4096);
   assert.equal(envio.generationConfig.candidateCount, undefined);
   assert.equal(envio.tools, undefined);
+  const rpc = llamadas.find((l) => l.url.endsWith('/rpc/srv_consumir_cupo'));
+  assert.equal(rpc.init.headers.Authorization, 'Bearer prueba');
 });
 
 test('asistente valida el historial antes de gastar cupo', async () => {
@@ -105,4 +107,18 @@ test('Yape descarga el comprobante privado con la sesión del comprador', async 
   const descarga = llamadas.find(({ url }) => url.includes('/storage/v1/'));
   assert.equal(descarga.init.headers.Authorization, 'Bearer prueba');
   assert.equal(descarga.init.redirect, 'error');
+});
+
+
+test('Yape usa la sesión del comprador también para comprobantes históricos', async () => {
+  process.env.SUPABASE_SERVER_SECRET = 'secret-test';
+  pedido = {
+    clienteUid: 'uid-a', estado: 'pendiente_pago', metodoPago: 'yape',
+    comprobantePago: { url: 'https://sb.test/storage/v1/object/public/fotos/uid-a/comprobantes/PED-42/2026-11-02/foto.jpg' },
+  };
+  const res = await llamar(verificarComprobante, { pedido: 'PED-42' });
+  assert.equal(res.code, 200);
+  const descarga = llamadas.find(({ url }) => url.includes('/storage/v1/'));
+  assert.match(descarga.url, /\/object\/authenticated\/fotos\//);
+  assert.equal(descarga.init.headers.Authorization, 'Bearer prueba');
 });

@@ -1,7 +1,7 @@
 
 
 import {
-  env, mpConfigurado, siteUrl, leerJson, bearerToken, uidDelToken, leerPedido, itemsDesdeCatalogo, crearPreferencia,
+  mpConfigurado, siteUrl, leerJson, bearerToken, uidDelToken, leerPedido, itemsDesdeCatalogo, crearPreferencia,
 } from './_mercadopago.js';
 
 export const config = { maxDuration: 30 };
@@ -10,14 +10,14 @@ export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
 
   if (req.method === 'GET') {
-    res.status(200).json({ configurado: mpConfigurado() && Boolean(env('MP_WEBHOOK_SECRET')) });
+    res.status(200).json({ configurado: mpConfigurado() });
     return;
   }
   if (req.method !== 'POST') {
     res.status(405).json({ error: 'Method not allowed' });
     return;
   }
-  if (!mpConfigurado() || !env('MP_WEBHOOK_SECRET')) {
+  if (!mpConfigurado()) {
     res.status(503).json({ error: 'no_configurado', mensaje: 'Mercado Pago aún no está activo en esta tienda.' });
     return;
   }

@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import {
   uploadImage,
   getOptimizedImageUrl,
-  normalizeProductImageUrl,
+  productImageSrc,
   MAX_FOTO_MB,
   CARPETA_PRODUCTOS,
 } from '../lib/fotos';
@@ -88,7 +88,7 @@ export default function ProductImageUploader({
     }
   };
 
-  const displayed = preview ?? (value ? normalizeProductImageUrl(value) : '');
+  const displayed = preview ?? (value ? productImageSrc(value) : '');
   const showPlaceholder = !displayed || (cargaFallida && !preview);
 
   return (

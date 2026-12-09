@@ -1,3 +1,4 @@
+import FotoDeApiario from './FotoDeApiario';
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { uploadImage, getOptimizedImageUrl, MAX_FOTO_MB } from '../lib/fotos';
@@ -186,7 +187,7 @@ const InspectionPhotoUploader = forwardRef<
               animate={{ opacity: 1, scale: 1 }}
               className="group relative aspect-square overflow-hidden rounded-lg"
             >
-              <img src={getOptimizedImageUrl(url)} alt="Foto subida" loading="lazy" decoding="async" className="h-full w-full object-contain bg-black/40" />
+              <FotoDeApiario src={getOptimizedImageUrl(url)} alt="Foto subida" loading="lazy" decoding="async" className="h-full w-full object-contain bg-black/40" />
               <button
                 type="button"
                 onClick={() => removeUploaded(url)}

@@ -9,6 +9,8 @@ process.env.VITE_SUPABASE_URL = 'https://sb.test';
 process.env.VITE_SUPABASE_PUBLISHABLE_KEY = 'pk';
 process.env.SITE_URL = 'https://tienda.test';
 process.env.MP_WEBHOOK_SECRET = 'abc';
+process.env.SUPABASE_SERVER_SECRET = 's3';
+process.env.SUPABASE_MP_SECRET_KEY = 'sb_secret_fixture';
 
 const M = await import('../api/_mercadopago.js');
 const crear = (await import('../api/mp-crear-preferencia.js')).default;
@@ -155,13 +157,17 @@ test('sin clave de firma, el webhook y el checkout no consultan proveedores', as
   }
 });
 
-test('webhook: sin secreto del servidor no rompe y responde 200', async () => {
-  delete process.env.SUPABASE_SERVER_SECRET;
-  instalarFetch({ pago: pagoBase });
-  const res = resFalsa();
-  await webhook(notificacion(), res);
-  assert.equal(res.code, 200);
-  assert.equal(res.body.persistido, false);
+test('webhook: exige credencial exclusiva de servidor para habilitar Mercado Pago', async () => {
+  delete process.env.SUPABASE_MP_SECRET_KEY;
+  try {
+    const llamadas = instalarFetch({ pago: pagoBase });
+    const res = resFalsa();
+    await webhook(notificacion(), res);
+    assert.equal(res.code, 503);
+    assert.deepEqual(llamadas, []);
+  } finally {
+    process.env.SUPABASE_MP_SECRET_KEY = 'sb_secret_fixture';
+  }
 });
 
 test('webhook: ignora notificaciones que no son de pago y firmas falsas', async () => {
@@ -187,7 +193,8 @@ test('webhook: con secreto confirma el pago por la función de Supabase', async 
   assert.equal(cuerpo.p_numero, 'PED-001');
   assert.equal(cuerpo.p_monto, 50);
   assert.equal(cuerpo.p_secret, 's3');
-  delete process.env.SUPABASE_SERVER_SECRET;
+  assert.equal(rpc.init.headers.apikey, 'sb_secret_fixture');
+  assert.equal(rpc.init.headers.Authorization, undefined);
 });
 
 test('webhook: no registra pagos de otra moneda', async () => {

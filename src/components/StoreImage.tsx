@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { normalizeProductImageUrl } from '../lib/fotos';
+import { productImageSrc } from '../lib/fotos';
 
 interface StoreImageProps {
   src: string;
@@ -11,7 +11,7 @@ interface StoreImageProps {
 
 export default function StoreImage({ src, alt, emoji, className = '', imgClassName = '' }: StoreImageProps) {
   const [failed, setFailed] = useState(false);
-  const optimized = normalizeProductImageUrl(src);
+  const optimized = productImageSrc(src);
   const showImage = Boolean(optimized) && !failed;
 
   useEffect(() => {

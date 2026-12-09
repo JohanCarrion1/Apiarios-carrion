@@ -1,3 +1,4 @@
+import { descargarFotoSupabase, rutaFotoSupabase } from '../lib/fotosSupabase';
 import { ASISTENTE_NOMBRE } from '../utils/asistente';
 import type { Hive, Inspection } from '../types/hive';
 import type { Fecundador } from '../types/fecundador';
@@ -498,9 +499,15 @@ async function urlAInlineData(
   url: string,
   signal: AbortSignal
 ): Promise<{ mime_type: string; data: string }> {
-  const res = await fetch(aligerarUrlCloudinary(url), { signal });
-  if (!res.ok) throw new Error(AI_CONNECTION_ERROR);
-  const blob = await res.blob();
+  const ruta = rutaFotoSupabase(url);
+  let blob: Blob;
+  if (ruta) {
+    blob = await descargarFotoSupabase(ruta, signal);
+  } else {
+    const res = await fetch(aligerarUrlCloudinary(url), { signal });
+    if (!res.ok) throw new Error(AI_CONNECTION_ERROR);
+    blob = await res.blob();
+  }
   const base64 = await new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result).split(',')[1] ?? '');
@@ -517,7 +524,7 @@ async function imagenAPart(
 ): Promise<GeminiPart> {
   const dataUrl = img.url.match(/^data:([^;,]+);base64,(.*)$/s);
   if (dataUrl) return { inline_data: { mime_type: dataUrl[1], data: dataUrl[2] } };
-  if (!remotasInline) {
+  if (!remotasInline && !rutaFotoSupabase(img.url)) {
     return { file_data: { mime_type: mimeDeUrl(img.url), file_uri: img.url } };
   }
   return { inline_data: await urlAInlineData(img.url, signal) };

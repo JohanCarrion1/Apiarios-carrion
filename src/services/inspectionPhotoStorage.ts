@@ -1,6 +1,6 @@
 import { auth } from '../lib/authSupabaseShim';
 import { CARPETA_INSPECCIONES, carpetaFoto } from '../lib/fotos';
-import { prepararFotoSupabase, subirFotoPreparada, type FotoPreparada } from '../lib/fotosSupabase';
+import { descargarFotoSupabase, prepararFotoSupabase, rutaFotoSupabase, subirFotoPreparada, type FotoPreparada } from '../lib/fotosSupabase';
 
 const PREFIJO = 'foto-inspeccion:';
 const ALMACEN = 'fotos';
@@ -71,8 +71,10 @@ export async function leerAdjuntoInspeccion(id: string, uid: string): Promise<Bl
 
 export async function resolverFotosParaAnalisis(fotos: string[], uid: string): Promise<string[]> {
   return Promise.all(fotos.slice(-4).map(async (id) => {
-    if (!esFotoLocalInspeccion(id)) return id;
-    const blob = await leerAdjuntoInspeccion(id, uid);
+    const ruta = rutaFotoSupabase(id);
+    const blob = ruta ? await descargarFotoSupabase(ruta, AbortSignal.timeout(12000))
+      : esFotoLocalInspeccion(id) ? await leerAdjuntoInspeccion(id, uid) : null;
+    if (!ruta && !esFotoLocalInspeccion(id)) return id;
     if (!blob) return '';
     return new Promise<string>((resolve, reject) => {
       const lector = new FileReader();

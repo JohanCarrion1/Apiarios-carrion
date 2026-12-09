@@ -21,7 +21,7 @@ export const YAPE_QR_IMAGE = '/yape-qr.png';
 
 const BUCKET_COMPROBANTES = 'comprobantes';
 const prefijoPrivado = `/storage/v1/object/authenticated/${BUCKET_COMPROBANTES}/`;
-const prefijoPublico = '/storage/v1/object/public/fotos/';
+const prefijoAnterior = '/storage/v1/object/public/fotos/';
 const extensionesImagen = new Map([['image/jpeg', 'jpg'], ['image/png', 'png'], ['image/webp', 'webp']]);
 const urlSupabase = () => new URL(import.meta.env.VITE_SUPABASE_URL as string).origin;
 
@@ -91,10 +91,10 @@ export async function abrirComprobante(pedido: Pedido): Promise<Blob> {
     return data;
   }
 
-  const publico = `${prefijoPublico}${pedido.clienteUid}/comprobantes/`;
-  if (url.pathname.startsWith(publico) && /^PED-\d+\/\d{4}-\d{2}-\d{2}\/[a-z0-9-]+\.(?:jpg|webp)$/i.test(url.pathname.slice(publico.length))) {
-    const res = await fetch(url, { redirect: 'error', signal: AbortSignal.timeout(12000) });
-    if (res.ok) return res.blob();
+  const anterior = `${prefijoAnterior}${pedido.clienteUid}/comprobantes/`;
+  if (url.pathname.startsWith(anterior) && /^PED-\d+\/\d{4}-\d{2}-\d{2}\/[a-z0-9-]+\.(?:jpg|webp)$/i.test(url.pathname.slice(anterior.length))) {
+    const { data, error } = await supabase.storage.from('fotos').download(url.pathname.slice(prefijoAnterior.length), {}, { cache: 'no-store' });
+    if (!error) return data;
   }
   throw new Error('Comprobante no disponible.');
 }
