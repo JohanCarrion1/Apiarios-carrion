@@ -6,11 +6,11 @@
     "dev": "vite",
     "build": "vite build",
     "typecheck": "tsc --noEmit",
+    "test": "node --test tests/*.test.mjs",
     "test:scroll": "node --test tests/scrollLock.test.mjs",
     "test:motion": "node --test tests/motionSection.test.mjs",
     "test:sync": "node --test tests/syncAndAssistant.test.mjs",
     "test:finanzas": "node --test tests/finanzas.test.mjs",
-    "bootstrap:admins": "node scripts/bootstrap-admins.mjs",
     "test:qr": "node --test tests/qr.test.mjs",
     "test:mp": "node --test tests/mercadopago.test.mjs"
   },
