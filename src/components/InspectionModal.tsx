@@ -127,6 +127,8 @@ export default function InspectionModal({ open, hives, inspections = [], initial
   const [photos, setPhotos] = useState<string[]>([]);
   const [photosUploading, setPhotosUploading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [errorGuardado, setErrorGuardado] = useState('');
+  const guardandoRef = useRef(false);
   const photoUploaderRef = useRef<InspectionPhotoUploaderHandle>(null);
   const [orphanColony, setOrphanColony] = useState(false);
   const [framesMounted, setFramesMounted] = useState(0);
@@ -188,13 +190,14 @@ export default function InspectionModal({ open, hives, inspections = [], initial
       aplicarBase(initialHive);
       setNote('');
       setPhotos([]);
+      setErrorGuardado('');
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, initialHive]);
 
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && !guardandoRef.current && onClose();
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [open, onClose]);
@@ -237,17 +240,12 @@ export default function InspectionModal({ open, hives, inspections = [], initial
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (submitting) return;
+    if (guardandoRef.current || !elementoSeleccionado) return;
+    guardandoRef.current = true;
     setSubmitting(true);
+    setErrorGuardado('');
     try {
-      let uploadedPhotos = photos;
-      const uploader = photoUploaderRef.current;
-      if (uploader?.hasPending()) {
-        const res = await uploader.uploadPending();
-        if (!res) return;
-        uploadedPhotos = res;
-      }
-
+      const adjuntos = await photoUploaderRef.current?.guardarPendientes() ?? photos;
       onSubmit({
         hiveId,
         queenSeen,
@@ -256,7 +254,7 @@ export default function InspectionModal({ open, hives, inspections = [], initial
         varroa,
         calm,
         note: note.trim() || 'Sin observaciones.',
-        photos: uploadedPhotos,
+        photos: adjuntos,
         orphanColony,
         framesMounted,
         framesWorked,
@@ -266,15 +264,12 @@ export default function InspectionModal({ open, hives, inspections = [], initial
         honeyArc,
       });
     } catch (err) {
-      console.error('[INSPECTION] No se pudo registrar la inspección:', err);
+      setErrorGuardado(err instanceof Error ? err.message : 'No se pudo guardar la inspección en este dispositivo.');
     } finally {
+      guardandoRef.current = false;
       setSubmitting(false);
     }
   };
-
-  useEffect(() => {
-    console.log('📸 [INSPECTION] Estado de fotos actualizado:', photos.length, 'fotos');
-  }, [photos]);
 
   return (
     <Portal>
@@ -286,10 +281,10 @@ export default function InspectionModal({ open, hives, inspections = [], initial
             initial="hidden"
             animate="visible"
             exit="exit"
-            className="fixed inset-0 z-[70] bg-ink/95 touch-none"
+            className="fixed inset-0 z-[80] bg-ink/95 touch-none"
             onClick={() => { if (!submitting && !photosUploading) onClose(); }}
           />
-          <div className="fixed inset-0 z-[70] flex items-center justify-center p-4">
+          <div className="fixed inset-0 z-[80] flex items-center justify-center p-4">
             <motion.div
               variants={modalVariants}
               initial="hidden"
@@ -316,6 +311,8 @@ export default function InspectionModal({ open, hives, inspections = [], initial
               </div>
 
               <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
+                {errorGuardado && <p role="alert" className="px-4 py-2 text-sm text-coral">{errorGuardado}</p>}
+
                 <div className="flex-1 space-y-6 overflow-y-auto px-6 py-6 sm:px-8">
                 {baseFecha && (
                   <p className="rounded-lg border border-honey/30 bg-honey/10 px-3 py-2 text-xs text-honey">
@@ -498,6 +495,7 @@ export default function InspectionModal({ open, hives, inspections = [], initial
                 <div className="border-t border-line pt-6">
                   <InspectionPhotoUploader
                     ref={photoUploaderRef}
+                    guardarConInspeccion
                     unidad={elementoSeleccionado?.code}
                     value={photos}
                     onChange={setPhotos}
@@ -514,7 +512,7 @@ export default function InspectionModal({ open, hives, inspections = [], initial
                     whileHover={{ scale: 1.02 }}
                     whileTap={{ scale: 0.98 }}
                   >
-                    {photosUploading || submitting ? 'Subiendo fotos…' : 'Guardar en el cuaderno'}
+                    {photosUploading || submitting ? 'Guardando en el dispositivo…' : 'Guardar en el cuaderno'}
                   </motion.button>
                 </div>
               </form>

@@ -78,8 +78,12 @@ async function codificar(fuente: Fuente, ladoMax: number, calidad: number, prefe
 const idUnico = (): string =>
   (typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`);
 
-export async function subirFotoSupabase(original: Blob, carpeta: string, dueno: string, nombre: string = idUnico()): Promise<string> {
-  if (!supabase) throw new Error('Supabase no está configurado.');
+export interface FotoPreparada {
+  principal: { blob: Blob; ext: 'webp' | 'jpg' };
+  miniatura: { blob: Blob; ext: 'webp' | 'jpg' };
+}
+
+export async function prepararFotoSupabase(original: Blob): Promise<FotoPreparada> {
   let principal: { blob: Blob; ext: 'webp' | 'jpg' };
   let miniatura: { blob: Blob; ext: 'webp' | 'jpg' };
   try {
@@ -98,6 +102,16 @@ export async function subirFotoSupabase(original: Blob, carpeta: string, dueno: 
     principal = { blob: original, ext };
     miniatura = { blob: original, ext };
   }
+  return { principal, miniatura };
+}
+
+export async function subirFotoPreparada(
+  { principal, miniatura }: FotoPreparada,
+  carpeta: string,
+  dueno: string,
+  nombre = idUnico(),
+): Promise<string> {
+  if (!supabase) throw new Error('Supabase no está configurado.');
   const ruta = `${dueno}/${carpeta}/${nombre}.${principal.ext}`;
   const tipo = principal.ext === 'webp' ? 'image/webp' : 'image/jpeg';
   const opts = { contentType: tipo, upsert: true, cacheControl: '31536000' };
@@ -106,4 +120,9 @@ export async function subirFotoSupabase(original: Blob, carpeta: string, dueno: 
   const b = await supabase.storage.from(BUCKET_FOTOS).upload(ruta.replace(/\.(jpg|webp)$/, '-thumb.$1'), miniatura.blob, opts);
   if (b.error) throw new Error(`No se pudo subir la miniatura: ${b.error.message}`);
   return supabase.storage.from(BUCKET_FOTOS).getPublicUrl(ruta).data.publicUrl;
+}
+
+
+export async function subirFotoSupabase(original: Blob, carpeta: string, dueno: string, nombre?: string): Promise<string> {
+  return subirFotoPreparada(await prepararFotoSupabase(original), carpeta, dueno, nombre);
 }

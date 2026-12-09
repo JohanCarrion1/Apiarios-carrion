@@ -1,24 +1,29 @@
 import { randomBytes } from 'node:crypto';
+import { siteUrl } from './_mercadopago.js';
 
 const CLIENT_ID_POR_DEFECTO = '859382943349-22l0rjpgihclib30nq66eikqfrdmksuj.apps.googleusercontent.com';
 
 const clientId = () => process.env.GOOGLE_CLIENT_ID || CLIENT_ID_POR_DEFECTO;
 const secreto = () => process.env.GOOGLE_CLIENT_SECRET || '';
-const origen = (req) => `https://${req.headers['x-forwarded-host'] || req.headers.host}`;
 const cookie = (valor, edad) => `g_state=${valor}; Path=/api/google-auth; HttpOnly; Secure; SameSite=Lax; Max-Age=${edad}`;
 const leerCookie = (req) => /(?:^|;\s*)g_state=([^;]+)/.exec(req.headers.cookie || '')?.[1] || '';
 
 export default async function handler(req, res) {
   if (req.method !== 'GET') { res.status(405).json({ error: 'Method not allowed' }); return; }
   const q = req.query || {};
-  const base = origen(req);
+  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('Referrer-Policy', 'no-referrer');
+  const base = siteUrl();
+  if (!base) { res.status(503).json({ error: 'SITE_URL inválida' }); return; }
   const redirectUri = `${base}/api/google-auth`;
+  const enDominio = req.headers.host?.toLowerCase() === new URL(base).host;
 
   if (q.paso === 'estado') {
-    res.setHeader('Cache-Control', 'no-store');
-    res.status(200).json({ ok: Boolean(secreto()) });
+    res.status(200).json({ ok: enDominio && Boolean(secreto()) });
     return;
   }
+
+  if (!enDominio) { res.redirect(302, '/#google_error=solicitud'); return; }
 
   if (q.paso === 'inicio') {
     if (!secreto()) { res.redirect(302, '/#google_error=sin_configurar'); return; }
@@ -48,6 +53,7 @@ export default async function handler(req, res) {
   try {
     const r = await fetch('https://oauth2.googleapis.com/token', {
       method: 'POST',
+      signal: AbortSignal.timeout(10000),
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: new URLSearchParams({
         code: String(q.code),

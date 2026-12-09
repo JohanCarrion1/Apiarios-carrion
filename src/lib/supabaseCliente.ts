@@ -4,6 +4,7 @@ const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
 
 export const supabaseConfigurado = Boolean(url && key);
+export const claveSesionSupabase = url ? `sb-${new URL(url).hostname.split('.')[0]}-auth-token` : '';
 
 const fetchConRespaldo: typeof fetch = async (entrada, init) => {
   try {
@@ -19,7 +20,7 @@ const fetchConRespaldo: typeof fetch = async (entrada, init) => {
 
 export const supabase: SupabaseClient | null = supabaseConfigurado
   ? createClient(url as string, key as string, {
-      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'pkce' },
+      auth: { storageKey: claveSesionSupabase, persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'pkce' },
       global: { fetch: fetchConRespaldo },
     })
   : null;

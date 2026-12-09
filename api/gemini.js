@@ -1,4 +1,4 @@
-import { datosDelToken, rpcServidor, env } from './_mercadopago.js';
+import { bearerToken, datosDelToken, rpcServidor, env } from './_mercadopago.js';
 
 const MODELOS = ['gemini-3.6-flash', 'gemini-3.8-flash', 'gemini-3.5-flash-lite'];
 
@@ -84,16 +84,15 @@ export async function llamarOpenAICompatible(prov, body, modeloElegido, limiteMs
     });
     const data = await r.json().catch(() => ({}));
     if (!r.ok) {
-      const msg = typeof data?.error === 'string' ? data.error : data?.error?.message;
-      console.error('[IA] ' + prov.envKey + ' respondio ' + r.status + ':', msg);
-      return { status: r.status, data: { error: msg || 'Error del proveedor de IA.' } };
+      console.error('[IA] ' + prov.envKey + ' respondió HTTP ' + r.status);
+      return { status: r.status, data: { error: 'El proveedor de IA no pudo responder.' } };
     }
     const crudo = data?.choices?.[0]?.message?.content;
     const texto = Array.isArray(crudo)
       ? crudo.map((p) => (typeof p === 'string' ? p : p?.text || '')).join('')
       : String(crudo || '');
     if (!texto) {
-      console.error('[IA] ' + prov.envKey + ' respondio 200 sin texto:', JSON.stringify(data).slice(0, 300));
+      console.error('[IA] ' + prov.envKey + ' respondió sin texto.');
       return {
         status: 502,
         data: { error: 'La IA devolvio una respuesta vacia. Reintenta o prueba otra IA.' },
@@ -149,10 +148,10 @@ const MAX_BYTES = 8 * 1024 * 1024;
 async function consumirCupo(uid) {
   try {
     const r = await rpcServidor('srv_consumir_cupo', { p_uid: uid, p_max_min: MAX_POR_MINUTO, p_max_dia: MAX_POR_DIA });
-    return r.configurado ? r.valor === true : true;
+    return r.configurado && typeof r.valor === 'boolean' ? r.valor : null;
   } catch (e) {
     console.error('[IA] No se pudo comprobar el cupo:', e?.message);
-    return true;
+    return null;
   }
 }
 
@@ -175,7 +174,8 @@ const sinPensar = (body) => {
   }
 };
 
-export async function llamarGemini(keys, body) {
+export async function llamarGemini(keys, body, limiteMs = 30000) {
+  const signal = AbortSignal.timeout(limiteMs);
   let ultimo = { status: 502, data: { error: 'Error de conexión con Gemini.' } };
   for (const key of keys) {
     for (const modelo of MODELOS) {
@@ -186,6 +186,7 @@ export async function llamarGemini(keys, body) {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: cuerpo,
+            signal,
           });
           const data = await r.json().catch(() => ({}));
           ultimo = { status: r.status, data };
@@ -196,6 +197,7 @@ export async function llamarGemini(keys, body) {
           if (r.status === 404) break;
           if (!convieneRotar(r.status, data)) return ultimo;
         } catch (e) {
+          if (signal.aborted) return { status: 504, data: { error: 'Gemini tardó demasiado.' } };
           console.error('[GEMINI] sin respuesta:', e?.message);
           ultimo = { status: 502, data: { error: 'Gemini no respondio. Reintenta o prueba otra IA.' } };
         }
@@ -216,12 +218,6 @@ const textoDe = (data) =>
 
 const hayImagenes = (body) =>
   (body.contents || []).some((c) => (c.parts || []).some((p) => p.inline_data || p.file_data));
-
-const conLimite = (promesa, ms, mensaje) =>
-  Promise.race([
-    promesa,
-    new Promise((resolve) => setTimeout(() => resolve({ status: 504, data: { error: mensaje } }), ms)),
-  ]);
 
 const respuestaGemini = (texto) => ({
   status: 200,
@@ -270,7 +266,7 @@ export async function consultarEquipo(body, keys) {
   if (keys.length > 0) {
     candidatos.push({
       id: 'gemini',
-      run: () => conLimite(llamarGemini(keys, JSON.stringify(body)), EQUIPO_ESPERA_MS, 'Gemini tardó demasiado.'),
+      run: () => llamarGemini(keys, JSON.stringify(body), EQUIPO_ESPERA_MS),
     });
   }
   for (const [id, prov] of Object.entries(PROVEEDORES)) {
@@ -321,7 +317,7 @@ export async function consultarEquipo(body, keys) {
   const cuerpoUnion = armarUnion(body, borradores);
   let union = null;
   if (keys.length > 0) {
-    union = await conLimite(llamarGemini(keys, JSON.stringify(cuerpoUnion)), EQUIPO_UNION_MS, 'Gemini tardó demasiado.');
+    union = await llamarGemini(keys, JSON.stringify(cuerpoUnion), EQUIPO_UNION_MS);
   } else {
     const prov = PROVEEDORES.mimo && process.env[PROVEEDORES.mimo.envKey]
       ? PROVEEDORES.mimo
@@ -333,6 +329,68 @@ export async function consultarEquipo(body, keys) {
   console.error('[EQUIPO] No se pudo unir; se devuelve el mejor borrador.');
   const mejor = borradores.find((b) => b.id === 'gemini') || borradores[0];
   return respuestaGemini(mejor.texto);
+}
+
+const MIMES_IMAGEN = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/heic', 'image/heif', 'image/bmp']);
+
+function urlFotoPermitida(valor) {
+  if (typeof valor !== 'string' || valor.length > 2048 || /%2f|%5c|\\/i.test(valor)) return false;
+  try {
+    const url = new URL(valor);
+    if (url.protocol !== 'https:' || url.username || url.password || url.hash) return false;
+    if (url.origin === 'https://res.cloudinary.com') return /^\/[^/]+\/image\/upload\/.+/.test(url.pathname);
+    const base = env('VITE_SUPABASE_URL') || env('SUPABASE_URL');
+    return Boolean(base) && url.origin === new URL(base).origin &&
+      /^\/storage\/v1\/object\/public\/fotos\/.+/.test(url.pathname);
+  } catch {
+    return false;
+  }
+}
+
+function normalizarPeticion(entrada) {
+  if (!Array.isArray(entrada?.contents) || !entrada.contents.length || entrada.contents.length > MAX_TURNOS) return null;
+  const contents = [];
+  for (const turno of entrada.contents) {
+    if (!['user', 'model'].includes(turno?.role) || !Array.isArray(turno.parts) ||
+        !turno.parts.length || turno.parts.length > 30) return null;
+    const parts = [];
+    for (const parte of turno.parts) {
+      if (typeof parte?.text === 'string') {
+        parts.push({ text: parte.text });
+      } else if (MIMES_IMAGEN.has(parte?.inline_data?.mime_type) &&
+          typeof parte.inline_data.data === 'string' && /^[A-Za-z0-9+/]+={0,2}$/.test(parte.inline_data.data)) {
+        parts.push({ inline_data: { mime_type: parte.inline_data.mime_type, data: parte.inline_data.data } });
+      } else if (MIMES_IMAGEN.has(parte?.file_data?.mime_type) && urlFotoPermitida(parte.file_data.file_uri)) {
+        parts.push({ file_data: { mime_type: parte.file_data.mime_type, file_uri: parte.file_data.file_uri } });
+      } else {
+        return null;
+      }
+    }
+    contents.push({ role: turno.role, parts });
+  }
+
+  const sistema = entrada.systemInstruction?.parts;
+  if (sistema !== undefined && (!Array.isArray(sistema) || sistema.length > 10 ||
+      !sistema.every((p) => typeof p?.text === 'string'))) return null;
+  const opciones = entrada.generationConfig;
+  const temperatura = opciones?.temperature;
+  const maxTokens = opciones?.maxOutputTokens;
+  return {
+    contents,
+    ...(sistema ? { systemInstruction: { parts: sistema.map(({ text }) => ({ text })) } } : {}),
+    generationConfig: {
+      temperature: Number.isFinite(temperatura) ? Math.max(0, Math.min(2, temperatura)) : 0.7,
+      maxOutputTokens: Number.isInteger(maxTokens) ? Math.max(1, Math.min(4096, maxTokens)) : 4096,
+      ...(opciones?.responseMimeType === 'application/json' ? { responseMimeType: 'application/json' } : {}),
+      thinkingConfig: { thinkingBudget: 0 },
+    },
+  };
+}
+
+function responderProveedor(res, status, data) {
+  if (status < 400) return res.status(status).json(data);
+  return res.status(status === 429 ? 429 : status === 504 ? 504 : 502)
+    .json({ error: 'El proveedor de IA no pudo responder. Intenta de nuevo más tarde.' });
 }
 
 export default async function handler(req, res) {
@@ -349,39 +407,39 @@ export default async function handler(req, res) {
     return;
   }
 
-  const idToken = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
-  const sesion = await datosDelToken(idToken);
-  const uid = sesion?.uid;
-  if (!uid) {
+  const sesion = await datosDelToken(bearerToken(req));
+  if (!sesion) {
     res.status(401).json({ error: 'sin_sesion', mensaje: 'Inicia sesión para usar el asistente.' });
     return;
   }
 
-  let body = req.body;
-  if (typeof body === 'string') {
-    try { body = JSON.parse(body); } catch { body = null; }
-  }
-  if (!body || !Array.isArray(body.contents) || body.contents.length === 0) {
-    res.status(400).json({ error: "Falta el campo 'contents'." });
-    return;
-  }
-  if (body.contents.length > MAX_TURNOS) {
-    res.status(400).json({ error: 'Historial demasiado largo. Empieza una conversación nueva.' });
+  const crudo = typeof req.body === 'string' ? req.body : JSON.stringify(req.body ?? null);
+  if (Buffer.byteLength(crudo) > MAX_BYTES) {
+    res.status(413).json({ error: 'El mensaje es demasiado grande.' });
     return;
   }
 
-  const PROVEEDORES_VALIDOS = ['equipo', 'nemotron-ultra', 'nemotron-vl', 'nemotron-lightning', 'mimo'];
-  const proveedor = PROVEEDORES_VALIDOS.includes(body.proveedor) ? body.proveedor : 'gemini';
-  delete body.proveedor;
-  delete body.modelo;
-  delete body.alternos;
-
-  let puedeUsar = true;
+  let entrada;
   try {
-    const admin = sesion.verificado && (await esAdministrador(sesion.email));
-    puedeUsar = admin ? true : await consumirCupo(uid);
-  } catch (e) {
-    console.error('[GEMINI] Error al comprobar el cupo:', e?.message);
+    entrada = JSON.parse(crudo);
+  } catch {
+    res.status(400).json({ error: 'La solicitud debe ser JSON.' });
+    return;
+  }
+  const body = normalizarPeticion(entrada);
+  if (!body) {
+    res.status(400).json({ error: 'Mensaje, historial o imágenes no válidos.' });
+    return;
+  }
+
+  const proveedor = entrada.proveedor === 'equipo' || Object.hasOwn(PROVEEDORES, entrada.proveedor)
+    ? entrada.proveedor : 'gemini';
+
+  const admin = sesion.verificado && (await esAdministrador(sesion.email));
+  const puedeUsar = admin ? true : await consumirCupo(sesion.uid);
+  if (puedeUsar === null) {
+    res.status(503).json({ error: 'cupo_no_disponible', mensaje: 'El asistente no está disponible en este momento.' });
+    return;
   }
   if (!puedeUsar) {
     res.status(429).json({
@@ -393,13 +451,13 @@ export default async function handler(req, res) {
 
   if (proveedor === 'equipo') {
     const { status, data } = await consultarEquipo(body, listaDeClaves());
-    res.status(status).json(data);
+    responderProveedor(res, status, data);
     return;
   }
 
   if (proveedor !== 'gemini') {
-    const { status, data } = await llamarOpenAICompatible(PROVEEDORES[proveedor], body, '');
-    res.status(status).json(data);
+    const { status, data } = await llamarOpenAICompatible(PROVEEDORES[proveedor], body, '', 30000);
+    responderProveedor(res, status, data);
     return;
   }
 
@@ -410,5 +468,5 @@ export default async function handler(req, res) {
   }
 
   const { status, data } = await llamarGemini(keys, JSON.stringify(body));
-  res.status(status).json(data);
+  responderProveedor(res, status, data);
 }

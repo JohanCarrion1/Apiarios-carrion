@@ -8,6 +8,7 @@ process.env.MP_ACCESS_TOKEN = 'TEST-123';
 process.env.VITE_SUPABASE_URL = 'https://sb.test';
 process.env.VITE_SUPABASE_PUBLISHABLE_KEY = 'pk';
 process.env.SITE_URL = 'https://tienda.test';
+process.env.MP_WEBHOOK_SECRET = 'abc';
 
 const M = await import('../api/_mercadopago.js');
 const crear = (await import('../api/mp-crear-preferencia.js')).default;
@@ -66,7 +67,7 @@ test('firmaValida acepta la firma correcta y rechaza la manipulada', () => {
   assert.equal(M.firmaValida({ ...ok, signature: `ts=${ts},v1=${'0'.repeat(64)}` }), false);
   assert.equal(M.firmaValida({ ...ok, dataId: 'otro' }), false);
   assert.equal(M.firmaValida({ ...ok, signature: undefined }), false);
-  assert.equal(M.firmaValida({ ...ok, secret: '' }), true, 'sin clave configurada no se exige firma');
+  assert.equal(M.firmaValida({ ...ok, secret: '' }), false);
 });
 
 test('GET informa si Mercado Pago está configurado', async () => {
@@ -125,11 +126,40 @@ test('rechaza productos por consultar, inactivos o con cantidad inválida', asyn
   await assert.rejects(M.itemsDesdeCatalogo([{ id: 'x', cantidad: 0 }]), /Cantidad/);
 });
 
+function notificacion(id = '99') {
+  const ts = '1700000000';
+  const requestId = 'mp-req';
+  const v1 = crypto.createHmac('sha256', process.env.MP_WEBHOOK_SECRET)
+    .update(`id:${id};request-id:${requestId};ts:${ts};`).digest('hex');
+  return req({
+    headers: { 'x-request-id': requestId, 'x-signature': `ts=${ts},v1=${v1}` },
+    query: { 'data.id': id, type: 'payment' },
+  });
+}
+
+const pagoBase = { id: 99, status: 'approved', external_reference: 'PED-001', transaction_amount: 50, currency_id: 'PEN' };
+
+test('sin clave de firma, el webhook y el checkout no consultan proveedores', async () => {
+  delete process.env.MP_WEBHOOK_SECRET;
+  try {
+    const llamadas = instalarFetch();
+    const res = resFalsa();
+    await webhook(req(), res);
+    assert.equal(res.code, 503);
+    const checkout = resFalsa();
+    await crear(req(), checkout);
+    assert.equal(checkout.code, 503);
+    assert.deepEqual(llamadas, []);
+  } finally {
+    process.env.MP_WEBHOOK_SECRET = 'abc';
+  }
+});
+
 test('webhook: sin secreto del servidor no rompe y responde 200', async () => {
   delete process.env.SUPABASE_SERVER_SECRET;
-  instalarFetch({ pago: { id: 99, status: 'approved', external_reference: 'PED-001', transaction_amount: 50 } });
+  instalarFetch({ pago: pagoBase });
   const res = resFalsa();
-  await webhook({ method: 'POST', headers: {}, query: { 'data.id': '99', type: 'payment' }, body: {} }, res);
+  await webhook(notificacion(), res);
   assert.equal(res.code, 200);
   assert.equal(res.body.persistido, false);
 });
@@ -139,18 +169,16 @@ test('webhook: ignora notificaciones que no son de pago y firmas falsas', async 
   await webhook({ method: 'POST', headers: {}, query: { type: 'merchant_order', 'data.id': '1' }, body: {} }, res);
   assert.equal(res.body.ignorado, 'merchant_order');
 
-  process.env.MP_WEBHOOK_SECRET = 'abc';
   res = resFalsa();
   await webhook({ method: 'POST', headers: { 'x-signature': 'ts=1,v1=00' }, query: { type: 'payment', 'data.id': '5' }, body: {} }, res);
   assert.equal(res.code, 401);
-  delete process.env.MP_WEBHOOK_SECRET;
 });
 
 test('webhook: con secreto confirma el pago por la función de Supabase', async () => {
   process.env.SUPABASE_SERVER_SECRET = 's3';
-  const llamadas = instalarFetch({ pago: { id: 99, status: 'approved', external_reference: 'PED-001', transaction_amount: 50 } });
+  const llamadas = instalarFetch({ pago: pagoBase });
   const res = resFalsa();
-  await webhook({ method: 'POST', headers: {}, query: { 'data.id': '99', type: 'payment' }, body: {} }, res);
+  await webhook(notificacion(), res);
   assert.equal(res.code, 200);
   assert.equal(res.body.resultado, 'pagado');
   const rpc = llamadas.find((l) => l.url.includes('/rpc/srv_confirmar_pago'));
@@ -160,4 +188,24 @@ test('webhook: con secreto confirma el pago por la función de Supabase', async 
   assert.equal(cuerpo.p_monto, 50);
   assert.equal(cuerpo.p_secret, 's3');
   delete process.env.SUPABASE_SERVER_SECRET;
+});
+
+test('webhook: no registra pagos de otra moneda', async () => {
+  const llamadas = instalarFetch({ pago: { ...pagoBase, currency_id: 'USD' } });
+  const res = resFalsa();
+  await webhook(notificacion(), res);
+  assert.equal(res.body.ignorado, 'pago_invalido');
+  assert.equal(llamadas.some((l) => l.url.includes('/rest/v1/rpc/')), false);
+});
+
+test('la URL canónica no depende de los encabezados del visitante', () => {
+  const anterior = process.env.SITE_URL;
+  try {
+    delete process.env.SITE_URL;
+    assert.equal(M.siteUrl({ headers: { 'x-forwarded-host': 'externo.test' } }), 'https://apiarios-carrion.vercel.app');
+    process.env.SITE_URL = 'https://tienda.test/ruta';
+    assert.equal(M.siteUrl(), '');
+  } finally {
+    process.env.SITE_URL = anterior;
+  }
 });

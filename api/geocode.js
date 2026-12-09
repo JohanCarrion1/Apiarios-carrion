@@ -30,8 +30,10 @@ export default async function handler(req, res) {
     return;
   }
 
-  const lat = Number(req.query?.lat);
-  const lng = Number(req.query?.lng);
+  const latRaw = req.query?.lat;
+  const lngRaw = req.query?.lng;
+  const lat = typeof latRaw === 'string' && latRaw.trim() ? Number(latRaw) : NaN;
+  const lng = typeof lngRaw === 'string' && lngRaw.trim() ? Number(lngRaw) : NaN;
   if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
     res.status(400).json({ error: 'Faltan lat y lng numéricos válidos.' });
     return;
@@ -53,14 +55,13 @@ export default async function handler(req, res) {
   try {
     const r = await fetch(MAPBOX_REVERSE(lng, lat, token), {
       headers: { Accept: 'application/json' },
+      signal: AbortSignal.timeout(8000),
     });
     const data = await r.json().catch(() => ({}));
 
     if (!r.ok) {
-      const msg =
-        data?.message || data?.error || `Mapbox respondió ${r.status}`;
-      res.status(r.status >= 400 && r.status < 600 ? r.status : 502).json({
-        error: msg,
+      res.status(r.status === 429 ? 429 : 502).json({
+        error: 'Mapbox no pudo resolver la dirección.',
       });
       return;
     }

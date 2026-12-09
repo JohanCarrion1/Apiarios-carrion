@@ -38,6 +38,9 @@ const limpiarSegmento = (t: string): string =>
 const fechaLocal = (d: Date = new Date()): string =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
+export const carpetaFoto = (folder: string, unidad?: string): string =>
+  [limpiarSegmento(folder), limpiarSegmento(unidad ?? ''), fechaLocal()].filter(Boolean).join('/');
+
 export interface UploadOptions {
   unidad?: string;
 }
@@ -51,9 +54,7 @@ export async function uploadImage(
 
   const uid = auth?.currentUser?.uid;
   if (!uid) throw new Error('Inicia sesión para subir fotos.');
-  const u = opciones.unidad ? limpiarSegmento(opciones.unidad) : '';
-  const carpeta = [limpiarSegmento(folder), u, fechaLocal()].filter(Boolean).join('/');
-  return subirFotoSupabase(file, carpeta, uid);
+  return subirFotoSupabase(file, carpetaFoto(folder, opciones.unidad), uid);
 }
 
 const CLOUDINARY_UPLOAD_URL_RE = /^(https?:\/\/res\.cloudinary\.com\/[^/]+\/(?:image|video|raw)\/upload\/)(.*)$/;

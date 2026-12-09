@@ -16,6 +16,7 @@ Sistema integral de gestión apícola para el control y administración de apiar
 ### 🐝 Control de Colmenas
 - Registro y seguimiento de colmenas
 - Inspecciones con historial y fotos
+- Guardado sin conexión y sincronización automática de inspecciones y fotos al volver la red
 - Estado de cría, fecundadores y reinas
 
 ### 🍯 Crianza de Reinas
@@ -27,6 +28,8 @@ Sistema integral de gestión apícola para el control y administración de apiar
 - Calendario de actividades apícolas
 - Registro de floraciones
 - Notificaciones y alertas
+- Planificador en **Tareas** con prioridades, agenda por lotes y exportación CSV
+- Comparación de cría, reservas y varroa entre las dos últimas inspecciones de cada colonia
 
 ### 🛒 Tienda y Pedidos
 - Catálogo de productos (miel, reinas fecundadas, etc.)
@@ -54,7 +57,7 @@ npm run typecheck
 npm run build
 ```
 
-GitHub Actions ejecuta las mismas comprobaciones al abrir un pull request o actualizar `main`.
+GitHub Actions también prueba en Chromium el guardado, cierre y sincronización de inspecciones sin conexión. Para repetir esa prueba localmente, instala Chromium con `npx playwright install chromium` y ejecuta `npm run test:offline`.
 
 ## 📄 Licencia
 

@@ -19,6 +19,7 @@ setAiAdminCheck(() => isEmailAdmin(auth?.currentUser?.email));
 runCacheRefresh();
 
 window.addEventListener('vite:preloadError', (event) => {
+  if (!navigator.onLine) return;
   try {
     const ultimo = Number(sessionStorage.getItem('ac_chunk_reload') || 0);
     if (Date.now() - ultimo < 60000) return;

@@ -6,10 +6,8 @@ build/
 
 # Variables de entorno (credenciales de Supabase y Cloudinary)
 .env
-.env.local
-.env.development.local
-.env.test.local
-.env.production.local
+.env.*
+!.env.example
 
 
 # Funciones (dependencias de Cloud Functions)

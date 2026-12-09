@@ -139,7 +139,7 @@ export default function PagoYapeModal({
     setGuardando(true);
     try {
       const numero = await nextPedidoNumero();
-      const comprobante = await subirComprobante(file, numero);
+      const comprobante = await subirComprobante(file);
       const pedido = await crearPedido(
         {
           clienteUid: userId,

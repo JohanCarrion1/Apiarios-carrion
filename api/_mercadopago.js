@@ -8,11 +8,19 @@ export const env = (k) => String(process.env[k] || '').trim();
 
 export const mpConfigurado = () => env('MP_ACCESS_TOKEN').length > 0;
 
-export function siteUrl(req) {
-  const fijo = env('SITE_URL').replace(/\/+$/, '');
-  if (fijo) return fijo;
-  const host = req?.headers?.['x-forwarded-host'] || req?.headers?.host || '';
-  return host ? `https://${host}` : '';
+export function siteUrl() {
+  try {
+    const url = new URL(env('SITE_URL') || 'https://apiarios-carrion.vercel.app');
+    if (url.protocol !== 'https:' || url.username || url.password || url.pathname !== '/' || url.search || url.hash) return '';
+    return url.origin;
+  } catch {
+    return '';
+  }
+}
+
+export function bearerToken(req) {
+  const header = req.headers.authorization;
+  return typeof header === 'string' ? /^Bearer ([^\s,]+)$/i.exec(header)?.[1] : undefined;
 }
 
 export function leerJson(req) {
@@ -32,7 +40,10 @@ export async function datosDelToken(token, fetchFn = fetch) {
   const { url, key } = supa();
   if (!token || !url || !key) return null;
   try {
-    const r = await fetchFn(`${url}/auth/v1/user`, { headers: { apikey: key, Authorization: `Bearer ${token}` } });
+    const r = await fetchFn(`${url}/auth/v1/user`, {
+      headers: { apikey: key, Authorization: `Bearer ${token}` },
+      signal: AbortSignal.timeout(5000),
+    });
     if (!r.ok) return null;
     const u = await r.json();
     if (!u?.id) return null;
@@ -53,7 +64,8 @@ export async function rpcServidor(nombre, args, fetchFn = fetch) {
   const r = await fetchFn(`${url}/rest/v1/rpc/${nombre}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', apikey: key },
-    body: JSON.stringify({ p_secret: secreto, ...args }),
+    body: JSON.stringify({ ...args, p_secret: secreto }),
+    signal: AbortSignal.timeout(5000),
   });
   if (!r.ok) throw new Error(`rpc ${nombre}: HTTP ${r.status}`);
   return { configurado: true, valor: await r.json() };
@@ -65,7 +77,7 @@ async function leerDoc(coleccion, id, token, fetchFn) {
   if (token) headers.Authorization = `Bearer ${token}`;
   const r = await fetchFn(
     `${url}/rest/v1/app_docs?collection=eq.${encodeURIComponent(coleccion)}&id=eq.${encodeURIComponent(id)}&select=data&limit=1`,
-    { headers }
+    { headers, signal: AbortSignal.timeout(5000) }
   );
   if (!r.ok) return null;
   const filas = await r.json();
@@ -78,6 +90,7 @@ export const leerProducto = (id, fetchFn = fetch) => leerDoc('products', id, nul
 
 export async function itemsDesdeCatalogo(lineas, fetchFn = fetch) {
   if (!Array.isArray(lineas) || lineas.length === 0) throw new Error('El pedido no tiene productos.');
+  if (lineas.length > 100) throw new Error('El pedido no puede superar los 100 productos distintos.');
   const items = [];
   let total = 0;
   for (const l of lineas) {
@@ -87,7 +100,7 @@ export async function itemsDesdeCatalogo(lineas, fetchFn = fetch) {
     }
     const p = await leerProducto(l.id, fetchFn);
     if (!p || p.activo === false) throw new Error(`El producto "${l.nombre || l.id}" ya no está disponible.`);
-    if (p.consultarPrecio || !(Number(p.precio) > 0)) {
+    if (p.consultarPrecio || !Number.isFinite(Number(p.precio)) || Number(p.precio) < 0.01) {
       throw new Error(`"${p.nombre || l.id}" es de precio por consultar: pídelo por WhatsApp.`);
     }
     const precio = Math.round(Number(p.precio) * 100) / 100;
@@ -125,6 +138,7 @@ export async function crearPreferencia({ items, pedido, numero, uid, base }, fet
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
     body: JSON.stringify(cuerpo),
+    signal: AbortSignal.timeout(10000),
   });
   const data = await r.json().catch(() => ({}));
   if (!r.ok) {
@@ -137,24 +151,23 @@ export async function crearPreferencia({ items, pedido, numero, uid, base }, fet
 }
 
 export function firmaValida({ secret, signature, requestId, dataId }) {
-  if (!secret) return true;
-  if (!signature) return false;
-  const partes = Object.fromEntries(
-    String(signature).split(',').map((p) => p.trim().split('=').map((x) => x.trim()))
-  );
-  if (!partes.ts || !partes.v1) return false;
-  const id = /^[a-z0-9]+$/i.test(String(dataId)) ? String(dataId).toLowerCase() : String(dataId);
-  const manifiesto = `id:${id};request-id:${requestId || ''};ts:${partes.ts};`;
-  const esperado = crypto.createHmac('sha256', secret).update(manifiesto).digest('hex');
-  const a = Buffer.from(esperado);
-  const b = Buffer.from(String(partes.v1));
-  return a.length === b.length && crypto.timingSafeEqual(a, b);
+  if (!secret || typeof signature !== 'string' || typeof requestId !== 'string' || !requestId || !dataId) return false;
+  const partes = new Map(signature.split(',').map((p) => p.split('=').map((x) => x.trim())));
+  const ts = partes.get('ts');
+  const v1 = partes.get('v1');
+  if (!/^\d{10,13}$/.test(ts ?? '') || !/^[a-f0-9]{64}$/i.test(v1 ?? '')) return false;
+  const id = String(dataId).toLowerCase();
+  const manifiesto = `id:${id};request-id:${requestId};ts:${ts};`;
+  const esperado = crypto.createHmac('sha256', secret).update(manifiesto).digest();
+  return crypto.timingSafeEqual(esperado, Buffer.from(v1, 'hex'));
 }
 
 export async function leerPago(paymentId, fetchFn = fetch) {
   const r = await fetchFn(`${MP_API}/v1/payments/${encodeURIComponent(paymentId)}`, {
     headers: { Authorization: `Bearer ${env('MP_ACCESS_TOKEN')}` },
+    signal: AbortSignal.timeout(10000),
   });
-  if (!r.ok) return null;
+  if (r.status === 404) return null;
+  if (!r.ok) throw new Error(`Mercado Pago: HTTP ${r.status}`);
   return r.json();
 }

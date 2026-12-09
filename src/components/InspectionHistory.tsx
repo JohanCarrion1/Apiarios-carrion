@@ -1,3 +1,4 @@
+import { useFotoInspeccion } from '../hooks/useFotoInspeccion';
 import { useEffect, useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { format } from 'date-fns';
@@ -73,6 +74,14 @@ function renderMetricLine(i: InspectionHistoryItem): string {
 
 const formatPhotoDateTime = (ts: number) => format(new Date(ts), "d 'de' MMMM 'de' yyyy, HH:mm", { locale: es });
 
+function MiniaturaInspeccion({ foto }: { foto: string }) {
+  const url = useFotoInspeccion(foto);
+  return (
+    <img src={url ? getThumbnailUrl(url) : undefined} alt="Foto de inspección" loading="lazy" decoding="async"
+      className="h-full w-full object-contain bg-black/40 transition-transform duration-300 group-hover:scale-110" />
+  );
+}
+
 export default function InspectionHistory({
   inspections,
   loosePhotos = [],
@@ -109,6 +118,7 @@ export default function InspectionHistory({
   const canCollapse = visibleCount > PAGE_SIZE;
 
   const currentPhoto = lightbox?.photos[lightbox.index] ?? null;
+  const currentPhotoUrl = useFotoInspeccion(currentPhoto?.data);
 
   const handleNext = () => {
     if (!lightbox) return;
@@ -192,13 +202,7 @@ export default function InspectionHistory({
                   })
                 }
               >
-                <img
-                  src={getThumbnailUrl(photo.data)}
-                  alt="Foto de inspección"
-                  loading="lazy"
-                  decoding="async"
-                  className="h-full w-full object-contain bg-black/40 transition-transform duration-300 group-hover:scale-110"
-                />
+                <MiniaturaInspeccion foto={photo.data} />
                 <div className="absolute inset-0 bg-black/0 transition-colors group-hover:bg-black/30" />
                 <p className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/70 to-transparent p-1 text-center font-mono text-[11px] text-white">
                   {format(new Date(photo.timestamp), 'd MMM · HH:mm', { locale: es })}
@@ -520,7 +524,7 @@ export default function InspectionHistory({
               initial="hidden"
               animate="visible"
               exit="exit"
-              src={getOptimizedImageUrl(currentPhoto.data)}
+              src={currentPhotoUrl ? getOptimizedImageUrl(currentPhotoUrl) : undefined}
               alt="Foto ampliada"
               className="max-h-[80%] max-w-[90%] object-contain"
               onClick={(e) => e.stopPropagation()}

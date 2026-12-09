@@ -56,6 +56,8 @@ export default function FecundadorInspectionModal({
   const [photos, setPhotos] = useState<string[]>([]);
   const [photosUploading, setPhotosUploading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [errorGuardado, setErrorGuardado] = useState('');
+  const guardandoRef = useRef(false);
   const photoUploaderRef = useRef<InspectionPhotoUploaderHandle>(null);
 
   const [showContent, setShowContent] = useState(false);
@@ -95,12 +97,13 @@ export default function FecundadorInspectionModal({
       setProximaRevision(fecundador.proximaRevision || '');
       setPromover(false);
       setPhotos([]);
+      setErrorGuardado('');
     }
   }, [open, fecundador]);
 
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && !guardandoRef.current && onClose();
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [open, onClose]);
@@ -109,31 +112,28 @@ export default function FecundadorInspectionModal({
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (submitting || !fecundador) return;
+    if (guardandoRef.current || !fecundador) return;
+    guardandoRef.current = true;
     setSubmitting(true);
+    setErrorGuardado('');
+    try {
+      const adjuntos = await photoUploaderRef.current?.guardarPendientes() ?? photos;
+      const fechaISO = new Date(`${fecha}T12:00:00`).toISOString();
 
-    let uploadedPhotos = photos;
-    const uploader = photoUploaderRef.current;
-    if (uploader?.hasPending()) {
-      const res = await uploader.uploadPending();
-      if (!res) {
-        setSubmitting(false);
-        return;
-      }
-      uploadedPhotos = res;
+      onSubmit({
+        fecha: fechaISO,
+        queenState,
+        observaciones: observaciones.trim(),
+        photos: adjuntos,
+        proximaRevision: proximaRevision || undefined,
+        promover: canPromote && promover,
+      });
+    } catch (err) {
+      setErrorGuardado(err instanceof Error ? err.message : 'No se pudo guardar la inspección en este dispositivo.');
+    } finally {
+      guardandoRef.current = false;
+      setSubmitting(false);
     }
-
-    const fechaISO = new Date(`${fecha}T12:00:00`).toISOString();
-
-    onSubmit({
-      fecha: fechaISO,
-      queenState,
-      observaciones: observaciones.trim(),
-      photos: uploadedPhotos,
-      proximaRevision: proximaRevision || undefined,
-      promover: canPromote && promover,
-    });
-    setSubmitting(false);
   };
 
   return (
@@ -146,10 +146,10 @@ export default function FecundadorInspectionModal({
             variants={backdropVariants}
             initial="hidden"
             animate={closing ? 'exit' : 'visible'}
-            className="fixed inset-0 z-[70] bg-ink/85 backdrop-blur-sm touch-none"
-            onClick={onClose}
+            className="fixed inset-0 z-[80] bg-ink/85 backdrop-blur-sm touch-none"
+            onClick={() => { if (!guardandoRef.current) onClose(); }}
           />
-          <div key="fec-insp-panel" className="fixed inset-0 z-[70] flex items-center justify-center p-4">
+          <div key="fec-insp-panel" className="fixed inset-0 z-[80] flex items-center justify-center p-4">
             <motion.div
               variants={modalVariants}
               initial="hidden"
@@ -166,7 +166,7 @@ export default function FecundadorInspectionModal({
                   </h3>
                 </div>
                 <motion.button
-                  onClick={onClose}
+                  onClick={() => { if (!guardandoRef.current) onClose(); }}
                   aria-label="Cerrar"
                   className="flex h-9 w-9 items-center justify-center rounded-lg border border-line text-husk transition-colors hover:border-honey/60 hover:text-cream"
                   whileHover={{ scale: 1.1, rotate: 90 }}
@@ -179,6 +179,8 @@ export default function FecundadorInspectionModal({
               </div>
 
               <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
+                {errorGuardado && <p role="alert" className="px-4 py-2 text-sm text-coral">{errorGuardado}</p>}
+
                 <div className="flex-1 space-y-6 overflow-y-auto px-6 py-6 sm:px-8">
 
                   <div className="grid gap-4 sm:grid-cols-2">
@@ -304,6 +306,7 @@ export default function FecundadorInspectionModal({
                   <div className="border-t border-line pt-6">
                     <InspectionPhotoUploader
                       ref={photoUploaderRef}
+                    guardarConInspeccion
                       unidad={fecundador?.code ?? lastFecRef.current?.code}
                       value={photos}
                       onChange={setPhotos}
@@ -320,7 +323,7 @@ export default function FecundadorInspectionModal({
                     whileHover={{ scale: 1.02 }}
                     whileTap={{ scale: 0.98 }}
                   >
-                    {photosUploading || submitting ? 'Subiendo fotos…' : 'Guardar inspección'}
+                    {photosUploading || submitting ? 'Guardando en el dispositivo…' : 'Guardar inspección'}
                   </motion.button>
                 </div>
               </form>

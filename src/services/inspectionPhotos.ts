@@ -1,3 +1,4 @@
+import { esFotoLocalInspeccion } from './inspectionPhotoStorage';
 import type { PhotoData } from './photos';
 import { fechaLocal } from '../utils/fechaLocal';
 
@@ -27,5 +28,5 @@ export function inspectionPhotoCount(ins?: InspectionPhotoLike): number {
 }
 
 export function isStoragePhotoId(id: string): boolean {
-  return /^https?:\/\//.test(id);
+  return /^https?:\/\//.test(id) || esFotoLocalInspeccion(id);
 }

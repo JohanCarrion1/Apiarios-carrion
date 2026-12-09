@@ -1,3 +1,4 @@
+import { resolverFotosParaAnalisis } from '../services/inspectionPhotoStorage';
 import { useState, useMemo, useEffect, useRef, type CSSProperties } from 'react';
 import { useHexGrid } from '../lib/useHexGrid';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -42,7 +43,7 @@ interface FecundadoresSectionProps {
   onShowToast?: (title: string, desc?: string) => void;
   onAddCuadernoEntry?: (text: string) => void;
   onCreate: (f: Fecundador) => void;
-  onUpdate: (f: Fecundador) => void;
+  onUpdate: (f: Fecundador, guardarInspeccion?: boolean) => void;
   onDelete: (id: string) => void;
   onPromote: (fecundador: Fecundador) => void;
   onShowBreedingLot: (lotId: string) => void;
@@ -263,7 +264,7 @@ export default function FecundadoresSection({
       historial: [...fec.historial, { id: uid(), fecha: now, tipo: state }],
       updatedAt: now,
     };
-    onUpdate(updated);
+    onUpdate(updated, true);
     onAddCuadernoEntry?.(`Fecundador ${fec.code}: reina pasa a ${FECUNDADOR_STATE_LABELS[state]}`);
     onShowToast?.('Reina avanzada', `${fec.code} · ${FECUNDADOR_STATE_LABELS[state]}`);
   };
@@ -322,7 +323,9 @@ export default function FecundadoresSection({
       draft.observaciones ? `nota del apicultor: ${draft.observaciones.slice(0, 200)}` : '',
       'Un fecundador es una caja pequeña con pocos cuadros: no esperes población de colmena completa.',
     ].filter(Boolean).join('. ');
-    const analisis = await analizarFotos({ userId: getCurrentUserId(), sujeto, contexto, fotos: draft.photos });
+    const userId = getCurrentUserId();
+    const fotos = await resolverFotosParaAnalisis(draft.photos, userId);
+    const analisis = await analizarFotos({ userId, sujeto, contexto, fotos });
     if (!analisis) return;
     const actual = fecundadoresRef.current.find((f) => f.id === fec.id);
     if (actual) {
@@ -372,15 +375,17 @@ export default function FecundadoresSection({
       updatedAt: now,
     };
 
-    onUpdate(updated);
+    onUpdate(updated, true);
     onAddCuadernoEntry?.(
       `Inspección registrada en fecundador ${fec.code}${stateChanged ? ` · reina en ${FECUNDADOR_STATE_LABELS[draft.queenState]}` : ''}${draft.proximaRevision ? ` · próxima revisión ${draft.proximaRevision}` : ''}`
     );
     setInspectingId(null);
 
-    if (draft.photos.length > 0 && esAdminIA) void analizarInspeccion(fec, entries[0].id, draft);
+    if (draft.photos.length > 0 && esAdminIA && navigator.onLine) {
+      void analizarInspeccion(fec, entries[0].id, draft).catch(() => undefined);
+    }
 
-    onShowToast?.('Inspección registrada', `${fec.code} · ${FECUNDADOR_STATE_LABELS[draft.queenState]}`);
+    onShowToast?.(navigator.onLine ? 'Inspección registrada' : 'Inspección guardada sin conexión', `${fec.code} · ${FECUNDADOR_STATE_LABELS[draft.queenState]}`);
 
     if (draft.promover && draft.queenState === 'en_puesta' && fec.estado === 'activo') {
       setPromoteId(fec.id);

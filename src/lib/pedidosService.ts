@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { docsSuscribir, ErrorDocs } from './docsSupabase';
 import { supabase, supabaseConfigurado } from './supabaseCliente';
-import { uploadImage } from './fotos';
+import { auth } from './authSupabaseShim';
 import { sanitizeText } from '../utils/sanitize';
 import { isEmailAdmin } from './adminAccess';
 import { useAuth } from '../context/AuthContext';
@@ -19,8 +19,14 @@ export const numeroPedido = (numero: string): number => {
 
 export const YAPE_QR_IMAGE = '/yape-qr.png';
 
+const BUCKET_COMPROBANTES = 'comprobantes';
+const prefijoPrivado = `/storage/v1/object/authenticated/${BUCKET_COMPROBANTES}/`;
+const prefijoPublico = '/storage/v1/object/public/fotos/';
+const extensionesImagen = new Map([['image/jpeg', 'jpg'], ['image/png', 'png'], ['image/webp', 'webp']]);
+const urlSupabase = () => new URL(import.meta.env.VITE_SUPABASE_URL as string).origin;
+
 export const COMPROBANTE_MAX_MB = 2;
-export const COMPROBANTE_ACEPTADOS: string[] = ['image/jpeg', 'image/png', 'image/webp'];
+export const COMPROBANTE_ACEPTADOS = Array.from(extensionesImagen.keys());
 
 export const ESTADOS_ADMIN: PedidoEstado[] = ['pendiente_pago', 'pagado', 'rechazado', 'completado'];
 
@@ -47,8 +53,20 @@ export async function nextPedidoNumero(): Promise<string> {
   return data;
 }
 
-export async function subirComprobante(file: File, pedidoNumero: string): Promise<ComprobantePago> {
-  const url = await uploadImage(file, 'comprobantes', { unidad: pedidoNumero });
+export async function subirComprobante(file: File): Promise<ComprobantePago> {
+  const uid = auth.currentUser?.uid;
+  if (!supabase || !uid) throw new Error('Inicia sesión para subir el comprobante.');
+  const errorArchivo = comprobanteValido(file);
+  if (errorArchivo) throw new Error(errorArchivo);
+
+  const ruta = `${uid}/${crypto.randomUUID()}.${extensionesImagen.get(file.type)}`;
+  const { error } = await supabase.storage.from(BUCKET_COMPROBANTES).upload(ruta, file, {
+    contentType: file.type,
+    cacheControl: '0',
+    upsert: false,
+  });
+  if (error) throw new Error('No se pudo subir el comprobante privado. Intenta de nuevo.');
+  const url = `${urlSupabase()}${prefijoPrivado}${ruta}`;
   return {
     url,
     nombre: nombreArchivo(file),
@@ -56,6 +74,29 @@ export async function subirComprobante(file: File, pedidoNumero: string): Promis
     tamaño: file.size,
     subidoAt: new Date().toISOString(),
   };
+}
+
+export async function abrirComprobante(pedido: Pedido): Promise<Blob> {
+  const valor = pedido.comprobantePago?.url;
+  if (!supabase || !valor || /%2f|%5c|\\/i.test(valor)) throw new Error('Comprobante no disponible.');
+  const url = new URL(valor);
+  if (url.origin !== urlSupabase() || url.search || url.hash || url.username || url.password) {
+    throw new Error('Comprobante no disponible.');
+  }
+
+  const privado = `${prefijoPrivado}${pedido.clienteUid}/`;
+  if (url.pathname.startsWith(privado) && /^[a-f0-9-]+\.(?:jpg|png|webp)$/i.test(url.pathname.slice(privado.length))) {
+    const { data, error } = await supabase.storage.from(BUCKET_COMPROBANTES).download(url.pathname.slice(prefijoPrivado.length));
+    if (error) throw new Error('No se pudo abrir el comprobante.');
+    return data;
+  }
+
+  const publico = `${prefijoPublico}${pedido.clienteUid}/comprobantes/`;
+  if (url.pathname.startsWith(publico) && /^PED-\d+\/\d{4}-\d{2}-\d{2}\/[a-z0-9-]+\.(?:jpg|webp)$/i.test(url.pathname.slice(publico.length))) {
+    const res = await fetch(url, { redirect: 'error', signal: AbortSignal.timeout(12000) });
+    if (res.ok) return res.blob();
+  }
+  throw new Error('Comprobante no disponible.');
 }
 
 export interface NuevoPedidoInput {

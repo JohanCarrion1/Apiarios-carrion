@@ -9,7 +9,7 @@ import { useScrollToTopOnMount } from '../hooks/useScrollToTopOnMount';
 import { useAdminList, isEmailAdmin } from '../lib/adminAccess';
 import { saveUltimaVista } from '../utils/lastView';
 import { ENVIO_LABEL } from '../types/pedidos';
-import { usePedidos, actualizarEstadoPedido, ESTADOS_ADMIN } from '../lib/pedidosService';
+import { usePedidos, abrirComprobante, actualizarEstadoPedido, ESTADOS_ADMIN } from '../lib/pedidosService';
 import {
   PEDIDO_ESTADO_LABEL,
   type Pedido,
@@ -85,6 +85,27 @@ export default function AdminPedidos() {
   const [filtro, setFiltro] = useState<'todos' | PedidoEstado>('todos');
   const [detalle, setDetalle] = useState<Pedido | null>(null);
   const [comprobanteAbierto, setComprobanteAbierto] = useState(false);
+  const [imagenComprobante, setImagenComprobante] = useState<{ numero: string; url?: string } | null>(null);
+  const imagenDetalle = imagenComprobante?.numero === detalle?.numero ? imagenComprobante : null;
+
+  useEffect(() => {
+    if (!isAdmin || !detalle || detalle.metodoPago === 'mercadopago') return;
+    let vigente = true;
+    let url: string | undefined;
+    setImagenComprobante(null);
+    void abrirComprobante(detalle).then((blob) => {
+      if (!vigente) return;
+      url = URL.createObjectURL(blob);
+      setImagenComprobante({ numero: detalle.numero, url });
+    }).catch(() => {
+      if (vigente) setImagenComprobante({ numero: detalle.numero });
+    });
+    return () => {
+      vigente = false;
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [detalle, isAdmin]);
+
   const [rechazo, setRechazo] = useState<Pedido | null>(null);
   const [motivo, setMotivo] = useState('');
   const [trabajando, setTrabajando] = useState(false);
@@ -414,12 +435,12 @@ export default function AdminPedidos() {
                         )}
                       </div>
                     ) : (<>
-                    <button
+                    {imagenDetalle?.url ? <button
                       onClick={() => setComprobanteAbierto(true)}
                       className="group relative w-full overflow-hidden rounded-xl border border-line bg-ink/60"
                     >
                       <img
-                        src={detalle.comprobantePago?.url || ''}
+                        src={imagenDetalle?.url}
                         alt="Comprobante de pago"
                         loading="lazy"
                         decoding="async"
@@ -430,7 +451,11 @@ export default function AdminPedidos() {
                           <Eye className="h-4 w-4" /> Ver comprobante
                         </span>
                       </span>
-                    </button>
+                    </button> : (
+                      <p className="rounded-xl border border-line px-3 py-4 text-sm text-husk" role="status">
+                        {imagenDetalle ? 'Comprobante no disponible.' : 'Cargando comprobante…'}
+                      </p>
+                    )}
                     {detalle.verificacion && (
                       <div
                         className={`mt-2 rounded-lg border p-2.5 text-xs ${
@@ -532,7 +557,7 @@ export default function AdminPedidos() {
       </AnimatePresence>
 
       <AnimatePresence>
-        {comprobanteAbierto && detalle && (
+        {comprobanteAbierto && detalle && imagenDetalle?.url && (
           <>
             <motion.div
               variants={lightboxVariants}
@@ -554,7 +579,7 @@ export default function AdminPedidos() {
                 initial="hidden"
                 animate="visible"
                 exit="exit"
-                src={detalle.comprobantePago?.url || ''}
+                src={imagenDetalle?.url}
                 alt={`Comprobante de ${detalle.numero}`}
                 className="max-h-[90vh] max-w-full rounded-xl border border-line shadow-2xl"
               />

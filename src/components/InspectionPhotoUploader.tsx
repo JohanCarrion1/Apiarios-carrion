@@ -1,10 +1,10 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { uploadImage, getOptimizedImageUrl, MAX_FOTO_MB } from '../lib/fotos';
+import { guardarAdjuntosInspeccion } from '../services/inspectionPhotoStorage';
 
 export interface InspectionPhotoUploaderHandle {
-  hasPending: () => boolean;
-  uploadPending: () => Promise<string[] | null>;
+  guardarPendientes: () => Promise<string[]>;
 }
 
 interface InspectionPhotoUploaderProps {
@@ -15,6 +15,7 @@ interface InspectionPhotoUploaderProps {
   onUploadingChange?: (uploading: boolean) => void;
 
   unidad?: string;
+  guardarConInspeccion?: boolean;
 }
 
 export const INSPECTION_MAX_PHOTOS = 5;
@@ -24,8 +25,6 @@ interface PendingPhoto {
   file: File;
   previewUrl: string;
 }
-
-let pendingKeyCounter = 0;
 
 const InspectionPhotoUploader = forwardRef<
   InspectionPhotoUploaderHandle,
@@ -38,6 +37,7 @@ const InspectionPhotoUploader = forwardRef<
     disabled = false,
     onUploadingChange,
     unidad,
+    guardarConInspeccion = false,
   },
   ref
 ) {
@@ -105,8 +105,7 @@ const InspectionPhotoUploader = forwardRef<
   };
 
   useImperativeHandle(ref, () => ({
-    hasPending: () => pendingRef.current.length > 0,
-    uploadPending: () => runUploads(),
+    guardarPendientes: async () => [...value, ...await guardarAdjuntosInspeccion(pendingRef.current, unidad)],
   }));
 
   const handleSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -130,7 +129,7 @@ const InspectionPhotoUploader = forwardRef<
         continue;
       }
       next.push({
-        key: `pending-${Date.now()}-${pendingKeyCounter++}`,
+        key: crypto.randomUUID(),
         file,
         previewUrl: URL.createObjectURL(file),
       });
@@ -247,7 +246,7 @@ const InspectionPhotoUploader = forwardRef<
           </svg>
           Seleccionar fotos
         </motion.button>
-        {pending.length > 0 && (
+        {pending.length > 0 && !guardarConInspeccion && (
           <motion.button
             type="button"
             whileTap={{ scale: 0.97 }}
