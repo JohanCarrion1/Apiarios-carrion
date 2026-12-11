@@ -33,6 +33,8 @@ const menuItems: MenuItem[] = [
   { id: 'polinizacion', label: 'Polinización', icon: IconFlower },
   { id: 'cajas-trampa', label: 'Cajas Trampa', icon: IconTrap },
   { id: 'asistente-ia', label: ASISTENTE_NOMBRE, icon: IconRobot },
+  { id: 'comparador-colonias', label: 'Comparador de colonias', icon: IconLayers },
+  { id: 'ficha-colonia', label: 'Ficha de colonia', icon: IconClipboard },
 ];
 
 interface ResponsiveHeaderProps {

@@ -146,7 +146,12 @@ const NAV = [
   { id: "polinizacion", label: "Polinización", icon: IconFlower },
   { id: "cajas-trampa", label: "Cajas Trampa", icon: IconTrap },
   { id: "asistente-ia", label: ASISTENTE_NOMBRE, icon: IconRobot },
+  { id: "comparador-colonias", label: "Comparador de colonias", icon: IconLayers },
+  { id: "ficha-colonia", label: "Ficha de colonia", icon: IconClipboard },
 ] as const;
+
+const ComparadorColonias = lazy(() => import('./components/ComparadorColonias'));
+const FichaColonia = lazy(() => import('./components/FichaColonia'));
 
 type ViewSection = (typeof NAV)[number]['id'];
 const VIEW_SECTIONS: readonly string[] = NAV.map((n) => n.id);
@@ -742,6 +747,7 @@ function Dashboard({ apiaryId, initialSection }: { apiaryId: string; initialSect
   setUnitLabels([...hives, ...nuclei, ...fecundadores]);
 
   const [selectedId, setSelectedId] = useState<string>("");
+  const [coloniaParaFicha, setColoniaParaFicha] = useState<string>();
   const [filter, setFilter] = useState<"saludable" | "revision" | "alerta" | "sin_reina" | "todas">("todas");
   const [query, setQuery] = useState("");
   const [modalHive, setModalHive] = useState<string | null>(null);
@@ -2466,6 +2472,46 @@ queenAlerts={{
                   }}
                 />
                 <TasksSection tasks={tasks} hives={allColonies} onToggle={toggleTask} onSaveTask={handleSaveTask} onDelete={handleDeleteTask} />
+              </section>
+            )}
+
+            {activeSection === 'comparador-colonias' && (
+              <section key="comparador-colonias">
+                <SectionHead kicker="Control de Colmenas" title="Comparador de colonias" />
+                <SectionSuspense>
+                  <ComparadorColonias
+                    key={scopeKey}
+                    colonias={allColonies}
+                    inspecciones={inspections}
+                    cosechas={harvests}
+                    onAbrirFicha={(id) => {
+                      setColoniaParaFicha(id);
+                      navigateToSection('ficha-colonia');
+                    }}
+                  />
+                </SectionSuspense>
+              </section>
+            )}
+
+            {activeSection === 'ficha-colonia' && (
+              <section key="ficha-colonia">
+                <SectionHead kicker="Control de Colmenas" title="Ficha de colonia" />
+                <SectionSuspense>
+                  <FichaColonia
+                    key={scopeKey}
+                    colonias={allColonies}
+                    coloniaInicial={coloniaParaFicha}
+                    inspecciones={inspections}
+                    tratamientos={treatments}
+                    cosechas={harvests}
+                    cambios={queenHistory}
+                    notas={cuadernoEntries}
+                    onInspeccionar={(colonia) => {
+                      if (nuclei.some((nucleo) => nucleo.id === colonia.id)) setModalNucleus(colonia.id);
+                      else setModalHive(colonia.id);
+                    }}
+                  />
+                </SectionSuspense>
               </section>
             )}
 
