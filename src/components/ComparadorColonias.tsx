@@ -3,7 +3,7 @@ import { Download, Search } from 'lucide-react';
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { getEntityType, HIVE_STATUS_LABELS, type Hive, type Inspection } from '../types/hive';
 import {
-  descargarConsultaCSV, fechaVisibleColonia, formatoMedida, metricasColonia, periodosColonia,
+  descargarConsultaCSV, fechaVisibleColonia, formatoMedida, formatoMedicionColonia, metricasColonia, periodosColonia,
   resumenColonias, serieMediciones, valorMedido, type CosechaColonia, type MetricaColonia,
 } from '../utils/consultaColmenas';
 import { aISOLocal, fechaLocal, hoyLocal } from '../utils/fechaLocal';
@@ -132,7 +132,7 @@ export default function ComparadorColonias({ colonias, inspecciones, cosechas, o
                       tickFormatter={(ts: number) => fechaEje.format(ts)} tick={{ fontSize: 11, fill: '#c8b688' }} minTickGap={30} />
                     <YAxis width={38} domain={[0, 'auto']} allowDecimals={metrica === 'varroa'} tick={{ fontSize: 11, fill: '#c8b688' }} />
                     <Tooltip labelFormatter={(ts) => fechaEje.format(Number(ts))}
-                      formatter={(valor: number) => `${formatoMedida.format(valor)} ${medida.unidad}`}
+                      formatter={(valor: number) => formatoMedicionColonia(valor, metrica)}
                       contentStyle={{ background: '#20180e', borderColor: '#514022', borderRadius: 8 }} />
                     {resumen.map(({ colonia }, i) => (
                       <Line key={colonia.id} name={colonia.code} dataKey={`colonia${i}`} type="linear" connectNulls
@@ -169,7 +169,7 @@ export default function ComparadorColonias({ colonias, inspecciones, cosechas, o
                     return (
                       <div className="rounded-lg bg-ink/55 p-2.5" key={m}>
                         <dt className="text-xs text-husk">{metricasColonia[m].etiqueta}</dt>
-                        <dd className="font-semibold text-cream">{valor === null ? '—' : `${formatoMedida.format(valor)} ${metricasColonia[m].unidad}`}</dd>
+                        <dd className="font-semibold text-cream">{valor === null ? '—' : formatoMedicionColonia(valor, m)}</dd>
                       </div>
                     );
                   })}

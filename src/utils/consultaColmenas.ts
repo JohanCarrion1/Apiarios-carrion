@@ -43,6 +43,11 @@ export const metricasColonia = {
 } as const;
 export type MetricaColonia = keyof typeof metricasColonia;
 
+export function formatoMedicionColonia(valor: number, metrica: MetricaColonia): string {
+  const unidad = metricasColonia[metrica].unidad;
+  return `${formatoMedida.format(valor)} ${unidad === 'cuadros' && valor === 1 ? 'cuadro' : unidad}`;
+}
+
 export function valorMedido(valor?: number): number | null {
   return typeof valor === 'number' && Number.isFinite(valor) && valor >= 0 ? valor : null;
 }
@@ -111,7 +116,7 @@ export function historialColonia(
     const datos: string[] = [];
     for (const [key, metrica] of Object.entries(metricasColonia)) {
       const valor = valorMedido(i[key as MetricaColonia]);
-      if (valor !== null) datos.push(`${metrica.etiqueta} · ${formatoMedida.format(valor)} ${metrica.unidad}`);
+      if (valor !== null) datos.push(`${metrica.etiqueta} · ${formatoMedicionColonia(valor, key as MetricaColonia)}`);
     }
     if (typeof i.queenSeen === 'boolean') datos.push(i.queenSeen ? 'Reina vista' : 'Reina no observada');
     historial.push({ id: i.id, fecha: i.date, categoria: 'inspeccion', titulo: 'Inspección', datos, nota: i.note });

@@ -65,7 +65,7 @@ export default function FichaColonia({ colonias, inspecciones, tratamientos, cos
         <div className="flex flex-wrap items-end justify-between gap-3">
           <label className="flex min-w-0 flex-auto flex-col gap-1.5 text-xs text-husk sm:max-w-sm">
             Colonia
-            <select value={colonia.id} onChange={(e) => { setId(e.target.value); setLimite(LOTE); }}
+            <select aria-label="Colonia" value={colonia.id} onChange={(e) => { setId(e.target.value); setLimite(LOTE); }}
               className="w-full rounded-lg border border-line bg-ink px-3 py-2.5 text-sm text-cream">
               {ordenadas.map((h) => <option key={h.id} value={h.id}>{h.code}{h.name ? ` · ${h.name}` : ''}</option>)}
             </select>
