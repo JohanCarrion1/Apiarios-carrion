@@ -27,7 +27,8 @@ export const showLocalPush = async ({ title, body, tag }: LocalPush): Promise<vo
     body: body || '',
     tag,
     icon: '/icon-192x192.png',
-    badge: '/icon-192x192.png',
+    // Android usa la transparencia del badge como máscara en la barra de estado.
+    badge: '/notification-badge.png',
   };
   try {
     const registration = await navigator.serviceWorker?.ready;
